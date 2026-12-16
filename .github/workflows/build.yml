@@ -47,6 +47,19 @@ jobs:
       - name: Tests, lint et compilation
         run: ./gradlew test lint assembleDebug
 
+      # Affiche l'empreinte de la clé dans le résumé : elle doit rester la même d'un build à l'autre.
+      - name: Vérifier la signature
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk > signature.txt
+          cat signature.txt
+          {
+            echo "### Signature de l'APK de debug"
+            echo '```'
+            grep -E "SHA-256" signature.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Nommer l'APK
         id: apk
         run: |
