@@ -37,6 +37,9 @@ interface TasksRepository {
      */
     suspend fun move(taskId: Long, targetListId: Long, plan: AppendPlan, detachFromParent: Boolean)
 
+    /** Écrit les nouveaux `sorting` d'un réordonnancement (clés : `_id`), en une seule transaction. */
+    suspend fun reorder(sortings: Map<Long, Long>)
+
     /** Supprime des tâches, en une seule transaction. Agendula supprime aussi leurs sous-tâches. */
     suspend fun delete(taskIds: Set<Long>)
 }

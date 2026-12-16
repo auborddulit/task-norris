@@ -615,4 +615,39 @@ class MainViewModelTest {
 
         assertNull(viewModel.confirmation.value)
     }
+
+    // --- Réordonner ---
+
+    @Test
+    fun droppedItemGetsASortingBetweenItsNewNeighbours() = runTest {
+        repository.tasks.value = listOf(task(1), task(2), task(3))
+        readyWithLists(shopping)
+
+        viewModel.reorder(7, orderedIds = listOf(1, 3, 2), movedId = 3)
+
+        assertEquals(listOf(mapOf(3L to 1500L)), repository.reorders)
+        assertEquals(listOf(1L, 3L, 2L), lists.tabs.single().view.todo.map { it.id })
+    }
+
+    @Test
+    fun droppingInPlaceWritesNothing() = runTest {
+        repository.tasks.value = listOf(task(1), task(2))
+        readyWithLists(shopping)
+
+        viewModel.reorder(7, orderedIds = listOf(1, 2), movedId = 2)
+
+        assertEquals(0, repository.writeAttempts)
+    }
+
+    @Test
+    fun refusedReorderMarksTheListReadOnly() = runTest {
+        repository.tasks.value = listOf(task(1), task(2))
+        readyWithLists(shopping)
+        repository.writeFailures += UnsupportedOperationException("lecture seule")
+
+        viewModel.reorder(7, orderedIds = listOf(2, 1), movedId = 2)
+
+        assertTrue(lists.tabs.single().readOnly)
+        assertEquals(listOf(1L, 2L), lists.tabs.single().view.todo.map { it.id })
+    }
 }

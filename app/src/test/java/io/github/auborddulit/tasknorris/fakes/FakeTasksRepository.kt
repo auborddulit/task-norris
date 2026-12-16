@@ -24,6 +24,7 @@ class FakeTasksRepository(
     val writeFailures = ArrayDeque<Exception>()
     val appended = mutableListOf<Triple<Long, String, AppendPlan>>()
     val deleted = mutableListOf<Set<Long>>()
+    val reorders = mutableListOf<Map<Long, Long>>()
     var writeAttempts = 0
         private set
 
@@ -65,6 +66,12 @@ class FakeTasksRepository(
                 else -> plan.sortingFixes[task.id]?.let { task.copy(sorting = it) } ?: task
             }
         }
+    }
+
+    override suspend fun reorder(sortings: Map<Long, Long>) {
+        attempt()
+        reorders += sortings
+        tasks.value = tasks.value.map { task -> sortings[task.id]?.let { task.copy(sorting = it) } ?: task }
     }
 
     /** Comme Agendula : supprimer une tâche supprime ses sous-tâches. */

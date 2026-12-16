@@ -95,6 +95,16 @@ class ContentProviderTasksRepository(
         withContext(ioDispatcher) { resolver.applyBatch(build.authority, operations) }
     }
 
+    override suspend fun reorder(sortings: Map<Long, Long>) {
+        if (sortings.isEmpty()) return
+        val operations = sortings.mapTo(ArrayList()) { (id, sorting) ->
+            ContentProviderOperation.newUpdate(ContentUris.withAppendedId(tasksUri, id))
+                .withValue(Tasks.SORTING, sorting)
+                .build()
+        }
+        withContext(ioDispatcher) { resolver.applyBatch(build.authority, operations) }
+    }
+
     override suspend fun delete(taskIds: Set<Long>) {
         if (taskIds.isEmpty()) return
         val operations = taskIds.mapTo(ArrayList()) { id ->

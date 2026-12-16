@@ -300,4 +300,16 @@ class ContentProviderTasksRepositoryTest {
         }
         assertEquals(listOf(1L), repository.observeTasks(setOf(1)).first().map { it.id })
     }
+
+    @Test
+    fun reorderWritesAllSortingsInOneBatch() = runTest {
+        provider.tasks += taskRow(1, sorting = 1000)
+        provider.tasks += taskRow(2, sorting = 1001)
+        provider.tasks += taskRow(3, sorting = 1002)
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+
+        repository.reorder(mapOf(3L to 2000L, 2L to 3000L))
+
+        assertEquals(listOf(1L, 3L, 2L), repository.observeTasks(setOf(1)).first().sortedBy { it.sorting }.map { it.id })
+    }
 }

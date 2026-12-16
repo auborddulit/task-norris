@@ -7,6 +7,10 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 ## [Non publié]
 
 ### Ajouté
+- Réordonner les éléments à faire en les glissant par leur poignée ≡. L'ordre
+  est enregistré dans Agendula, sur le téléphone, en écrivant le moins de
+  tâches possible. Avec TalkBack, les actions « Monter » et « Descendre »
+  remplacent le glisser.
 - Trois modes pour les éléments cochés, réglés liste par liste dans « Réglages
   de la liste » : masquer, barrer en bas (par défaut) ou supprimer avec quelques
   secondes pour annuler. Une tâche qui a des sous-tâches est seulement cochée.

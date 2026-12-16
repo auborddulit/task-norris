@@ -1,6 +1,18 @@
 package io.github.auborddulit.tasknorris.ui.list
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Surface
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.unit.Dp
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,9 +81,14 @@ class ItemCallbacks(
     val onLongPress: (Task) -> Unit,
     val onRename: (Task, String) -> Unit,
     val onStopEditing: () -> Unit,
+    /** Glisser-déposer terminé : les éléments à faire dans le nouvel ordre, et celui qu'on a déplacé. */
+    val onReorder: (listId: Long, orderedIds: List<Long>, movedId: Long) -> Unit,
 )
 
-/** Contenu d'un onglet : éléments à faire, section « Cochés · N », tâches récurrentes mises de côté. */
+/**
+ * Contenu d'un onglet : éléments à faire (avec poignée pour les réordonner),
+ * section « Cochés · N », tâches récurrentes mises de côté.
+ */
 @Composable
 fun ListPage(
     tab: ListTab,
@@ -79,16 +96,83 @@ fun ListPage(
     editingTaskId: Long?,
     callbacks: ItemCallbacks,
     modifier: Modifier = Modifier,
+    rowHeight: Dp = RowHeight.Comfortable,
 ) {
     val view = tab.view
-    // En lecture seule : ni case à cocher, ni appui long.
+    // En lecture seule : ni case à cocher, ni appui long, ni poignée.
     val editable = !tab.readOnly
-    LazyColumn(modifier) {
+    val haptics = LocalHapticFeedback.current
+    val listState = rememberLazyListState()
+
+    // Pendant un glisser, l'ordre affiché est local ; il est écrit dans Agendula au lâcher.
+    var localOrder by remember(tab.list.id) { mutableStateOf<List<Task>?>(null) }
+    var draggedId by remember(tab.list.id) { mutableStateOf<Long?>(null) }
+    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+        val current = localOrder ?: view.todo
+        val fromIndex = current.indexOfFirst { it.id == from.key }
+        val toIndex = current.indexOfFirst { it.id == to.key }
+        if (fromIndex >= 0 && toIndex >= 0) {
+            localOrder = current.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+        }
+    }
+    // Une nouvelle version de la liste arrive d'Agendula : elle remplace l'ordre local, sauf pendant un glisser.
+    LaunchedEffect(view.todo) {
+        if (draggedId == null) localOrder = null
+    }
+    val todo = localOrder ?: view.todo
+
+    fun finishDrag() {
+        val moved = draggedId ?: return
+        draggedId = null
+        callbacks.onReorder(tab.list.id, todo.map(Task::id), moved)
+    }
+
+    /** Pour TalkBack : monter ou descendre d'un cran, sans glisser. */
+    fun moveBy(task: Task, delta: Int) {
+        val index = todo.indexOfFirst { it.id == task.id }
+        val target = index + delta
+        if (index < 0 || target !in todo.indices) return
+        val reordered = todo.toMutableList().apply { add(target, removeAt(index)) }
+        localOrder = reordered
+        callbacks.onReorder(tab.list.id, reordered.map(Task::id), task.id)
+    }
+
+    LazyColumn(modifier, state = listState) {
         if (view.isEmpty) {
             item(key = "empty") { EmptyList(Modifier.fillParentMaxSize()) }
         }
-        items(view.todo, key = { it.id }) { task ->
-            TaskRow(task, listColor, editable, editing = task.id == editingTaskId, callbacks)
+        itemsIndexed(todo, key = { _, task -> task.id }) { index, task ->
+            ReorderableItem(reorderState, key = task.id, enabled = editable) { isDragging ->
+                val elevation by animateDpAsState(if (isDragging) 6.dp else 0.dp, label = "élévation")
+                Surface(shadowElevation = elevation, tonalElevation = elevation) {
+                    TaskRow(
+                        task = task,
+                        listColor = listColor,
+                        editable = editable,
+                        editing = task.id == editingTaskId,
+                        height = rowHeight,
+                        callbacks = callbacks,
+                        moveUp = if (editable && index > 0) ({ moveBy(task, -1) }) else null,
+                        moveDown = if (editable && index < todo.lastIndex) ({ moveBy(task, 1) }) else null,
+                        handle = if (editable) {
+                            {
+                                DragHandle(
+                                    Modifier.draggableHandle(
+                                        onDragStarted = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            localOrder = view.todo
+                                            draggedId = task.id
+                                        },
+                                        onDragStopped = { finishDrag() },
+                                    ),
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                }
+            }
         }
         if (view.shownDone.isNotEmpty()) {
             item(key = "done-header") {
@@ -100,7 +184,14 @@ fun ListPage(
                 )
             }
             items(view.shownDone, key = { it.id }) { task ->
-                TaskRow(task, listColor, editable, editing = task.id == editingTaskId, callbacks)
+                TaskRow(
+                    task = task,
+                    listColor = listColor,
+                    editable = editable,
+                    editing = task.id == editingTaskId,
+                    height = rowHeight,
+                    callbacks = callbacks,
+                )
             }
         }
         if (view.recurringCount > 0) {
@@ -111,6 +202,23 @@ fun ListPage(
         if (tab.readOnly) {
             item(key = "read-only") { FooterNote(stringResource(R.string.list_read_only_note)) }
         }
+    }
+}
+
+/** Hauteurs de ligne : confort et compacte (48 dp, la taille minimale d'une zone de toucher). */
+object RowHeight {
+    val Comfortable = 56.dp
+    val Compact = 48.dp
+}
+
+@Composable
+private fun DragHandle(modifier: Modifier) {
+    Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        Icon(
+            painter = painterResource(R.drawable.ic_drag_handle),
+            contentDescription = stringResource(R.string.item_drag_handle),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -160,21 +268,34 @@ private fun EmptyList(modifier: Modifier = Modifier) {
 }
 
 /**
- * Une ligne de 56 dp. Toucher la ligne coche ou décoche ; un appui long ouvre
- * les actions. [editable] faux : liste en lecture seule.
+ * Une ligne. Toucher la ligne coche ou décoche ; un appui long ouvre les
+ * actions. [editable] faux : liste en lecture seule. [handle] : la poignée ≡
+ * des éléments à faire ; [moveUp] et [moveDown] la remplacent pour TalkBack.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TaskRow(task: Task, listColor: Color, editable: Boolean, editing: Boolean, callbacks: ItemCallbacks) {
+private fun TaskRow(
+    task: Task,
+    listColor: Color,
+    editable: Boolean,
+    editing: Boolean,
+    height: Dp,
+    callbacks: ItemCallbacks,
+    moveUp: (() -> Unit)? = null,
+    moveDown: (() -> Unit)? = null,
+    handle: (@Composable () -> Unit)? = null,
+) {
     if (editing) {
         EditRow(task, callbacks)
         return
     }
     val toggleLabel = stringResource(if (task.isDone) R.string.item_uncheck else R.string.item_check)
     val actionsLabel = stringResource(R.string.item_actions)
+    val upLabel = stringResource(R.string.item_move_up)
+    val downLabel = stringResource(R.string.item_move_down)
     val rowModifier = Modifier
         .fillMaxWidth()
-        .height(56.dp)
+        .height(height)
         .let { base ->
             if (!editable) {
                 base
@@ -188,10 +309,14 @@ private fun TaskRow(task: Task, listColor: Color, editable: Boolean, editing: Bo
                     .semantics {
                         onClick(toggleLabel) { callbacks.onSetDone(task, !task.isDone); true }
                         onLongClick(actionsLabel) { callbacks.onLongPress(task); true }
+                        customActions = listOfNotNull(
+                            moveUp?.let { CustomAccessibilityAction(upLabel) { it(); true } },
+                            moveDown?.let { CustomAccessibilityAction(downLabel) { it(); true } },
+                        )
                     }
             }
         }
-        .padding(horizontal = 4.dp)
+        .padding(start = 4.dp)
     Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
         if (editable) {
             Checkbox(
@@ -208,10 +333,16 @@ private fun TaskRow(task: Task, listColor: Color, editable: Boolean, editing: Bo
             style = MaterialTheme.typography.bodyLarge,
             color = if (task.isDone) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             textDecoration = if (task.isDone) TextDecoration.LineThrough else null,
-            maxLines = 2,
+            maxLines = if (height < RowHeight.Comfortable) 1 else 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(end = 16.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = if (handle == null) 16.dp else 0.dp),
         )
+        if (handle != null) {
+            handle()
+            Spacer(Modifier.width(4.dp))
+        }
     }
 }
 
@@ -275,7 +406,7 @@ private fun ListPagePreview() {
             ),
             listColor = Color(list.color),
             editingTaskId = null,
-            callbacks = ItemCallbacks({ _, _ -> }, {}, { _, _ -> }, {}),
+            callbacks = ItemCallbacks({ _, _ -> }, {}, { _, _ -> }, {}, { _, _, _ -> }),
             modifier = Modifier.fillMaxSize(),
         )
     }

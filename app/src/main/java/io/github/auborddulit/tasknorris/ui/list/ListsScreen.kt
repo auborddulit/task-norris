@@ -74,6 +74,7 @@ fun ListsScreen(
     onRename: (Task, String) -> Unit,
     onDelete: (Task) -> Unit,
     onMove: (Task, TaskList) -> Unit,
+    onReorder: (listId: Long, orderedIds: List<Long>, movedId: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Élément dont le texte est en cours de modification, et élément dont la feuille d'actions est ouverte.
@@ -89,6 +90,7 @@ fun ListsScreen(
         },
         onRename = onRename,
         onStopEditing = { editingTaskId = null },
+        onReorder = onReorder,
     )
 
     val tabs = state.tabs

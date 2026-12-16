@@ -21,6 +21,7 @@ import io.github.auborddulit.tasknorris.domain.descendantsOf
 import io.github.auborddulit.tasknorris.domain.displayedLists
 import io.github.auborddulit.tasknorris.domain.normalizeTitle
 import io.github.auborddulit.tasknorris.domain.planAppend
+import io.github.auborddulit.tasknorris.domain.planReorder
 import io.github.auborddulit.tasknorris.domain.selectedListId
 import io.github.auborddulit.tasknorris.domain.viewFor
 import kotlinx.coroutines.CancellationException
@@ -159,6 +160,18 @@ class MainViewModel(
         val title = normalizeTitle(input) ?: return
         if (title == task.title) return
         write(task.listId) { it.rename(task.id, title) }
+    }
+
+    /**
+     * Glisser-déposer terminé. [orderedIds] : les éléments à faire dans le nouvel
+     * ordre affiché, [movedId] : celui qu'on a déplacé.
+     */
+    fun reorder(listId: Long, orderedIds: List<Long>, movedId: Long) {
+        val byId = latestTasks.associateBy(Task::id)
+        val todo = orderedIds.mapNotNull(byId::get)
+        val sortings = planReorder(todo, movedId)
+        if (sortings.isEmpty()) return
+        write(listId) { it.reorder(sortings) }
     }
 
     /** Supprime un élément, avec « Annuler ». Une tâche mère demande d'abord confirmation. */

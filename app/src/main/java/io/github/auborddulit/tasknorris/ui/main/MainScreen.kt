@@ -162,6 +162,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
                 onRename = viewModel::rename,
                 onDelete = viewModel::requestDelete,
                 onMove = viewModel::requestMove,
+                onReorder = viewModel::reorder,
                 modifier = contentModifier,
             )
         }

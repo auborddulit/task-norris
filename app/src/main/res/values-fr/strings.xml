@@ -120,4 +120,7 @@
     <string name="item_uncheck">Décocher</string>
     <string name="item_actions">Plus d\'actions</string>
     <string name="menu_clear_checked_count">Vider les cochés (%1$d)</string>
+    <string name="item_drag_handle">Glisser pour réordonner</string>
+    <string name="item_move_up">Monter</string>
+    <string name="item_move_down">Descendre</string>
 </resources>

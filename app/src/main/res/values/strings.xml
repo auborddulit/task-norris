@@ -118,4 +118,7 @@
     <string name="item_uncheck">Uncheck</string>
     <string name="item_actions">More actions</string>
     <string name="menu_clear_checked_count">Clear checked (%1$d)</string>
+    <string name="item_drag_handle">Drag to reorder</string>
+    <string name="item_move_up">Move up</string>
+    <string name="item_move_down">Move down</string>
 </resources>
