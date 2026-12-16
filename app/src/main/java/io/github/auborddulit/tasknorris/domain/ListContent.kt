@@ -35,6 +35,13 @@ fun buildListContent(tasks: List<Task>): ListContent {
     )
 }
 
-/** Liste ouverte par défaut : la première visible dans Agendula, sinon la première tout court. */
-fun defaultList(lists: List<TaskList>): TaskList? =
-    lists.firstOrNull { it.visible } ?: lists.firstOrNull()
+/**
+ * Listes affichées en onglets, dans l'ordre d'Agendula : celles qui sont visibles
+ * dans Agendula, ou toutes si aucune ne l'est. Le choix dans les réglages viendra plus tard.
+ */
+fun displayedLists(lists: List<TaskList>): List<TaskList> =
+    lists.filter { it.visible }.ifEmpty { lists }
+
+/** Onglet ouvert : la dernière liste ouverte si elle est encore affichée, sinon la première. */
+fun selectedListId(displayed: List<TaskList>, lastListId: Long?): Long? =
+    displayed.firstOrNull { it.id == lastListId }?.id ?: displayed.firstOrNull()?.id

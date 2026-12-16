@@ -1,6 +1,9 @@
 package io.github.auborddulit.tasknorris.data
 
+import android.content.ContentProviderOperation
 import android.content.ContentResolver
+import android.content.ContentUris
+import android.content.ContentValues
 import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
@@ -8,6 +11,7 @@ import androidx.core.net.toUri
 import io.github.auborddulit.tasknorris.data.AgendulaContract.TaskLists
 import io.github.auborddulit.tasknorris.data.AgendulaContract.Tasks
 import io.github.auborddulit.tasknorris.domain.AgendulaBuild
+import io.github.auborddulit.tasknorris.domain.AppendPlan
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.domain.TasksRepository
@@ -20,6 +24,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /**
  * Lit les listes et les tâches par le fournisseur de contenu d'Agendula.
@@ -30,7 +35,7 @@ import kotlinx.coroutines.flow.map
  */
 class ContentProviderTasksRepository(
     private val resolver: ContentResolver,
-    build: AgendulaBuild,
+    private val build: AgendulaBuild,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : TasksRepository {
 
@@ -41,8 +46,32 @@ class ContentProviderTasksRepository(
     override fun observeLists(): Flow<List<TaskList>> =
         changes().map { queryLists() }.flowOn(ioDispatcher).distinctUntilChanged()
 
-    override fun observeTasks(listId: Long): Flow<List<Task>> =
-        changes().map { queryTasks(listId) }.flowOn(ioDispatcher).distinctUntilChanged()
+    override fun observeTasks(listIds: Set<Long>): Flow<List<Task>> =
+        changes().map { queryTasks(listIds) }.flowOn(ioDispatcher).distinctUntilChanged()
+
+    override suspend fun setDone(taskId: Long, done: Boolean) {
+        val values = ContentValues().apply {
+            put(Tasks.STATUS, if (done) Tasks.STATUS_COMPLETED else Tasks.STATUS_NEEDS_ACTION)
+        }
+        withContext(ioDispatcher) {
+            resolver.update(ContentUris.withAppendedId(tasksUri, taskId), values, null, null)
+        }
+    }
+
+    override suspend fun appendTask(listId: Long, title: String, plan: AppendPlan) {
+        val operations = ArrayList<ContentProviderOperation>()
+        plan.sortingFixes.forEach { (taskId, sorting) ->
+            operations += ContentProviderOperation.newUpdate(ContentUris.withAppendedId(tasksUri, taskId))
+                .withValue(Tasks.SORTING, sorting)
+                .build()
+        }
+        operations += ContentProviderOperation.newInsert(tasksUri)
+            .withValue(Tasks.LIST_ID, listId)
+            .withValue(Tasks.TITLE, title)
+            .withValue(Tasks.SORTING, plan.newSorting)
+            .build()
+        withContext(ioDispatcher) { resolver.applyBatch(build.authority, operations) }
+    }
 
     /** Émet tout de suite, puis à chaque changement signalé sous l'autorité d'Agendula. */
     private fun changes(): Flow<Unit> = callbackFlow {
@@ -67,8 +96,11 @@ class ContentProviderTasksRepository(
             )
         }
 
-    internal fun queryTasks(listId: Long): List<Task> =
-        query(tasksUri, selection = "${Tasks.LIST_ID} = ?", args = arrayOf(listId.toString())) { cursor ->
+    internal fun queryTasks(listIds: Set<Long>): List<Task> {
+        if (listIds.isEmpty()) return emptyList()
+        val placeholders = listIds.joinToString(",") { "?" }
+        val args = listIds.map { it.toString() }.toTypedArray()
+        return query(tasksUri, selection = "${Tasks.LIST_ID} IN ($placeholders)", args = args) { cursor ->
             if ((cursor.intOrNull(Tasks.DELETED) ?: 0) != 0) return@query null
             val status = cursor.intOrNull(Tasks.STATUS)
             Task(
@@ -83,6 +115,7 @@ class ContentProviderTasksRepository(
                     cursor.longOrNull(Tasks.ORIGINAL_INSTANCE_ID) != null,
             )
         }
+    }
 
     private fun <T : Any> query(
         uri: Uri,

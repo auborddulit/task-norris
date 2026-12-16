@@ -25,6 +25,7 @@ internal object AgendulaContract {
         const val ORIGINAL_INSTANCE_ID = "original_instance_id"
         const val DELETED = "_deleted"
 
+        const val STATUS_NEEDS_ACTION = 0
         const val STATUS_COMPLETED = 2
         const val STATUS_CANCELLED = 3
     }

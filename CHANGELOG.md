@@ -13,8 +13,19 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
   ne partage aucune liste ou répond mal, avec un bouton pour chaque cas.
 - Demande des permissions de lecture et d'écriture des tâches, avec renvoi vers
   les réglages d'Android si elles ont été refusées pour de bon.
-- Affichage en lecture seule de la première liste : éléments à faire, section
-  « Cochés · N », et nombre de tâches récurrentes gérées dans Agendula.
+- Un onglet par liste visible dans Agendula, avec la pastille de couleur de la
+  liste, son nom et le nombre d'éléments à faire. On change de liste en
+  touchant un onglet ou en balayant l'écran. La dernière liste ouverte est
+  rouverte au lancement.
+- Cocher et décocher un élément en touchant sa ligne. Les éléments cochés passent
+  barrés dans la section « Cochés · N », et reviennent à leur place si on les décoche.
+- Champ d'ajout en bas de la liste : le nouvel élément va en bas des éléments à
+  faire, le champ reste ouvert pour enchaîner, un texte vide ne fait rien.
+- Couleur des listes ajustée si elle manque de contraste avec le fond.
+- Liste en lecture seule côté serveur : affichée sans case à cocher ni champ
+  d'ajout dès la première modification refusée. Les autres refus d'Agendula
+  donnent un message clair.
+- Nombre de tâches récurrentes, gérées dans Agendula, en bas de chaque liste.
 - Squelette de l'appli : Kotlin, Jetpack Compose, Material 3 avec couleurs
   dynamiques (palette rouge karaté sur Android 10 et 11), thème clair et sombre,
   écran d'accueil provisoire, textes en français et en anglais.

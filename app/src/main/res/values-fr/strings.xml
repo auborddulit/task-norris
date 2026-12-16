@@ -31,4 +31,13 @@
         <item quantity="many">%1$d tâches récurrentes, gérées dans Agendula</item>
         <item quantity="other">%1$d tâches récurrentes, gérées dans Agendula</item>
     </plurals>
+    <string name="list_read_only_note">Le serveur met cette liste en lecture seule. Ses éléments ne se modifient pas ici.</string>
+    <string name="add_placeholder">Ajouter à %1$s</string>
+    <string name="add_button">Ajouter</string>
+
+    <!-- Messages après une modification refusée -->
+    <string name="message_read_only_list">Cette liste est en lecture seule sur le serveur.</string>
+    <string name="message_external_storage">Agendula a refusé la modification. S\'il fonctionne par-dessus Tasks.org ou OpenTasks, passe-le sur son propre stockage.</string>
+    <string name="message_write_permission_lost">Task Norris n\'a plus le droit de modifier les tâches.</string>
+    <string name="message_write_failed">La modification n\'a pas pu être enregistrée.</string>
 </resources>

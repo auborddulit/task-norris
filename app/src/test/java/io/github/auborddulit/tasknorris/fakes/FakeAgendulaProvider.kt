@@ -1,6 +1,9 @@
 package io.github.auborddulit.tasknorris.fakes
 
 import android.content.ContentProvider
+import android.content.ContentProviderOperation
+import android.content.ContentProviderResult
+import android.content.ContentUris
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.MatrixCursor
@@ -8,7 +11,8 @@ import android.net.Uri
 
 /**
  * Faux fournisseur qui suit le contrat d'Agendula (OpenTasks) : tables `tasklists`
- * et `tasks`, filtre `list_id = ?`, notification sous l'autorité après un changement.
+ * et `tasks`, filtre `list_id IN (?, …)`, écritures sur `tasks` et `tasks/<id>`,
+ * `applyBatch` tout ou rien, notification sous l'autorité après un changement.
  * Les colonnes publiées sont réglables pour simuler d'autres versions d'Agendula.
  */
 class FakeAgendulaProvider : ContentProvider() {
@@ -20,10 +24,13 @@ class FakeAgendulaProvider : ContentProvider() {
     )
 
     val lists = mutableListOf<Map<String, Any?>>()
-    val tasks = mutableListOf<Map<String, Any?>>()
+    val tasks = mutableListOf<MutableMap<String, Any?>>()
 
     /** Si non nul, chaque requête lève cette exception (permission retirée, Agendula qui démarre…). */
     var failure: RuntimeException? = null
+
+    /** Si non nul, chaque écriture lève cette exception (liste en lecture seule, stockage externe…). */
+    var writeFailure: RuntimeException? = null
 
     /** Simule une requête sans résultat (fournisseur qui répond mal). */
     var returnNullCursor = false
@@ -44,9 +51,9 @@ class FakeAgendulaProvider : ContentProvider() {
         val (columns, rows) = when (uri.pathSegments.firstOrNull()) {
             "tasklists" -> listColumns to lists
             "tasks" -> taskColumns to tasks.filter { row ->
-                when (selection) {
-                    null -> true
-                    "list_id = ?" -> row["list_id"].toString() == selectionArgs!!.single()
+                when {
+                    selection == null -> true
+                    LIST_IN.matches(selection) -> row["list_id"].toString() in selectionArgs!!.toSet()
                     else -> throw IllegalArgumentException("Sélection non gérée : $selection")
                 }
             }
@@ -64,9 +71,55 @@ class FakeAgendulaProvider : ContentProvider() {
     }
 
     override fun getType(uri: Uri): String? = null
-    override fun insert(uri: Uri, values: ContentValues?): Uri? = throw UnsupportedOperationException()
+
+    override fun insert(uri: Uri, values: ContentValues?): Uri {
+        writeFailure?.let { throw it }
+        require(uri.pathSegments == listOf("tasks")) { "Insertion refusée : $uri" }
+        val row = values!!.toRow()
+        require(row["list_id"] != null) { "list_id manquant" }
+        val id = (tasks.maxOfOrNull { it["_id"] as Long } ?: 0L) + 1
+        tasks += (taskColumns.associateWith { null } + mapOf("status" to 0, "is_closed" to 0, "_deleted" to 0) + row + ("_id" to id)).toMutableMap()
+        notifyTaskChanged(id)
+        return ContentUris.withAppendedId(uri, id)
+    }
+
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int {
+        writeFailure?.let { throw it }
+        val id = uri.pathSegments.takeIf { it.size == 2 && it[0] == "tasks" }?.get(1)?.toLong()
+            ?: throw IllegalArgumentException("Mise à jour non gérée : $uri")
+        val row = tasks.firstOrNull { it["_id"] == id } ?: return 0
+        val changes = values!!.toRow()
+        changes.keys.forEach { require(it in taskColumns) { "Colonne inconnue : $it" } }
+        row.putAll(changes)
+        // Comme OpenTasks : le statut décide de is_closed.
+        (changes["status"] as? Int)?.let { row["is_closed"] = if (it >= 2) 1 else 0 }
+        notifyTaskChanged(id)
+        return 1
+    }
+
+    /** Tout ou rien, comme Agendula : on restaure les tâches si une opération échoue. */
+    override fun applyBatch(operations: ArrayList<ContentProviderOperation>): Array<ContentProviderResult> {
+        val snapshot = tasks.map { it.toMutableMap() }
+        return try {
+            super.applyBatch(operations)
+        } catch (e: RuntimeException) {
+            tasks.clear()
+            tasks.addAll(snapshot)
+            throw e
+        }
+    }
+
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int =
         throw UnsupportedOperationException()
-    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int =
-        throw UnsupportedOperationException()
+
+    private fun ContentValues.toRow(): Map<String, Any?> = keySet().associateWith { key ->
+        when (val value = get(key)) {
+            is Int -> if (key == "status") value else value.toLong()
+            else -> value
+        }
+    }
+
+    private companion object {
+        val LIST_IN = Regex("""list_id IN \((\?,)*\?\)""")
+    }
 }

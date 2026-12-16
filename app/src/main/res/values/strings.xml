@@ -32,4 +32,13 @@
         <item quantity="one">%1$d recurring task, managed in Agendula</item>
         <item quantity="other">%1$d recurring tasks, managed in Agendula</item>
     </plurals>
+    <string name="list_read_only_note">The server makes this list read-only. Its items cannot be changed here.</string>
+    <string name="add_placeholder">Add to %1$s</string>
+    <string name="add_button">Add</string>
+
+    <!-- Messages after a refused change -->
+    <string name="message_read_only_list">This list is read-only on the server.</string>
+    <string name="message_external_storage">Agendula refused the change. If it works on top of Tasks.org or OpenTasks, switch it to its own storage.</string>
+    <string name="message_write_permission_lost">Task Norris is no longer allowed to change tasks.</string>
+    <string name="message_write_failed">The change could not be saved.</string>
 </resources>

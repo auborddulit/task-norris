@@ -4,6 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import android.content.Context
 import io.github.auborddulit.tasknorris.domain.AgendulaBuild
+import io.github.auborddulit.tasknorris.domain.AppendPlan
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.fakes.FakeAgendulaProvider
@@ -54,7 +55,7 @@ class ContentProviderTasksRepositoryTest {
         rrule: String? = null,
         originalInstanceId: Long? = null,
         deleted: Int = 0,
-    ) = mapOf(
+    ) = mutableMapOf<String, Any?>(
         "_id" to id, "list_id" to listId, "title" to title, "description" to "ignorée",
         "status" to status, "is_closed" to isClosed, "sorting" to sorting, "parent_id" to parentId,
         "rrule" to rrule, "original_instance_id" to originalInstanceId, "_deleted" to deleted,
@@ -90,7 +91,7 @@ class ContentProviderTasksRepositoryTest {
         provider.tasks += taskRow(7, title = "Occurrence modifiée", originalInstanceId = 6)
         provider.tasks += taskRow(8, title = "Sous-tâche", parentId = 1, status = 1)
 
-        val tasks = repository(UnconfinedTestDispatcher(testScheduler)).observeTasks(1).first()
+        val tasks = repository(UnconfinedTestDispatcher(testScheduler)).observeTasks(setOf(1)).first()
 
         assertEquals(
             listOf(
@@ -106,16 +107,97 @@ class ContentProviderTasksRepositoryTest {
     }
 
     @Test
+    fun readsSeveralListsAtOnce() = runTest {
+        provider.tasks += taskRow(1, listId = 1)
+        provider.tasks += taskRow(2, listId = 2)
+        provider.tasks += taskRow(3, listId = 3)
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+
+        assertEquals(listOf(1L, 3L), repository.observeTasks(setOf(1, 3)).first().map { it.id })
+        assertEquals(emptyList<Task>(), repository.observeTasks(emptySet()).first())
+    }
+
+    @Test
+    fun checkingWritesStatus2AndUncheckingStatus0() = runTest {
+        provider.tasks += taskRow(1, sorting = 1000)
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+
+        repository.setDone(1, done = true)
+        assertEquals(2, provider.tasks.single()["status"])
+        assertEquals(true, repository.observeTasks(setOf(1)).first().single().isDone)
+
+        repository.setDone(1, done = false)
+        assertEquals(0, provider.tasks.single()["status"])
+        // L'élément garde son sorting : il revient à sa place.
+        assertEquals(1000L, provider.tasks.single()["sorting"])
+    }
+
+    @Test
+    fun appendInsertsAndFixesSortingInOneBatch() = runTest {
+        provider.tasks += taskRow(1, sorting = 1000)
+        provider.tasks += taskRow(2, sorting = null)
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+
+        repository.appendTask(1, "Café", AppendPlan(newSorting = 3000, sortingFixes = mapOf(2L to 2000L)))
+
+        assertEquals(2000L, provider.tasks.first { it["_id"] == 2L }["sorting"])
+        val added = provider.tasks.single { it["title"] == "Café" }
+        assertEquals(1L, added["list_id"])
+        assertEquals(3000L, added["sorting"])
+        assertEquals(0, added["status"])
+    }
+
+    @Test
+    fun readOnlyListRefusesWritesAndChangesNothing() = runTest {
+        provider.tasks += taskRow(1, sorting = null)
+        provider.writeFailure = UnsupportedOperationException("liste en lecture seule")
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+
+        assertThrows(UnsupportedOperationException::class.java) {
+            kotlinx.coroutines.runBlocking {
+                repository.appendTask(1, "Café", AppendPlan(2000, mapOf(1L to 1000L)))
+            }
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            kotlinx.coroutines.runBlocking { repository.setDone(1, done = true) }
+        }
+        assertEquals(1, provider.tasks.size)
+        assertEquals(null, provider.tasks.single()["sorting"])
+    }
+
+    @Test
+    fun externalStorageModeRefusesWrites() = runTest {
+        provider.writeFailure = IllegalStateException("Agendula fonctionne par-dessus OpenTasks")
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+        assertThrows(IllegalStateException::class.java) {
+            kotlinx.coroutines.runBlocking { repository.appendTask(1, "Café", AppendPlan(1000, emptyMap())) }
+        }
+    }
+
+    @Test
+    fun writesAreSeenByObservers() = runTest {
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+        val emissions = mutableListOf<List<Task>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.observeTasks(setOf(1)).toList(emissions)
+        }
+
+        repository.appendTask(1, "Lait", AppendPlan(1000, emptyMap()))
+
+        assertEquals(listOf("Lait"), emissions.last().map { it.title })
+    }
+
+    @Test
     fun toleratesMissingOptionalColumns() = runTest {
         provider.listColumns = arrayOf("_id", "list_name")
         provider.taskColumns = arrayOf("_id", "list_id", "title", "status")
         provider.lists += mapOf("_id" to 1L, "list_name" to "Mémo")
-        provider.tasks += mapOf("_id" to 1L, "list_id" to 1L, "title" to "Fait", "status" to 2)
-        provider.tasks += mapOf("_id" to 2L, "list_id" to 1L, "title" to "À faire", "status" to 0)
+        provider.tasks += mutableMapOf<String, Any?>("_id" to 1L, "list_id" to 1L, "title" to "Fait", "status" to 2)
+        provider.tasks += mutableMapOf<String, Any?>("_id" to 2L, "list_id" to 1L, "title" to "À faire", "status" to 0)
         val repository = repository(UnconfinedTestDispatcher(testScheduler))
 
         val list = repository.observeLists().first().single()
-        val tasks = repository.observeTasks(1).first()
+        val tasks = repository.observeTasks(setOf(1)).first()
 
         assertEquals(true, list.visible)
         assertEquals(listOf(true, false), tasks.map { it.isDone })
@@ -128,7 +210,7 @@ class ContentProviderTasksRepositoryTest {
         val repository = repository(UnconfinedTestDispatcher(testScheduler))
         val emissions = mutableListOf<List<Task>>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            repository.observeTasks(1).toList(emissions)
+            repository.observeTasks(setOf(1)).toList(emissions)
         }
         assertEquals(1, emissions.size)
 
@@ -153,7 +235,7 @@ class ContentProviderTasksRepositoryTest {
         provider.returnNullCursor = true
         val repository = repository(UnconfinedTestDispatcher(testScheduler))
         assertThrows(IllegalStateException::class.java) {
-            kotlinx.coroutines.runBlocking { repository.observeTasks(1).first() }
+            kotlinx.coroutines.runBlocking { repository.observeTasks(setOf(1)).first() }
         }
     }
 }

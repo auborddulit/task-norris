@@ -8,11 +8,22 @@ import kotlinx.coroutines.flow.Flow
  *
  * Les flux peuvent échouer avec `SecurityException` (permission retirée) ou
  * une autre exception si le fournisseur répond mal.
+ *
+ * Les écritures lèvent les exceptions du contrat d'Agendula :
+ * `UnsupportedOperationException` pour une liste en lecture seule côté serveur,
+ * `IllegalStateException` quand Agendula démarre ou fonctionne par-dessus un autre
+ * fournisseur, `IllegalArgumentException` pour une valeur refusée.
  */
 interface TasksRepository {
     /** Les listes, dans l'ordre d'Agendula. */
     fun observeLists(): Flow<List<TaskList>>
 
-    /** Les tâches d'une liste, sans ordre particulier. */
-    fun observeTasks(listId: Long): Flow<List<Task>>
+    /** Les tâches de ces listes, sans ordre particulier. */
+    fun observeTasks(listIds: Set<Long>): Flow<List<Task>>
+
+    /** Coche (`status` 2) ou décoche (`status` 0) une tâche. */
+    suspend fun setDone(taskId: Long, done: Boolean)
+
+    /** Ajoute une tâche en bas d'une liste, en une seule transaction avec les corrections de `sorting`. */
+    suspend fun appendTask(listId: Long, title: String, plan: AppendPlan)
 }

@@ -64,9 +64,21 @@ class ListContentTest {
     }
 
     @Test
-    fun defaultListIsFirstVisibleThenFirst() {
-        assertEquals(2L, defaultList(listOf(list(1, visible = false), list(2), list(3)))?.id)
-        assertEquals(1L, defaultList(listOf(list(1, visible = false), list(2, visible = false)))?.id)
-        assertNull(defaultList(emptyList()))
+    fun displaysVisibleListsOrAllWhenNoneIsVisible() {
+        assertEquals(listOf(2L, 3L), displayedLists(listOf(list(1, visible = false), list(2), list(3))).map { it.id })
+        assertEquals(
+            listOf(1L, 2L),
+            displayedLists(listOf(list(1, visible = false), list(2, visible = false))).map { it.id },
+        )
+        assertTrue(displayedLists(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun reopensLastListWhenStillDisplayed() {
+        val displayed = listOf(list(2), list(3))
+        assertEquals(3L, selectedListId(displayed, lastListId = 3))
+        assertEquals(2L, selectedListId(displayed, lastListId = 1))
+        assertEquals(2L, selectedListId(displayed, lastListId = null))
+        assertNull(selectedListId(emptyList(), lastListId = 3))
     }
 }
