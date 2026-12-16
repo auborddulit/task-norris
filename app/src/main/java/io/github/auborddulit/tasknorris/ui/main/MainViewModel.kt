@@ -10,6 +10,8 @@ import io.github.auborddulit.tasknorris.domain.AgendulaBuild
 import io.github.auborddulit.tasknorris.domain.AgendulaLocator
 import io.github.auborddulit.tasknorris.domain.AgendulaStatus
 import io.github.auborddulit.tasknorris.domain.AppSettings
+import io.github.auborddulit.tasknorris.domain.Suggestion
+import io.github.auborddulit.tasknorris.domain.SuggestionHistory
 import io.github.auborddulit.tasknorris.domain.CheckAction
 import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.Task
@@ -60,6 +62,7 @@ class MainViewModel(
     private val locator: AgendulaLocator,
     private val repositoryFor: (AgendulaBuild) -> TasksRepository,
     private val settings: AppSettings,
+    private val history: SuggestionHistory,
     private val appScope: CoroutineScope,
     private val retryDelayMillis: Long = 1_000,
 ) : ViewModel() {
@@ -151,14 +154,27 @@ class MainViewModel(
     fun addTask(listId: Long, input: String): Boolean {
         val title = normalizeTitle(input) ?: return false
         val plan = planAppend(latestTasks.filter { it.listId == listId })
+        remember(listId, title)
         write(listId) { it.appendTask(listId, title, plan) }
         return true
+    }
+
+    /** Suggestion touchée : un élément coché est décoché, sinon le texte est ajouté. */
+    fun applySuggestion(listId: Long, suggestion: Suggestion) {
+        val checked = suggestion.checkedTask
+        if (checked != null) {
+            remember(listId, suggestion.title)
+            setDone(checked, done = false)
+        } else {
+            addTask(listId, suggestion.title)
+        }
     }
 
     /** Change le texte d'un élément. Un texte vide ou inchangé ne fait rien. */
     fun rename(task: Task, input: String) {
         val title = normalizeTitle(input) ?: return
         if (title == task.title) return
+        remember(task.listId, title)
         write(task.listId) { it.rename(task.id, title) }
     }
 
@@ -218,6 +234,7 @@ class MainViewModel(
             is Confirmation.MoveWithSubtasks -> move(confirmation.task, confirmation.target)
             is Confirmation.ClearChecked -> {
                 val ids = confirmation.taskIds
+                rememberTitles(confirmation.list.id, latestTasks.filter { it.id in ids }.map(Task::title))
                 hiddenTaskIds.update { it + ids }
                 write(confirmation.list.id, onFailure = { hiddenTaskIds.update { it - ids } }) { it.delete(ids) }
             }
@@ -267,7 +284,16 @@ class MainViewModel(
         }
     }
 
+    /** Garde un texte dans l'historique des suggestions, pour le proposer même une fois l'élément supprimé. */
+    private fun remember(listId: Long, title: String) = rememberTitles(listId, listOf(title))
+
+    private fun rememberTitles(listId: Long, titles: List<String>) {
+        if (titles.isEmpty()) return
+        appScope.launch { history.record(listId, titles) }
+    }
+
     private fun startDeletion(task: Task, hidden: Set<Long>, uncheckOnUndo: Boolean): UserMessage.Deleted {
+        remember(task.listId, task.title)
         val deletion = UserMessage.Deleted(task.title, setOf(task.id), hidden, uncheckOnUndo, ++messageSerial)
         hiddenTaskIds.update { it + hidden }
         post(deletion)
@@ -324,7 +350,11 @@ class MainViewModel(
             .onEach { lists ->
                 // Une liste vide peut venir d'un changement de stockage d'Agendula :
                 // on ne perd pas les réglages pour autant.
-                if (lists.isNotEmpty()) settings.forgetListsExcept(lists.map(TaskList::id).toSet())
+                if (lists.isNotEmpty()) {
+                    val ids = lists.map(TaskList::id).toSet()
+                    settings.forgetListsExcept(ids)
+                    history.forgetListsExcept(ids)
+                }
             }
             .map { displayedLists(it) }
             .distinctUntilChanged()
@@ -359,22 +389,34 @@ class MainViewModel(
         settings.lastListId,
         settings.checkedModes.onEach { latestModes = it },
         hiddenTaskIds,
-    ) { tasks, readOnly, lastListId, modes, hidden ->
-        val byList = tasks.filter { it.id !in hidden }.groupBy(Task::listId)
-        MainUiState.Lists(
-            build = build,
-            tabs = lists.map { list ->
-                val mode = modes[list.id] ?: CheckedMode.DEFAULT
-                ListTab(
-                    list = list,
-                    view = viewFor(buildListContent(byList[list.id].orEmpty()), mode),
-                    readOnly = list.id in readOnly,
-                    checkedMode = mode,
-                )
-            },
-            selectedListId = selectedListId(lists, lastListId) ?: lists.first().id,
-        )
-    }
+    ) { tasks, readOnly, lastListId, modes, hidden -> TabInputs(tasks, readOnly, lastListId, modes, hidden) }
+        .combine(history.histories) { inputs, histories ->
+            val byList = inputs.tasks.filter { it.id !in inputs.hidden }.groupBy(Task::listId)
+            MainUiState.Lists(
+                build = build,
+                tabs = lists.map { list ->
+                    val mode = inputs.modes[list.id] ?: CheckedMode.DEFAULT
+                    val tasks = byList[list.id].orEmpty()
+                    ListTab(
+                        list = list,
+                        view = viewFor(buildListContent(tasks), mode),
+                        readOnly = list.id in inputs.readOnly,
+                        checkedMode = mode,
+                        tasks = tasks,
+                        history = histories[list.id].orEmpty(),
+                    )
+                },
+                selectedListId = selectedListId(lists, inputs.lastListId) ?: lists.first().id,
+            )
+        }
+
+    private data class TabInputs(
+        val tasks: List<Task>,
+        val readOnly: Set<Long>,
+        val lastListId: Long?,
+        val modes: Map<Long, CheckedMode>,
+        val hidden: Set<Long>,
+    )
 
     /**
      * Lance une écriture. Une `IllegalStateException` (Agendula qui démarre) est
@@ -426,7 +468,7 @@ class MainViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as TaskNorrisApplication
-                MainViewModel(app.agendulaLocator, app::tasksRepository, app.settings, app.appScope)
+                MainViewModel(app.agendulaLocator, app::tasksRepository, app.settings, app.suggestionHistory, app.appScope)
             }
         }
     }

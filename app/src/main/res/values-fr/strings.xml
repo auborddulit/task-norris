@@ -123,4 +123,7 @@
     <string name="item_drag_handle">Glisser pour réordonner</string>
     <string name="item_move_up">Monter</string>
     <string name="item_move_down">Descendre</string>
+    <string name="suggestions_title">Déjà saisis</string>
+    <string name="suggestion_add">Ajouter %1$s</string>
+    <string name="suggestion_uncheck">Décocher %1$s</string>
 </resources>

@@ -1,12 +1,18 @@
 package io.github.auborddulit.tasknorris.ui.list
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.focus.FocusRequester
+import io.github.auborddulit.tasknorris.domain.AddMode
+import io.github.auborddulit.tasknorris.domain.DisplayPreferences
+import io.github.auborddulit.tasknorris.domain.RowDensity
+import io.github.auborddulit.tasknorris.domain.Suggestion
+import io.github.auborddulit.tasknorris.domain.suggestionsFor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,9 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.SnackbarHost
@@ -24,8 +27,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,19 +40,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.auborddulit.tasknorris.R
 import io.github.auborddulit.tasknorris.domain.ListColors
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
@@ -75,7 +68,9 @@ fun ListsScreen(
     onDelete: (Task) -> Unit,
     onMove: (Task, TaskList) -> Unit,
     onReorder: (listId: Long, orderedIds: List<Long>, movedId: Long) -> Unit,
+    onSuggestion: (listId: Long, Suggestion) -> Unit,
     modifier: Modifier = Modifier,
+    display: DisplayPreferences = DisplayPreferences(),
 ) {
     // Élément dont le texte est en cours de modification, et élément dont la feuille d'actions est ouverte.
     var editingTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -107,6 +102,20 @@ fun ListsScreen(
 
     val currentPage = pagerState.currentPage.coerceIn(0, (tabs.size - 1).coerceAtLeast(0))
     val currentTab = tabs.getOrNull(currentPage)
+    val canAdd = currentTab != null && !currentTab.readOnly
+
+    // Champ d'ajout : texte saisi, et, en mode « bouton + », s'il est ouvert.
+    var addText by rememberSaveable { mutableStateOf("") }
+    var addOpen by rememberSaveable { mutableStateOf(false) }
+    var addFocused by remember { mutableStateOf(false) }
+    val addFocus = remember { FocusRequester() }
+    val suggestions = remember(addText, currentTab?.tasks, currentTab?.history, display.suggestionsEnabled) {
+        if (currentTab == null || !display.suggestionsEnabled) {
+            emptyList()
+        } else {
+            suggestionsFor(addText, currentTab.history, currentTab.tasks)
+        }
+    }
 
     Column(modifier) {
         PrimaryScrollableTabRow(
@@ -143,18 +152,56 @@ fun ListsScreen(
                     listColor = displayColor(tab.list),
                     editingTaskId = editingTaskId,
                     callbacks = callbacks,
+                    rowHeight = if (display.rowDensity == RowDensity.Compact) RowHeight.Compact else RowHeight.Comfortable,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
+            val showFab = canAdd && display.addMode == AddMode.Button && !addOpen
+            SnackbarHost(
+                snackbarHostState,
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = if (showFab) 88.dp else 0.dp),
+            )
+            if (showFab) {
+                AddButton(
+                    onClick = { addOpen = true },
+                    large = true,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp),
+                )
+            }
         }
 
-        if (currentTab != null && !currentTab.readOnly) {
-            AddBar(
-                listName = currentTab.list.name,
-                onAdd = { text -> onAdd(currentTab.list.id, text) },
-                modifier = Modifier.imePadding(),
-            )
+        if (currentTab != null && canAdd && (display.addMode == AddMode.Field || addOpen)) {
+            Column(Modifier.imePadding()) {
+                if (addFocused && suggestions.isNotEmpty()) {
+                    SuggestionsPanel(
+                        suggestions = suggestions,
+                        onClick = { suggestion ->
+                            onSuggestion(currentTab.list.id, suggestion)
+                            addText = ""
+                        },
+                    )
+                }
+                AddBar(
+                    listName = currentTab.list.name,
+                    text = addText,
+                    onTextChange = { addText = it },
+                    onSubmit = { if (onAdd(currentTab.list.id, addText)) addText = "" },
+                    onFocusChanged = { focused ->
+                        addFocused = focused
+                        // Mode « bouton + » : le champ se referme quand on le quitte vide.
+                        if (!focused && addText.isBlank()) addOpen = false
+                    },
+                    focusRequester = addFocus,
+                )
+            }
+            if (display.addMode == AddMode.Button && addOpen) {
+                LaunchedEffect(Unit) { addFocus.requestFocus() }
+                BackHandler { addOpen = false }
+            }
         }
     }
 
@@ -207,48 +254,5 @@ private fun TabLabel(tab: ListTab, selected: Boolean) {
             text = tab.view.todo.size.toString(),
             style = MaterialTheme.typography.labelSmall,
         )
-    }
-}
-
-/** Champ fixe en bas de la liste. Il reste ouvert après un ajout pour enchaîner. */
-@Composable
-private fun AddBar(listName: String, onAdd: (String) -> Boolean, modifier: Modifier = Modifier) {
-    var text by rememberSaveable { mutableStateOf("") }
-    val submit = { if (onAdd(text)) text = "" }
-    val pill: Shape = CircleShape
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextField(
-            value = text,
-            onValueChange = { text = it },
-            placeholder = { Text(stringResource(R.string.add_placeholder, listName), maxLines = 1) },
-            singleLine = true,
-            shape = pill,
-            colors = TextFieldDefaults.colors(
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-            ),
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Sentences,
-                imeAction = ImeAction.Done,
-            ),
-            keyboardActions = KeyboardActions(onDone = { submit() }),
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(8.dp))
-        FloatingActionButton(
-            onClick = submit,
-            shape = CircleShape,
-            elevation = FloatingActionButtonDefaults.bottomAppBarFabElevation(),
-            modifier = Modifier.size(48.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add_button))
-        }
     }
 }

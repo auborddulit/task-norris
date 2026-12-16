@@ -4,9 +4,11 @@ import io.github.auborddulit.tasknorris.domain.AgendulaBuild
 import io.github.auborddulit.tasknorris.domain.AgendulaStatus
 import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.SORTING_STEP
+import io.github.auborddulit.tasknorris.domain.suggestionsFor
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.fakes.FakeAppSettings
+import io.github.auborddulit.tasknorris.fakes.FakeSuggestionHistory
 import io.github.auborddulit.tasknorris.fakes.FakeTasksRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +37,7 @@ class MainViewModelTest {
     private var status: AgendulaStatus = AgendulaStatus.NotInstalled
     private val repository = FakeTasksRepository()
     private val settings = FakeAppSettings()
+    private val history = FakeSuggestionHistory()
     private lateinit var viewModel: MainViewModel
 
     // Portée de l'appli : sur Main, donc sur l'horloge de test de runTest.
@@ -64,6 +67,7 @@ class MainViewModelTest {
             locator = { status },
             repositoryFor = { repository },
             settings = settings,
+            history = history,
             appScope = appScope,
             retryDelayMillis = 10,
         )
@@ -649,5 +653,67 @@ class MainViewModelTest {
 
         assertTrue(lists.tabs.single().readOnly)
         assertEquals(listOf(1L, 2L), lists.tabs.single().view.todo.map { it.id })
+    }
+
+    // --- Suggestions ---
+
+    @Test
+    fun typedTextsGoToTheListHistory() = runTest {
+        repository.tasks.value = listOf(task(1))
+        readyWithLists(shopping, memo)
+
+        viewModel.addTask(7, "Lait")
+        viewModel.addTask(8, "Stylos")
+        viewModel.rename(repoTask(1), "Pain complet")
+
+        assertEquals(listOf("Pain complet", "Lait"), lists.tab(7)!!.history)
+        assertEquals(listOf("Stylos"), lists.tab(8)!!.history)
+    }
+
+    @Test
+    fun deletedItemsStaySuggested() = runTest {
+        repository.tasks.value = listOf(task(1), task(2, done = true))
+        readyWithLists(shopping)
+
+        viewModel.requestDelete(repoTask(1))
+        viewModel.commitPendingDeletions()
+        viewModel.requestClearChecked(7)
+        viewModel.confirm()
+
+        assertEquals(listOf("t2", "t1"), history.histories.value[7])
+        assertEquals(listOf("t1"), suggestionsFor("t1", lists.tabs.single().history, lists.tabs.single().tasks).map { it.title })
+    }
+
+    @Test
+    fun checkedSuggestionUnchecksTheItem() = runTest {
+        repository.tasks.value = listOf(task(1, done = true))
+        readyWithLists(shopping)
+        val suggestion = suggestionsFor("t", lists.tabs.single().history, lists.tabs.single().tasks).single()
+
+        viewModel.applySuggestion(7, suggestion)
+
+        assertFalse(repoTask(1).isDone)
+        assertTrue(repository.appended.isEmpty())
+    }
+
+    @Test
+    fun otherSuggestionAddsTheItem() = runTest {
+        history.histories.value = mapOf(7L to listOf("Fromage râpé"))
+        readyWithLists(shopping)
+        val suggestion = suggestionsFor("fro", lists.tabs.single().history, lists.tabs.single().tasks).single()
+
+        viewModel.applySuggestion(7, suggestion)
+
+        assertEquals("Fromage râpé", repository.appended.single().second)
+    }
+
+    @Test
+    fun vanishedListLosesItsHistory() = runTest {
+        history.histories.value = mapOf(7L to listOf("Lait"), 8L to listOf("Stylos"))
+        readyWithLists(shopping, memo)
+
+        repository.lists.value = listOf(shopping)
+
+        assertEquals(mapOf(7L to listOf("Lait")), history.histories.value)
     }
 }

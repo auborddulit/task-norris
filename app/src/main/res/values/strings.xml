@@ -121,4 +121,7 @@
     <string name="item_drag_handle">Drag to reorder</string>
     <string name="item_move_up">Move up</string>
     <string name="item_move_down">Move down</string>
+    <string name="suggestions_title">Typed before</string>
+    <string name="suggestion_add">Add %1$s</string>
+    <string name="suggestion_uncheck">Uncheck %1$s</string>
 </resources>

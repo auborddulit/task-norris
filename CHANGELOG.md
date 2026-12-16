@@ -7,6 +7,10 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 ## [Non publié]
 
 ### Ajouté
+- Suggestions à la saisie : dès le premier caractère, jusqu'à trois textes déjà
+  saisis dans la liste, cochés ou supprimés depuis, sous le titre « Déjà
+  saisis ». Toucher une suggestion ajoute l'élément, ou décoche celui qui est
+  coché. L'historique garde 200 textes par liste, sur le téléphone.
 - Réordonner les éléments à faire en les glissant par leur poignée ≡. L'ordre
   est enregistré dans Agendula, sur le téléphone, en écrivant le moins de
   tâches possible. Avec TalkBack, les actions « Monter » et « Descendre »

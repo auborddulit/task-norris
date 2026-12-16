@@ -25,12 +25,17 @@ sealed interface MainUiState {
     }
 }
 
-/** Un onglet : la liste, ce qu'elle affiche, son mode pour les cochés, et si le serveur refuse les modifications. */
+/**
+ * Un onglet : la liste, ce qu'elle affiche, son mode pour les cochés, et si le
+ * serveur refuse les modifications. [tasks] et [history] servent aux suggestions.
+ */
 data class ListTab(
     val list: TaskList,
     val view: ListView,
     val readOnly: Boolean,
     val checkedMode: CheckedMode,
+    val tasks: List<Task> = emptyList(),
+    val history: List<String> = emptyList(),
 )
 
 /** Les raisons pour lesquelles Task Norris ne peut pas afficher de liste. */
