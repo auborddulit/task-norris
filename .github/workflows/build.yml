@@ -32,6 +32,14 @@ jobs:
       - name: Préparer Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      # Image d'Android que Robolectric télécharge pour les tests (environ 200 Mo).
+      - name: Mettre en cache Robolectric
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
+
       # Clé de debug fixe : chaque APK s'installe par-dessus le précédent.
       - name: Installer la clé de debug
         env:

@@ -1,0 +1,119 @@
+package io.github.auborddulit.tasknorris.data
+
+import android.content.ContentResolver
+import android.database.ContentObserver
+import android.database.Cursor
+import android.net.Uri
+import androidx.core.net.toUri
+import io.github.auborddulit.tasknorris.data.AgendulaContract.TaskLists
+import io.github.auborddulit.tasknorris.data.AgendulaContract.Tasks
+import io.github.auborddulit.tasknorris.domain.AgendulaBuild
+import io.github.auborddulit.tasknorris.domain.Task
+import io.github.auborddulit.tasknorris.domain.TaskList
+import io.github.auborddulit.tasknorris.domain.TasksRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+
+/**
+ * Lit les listes et les tâches par le fournisseur de contenu d'Agendula.
+ *
+ * Les requêtes ne demandent pas de colonnes précises : une colonne absente d'une
+ * version d'Agendula ferait échouer toute la requête. Seuls `_id`, `list_name`,
+ * `list_id` et `title` sont obligatoires ; les autres ont une valeur par défaut.
+ */
+class ContentProviderTasksRepository(
+    private val resolver: ContentResolver,
+    build: AgendulaBuild,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : TasksRepository {
+
+    private val rootUri: Uri = "content://${build.authority}".toUri()
+    private val listsUri: Uri = Uri.withAppendedPath(rootUri, AgendulaContract.TASKLISTS)
+    private val tasksUri: Uri = Uri.withAppendedPath(rootUri, AgendulaContract.TASKS)
+
+    override fun observeLists(): Flow<List<TaskList>> =
+        changes().map { queryLists() }.flowOn(ioDispatcher).distinctUntilChanged()
+
+    override fun observeTasks(listId: Long): Flow<List<Task>> =
+        changes().map { queryTasks(listId) }.flowOn(ioDispatcher).distinctUntilChanged()
+
+    /** Émet tout de suite, puis à chaque changement signalé sous l'autorité d'Agendula. */
+    private fun changes(): Flow<Unit> = callbackFlow {
+        val observer = object : ContentObserver(null) {
+            override fun onChange(selfChange: Boolean) {
+                trySend(Unit)
+            }
+        }
+        resolver.registerContentObserver(rootUri, true, observer)
+        send(Unit)
+        awaitClose { resolver.unregisterContentObserver(observer) }
+    }.conflate()
+
+    internal fun queryLists(): List<TaskList> =
+        query(listsUri, selection = null, args = null) { cursor ->
+            TaskList(
+                id = cursor.requireLong(TaskLists.ID),
+                name = cursor.requireString(TaskLists.NAME),
+                color = cursor.intOrNull(TaskLists.COLOR) ?: DEFAULT_LIST_COLOR,
+                visible = (cursor.intOrNull(TaskLists.VISIBLE) ?: 1) != 0,
+                accountName = cursor.stringOrNull(TaskLists.ACCOUNT_NAME).orEmpty(),
+            )
+        }
+
+    internal fun queryTasks(listId: Long): List<Task> =
+        query(tasksUri, selection = "${Tasks.LIST_ID} = ?", args = arrayOf(listId.toString())) { cursor ->
+            if ((cursor.intOrNull(Tasks.DELETED) ?: 0) != 0) return@query null
+            val status = cursor.intOrNull(Tasks.STATUS)
+            Task(
+                id = cursor.requireLong(Tasks.ID),
+                listId = cursor.requireLong(Tasks.LIST_ID),
+                title = cursor.stringOrNull(Tasks.TITLE).orEmpty(),
+                isDone = cursor.intOrNull(Tasks.IS_CLOSED)?.let { it != 0 }
+                    ?: (status == Tasks.STATUS_COMPLETED || status == Tasks.STATUS_CANCELLED),
+                sorting = cursor.longOrNull(Tasks.SORTING),
+                parentId = cursor.longOrNull(Tasks.PARENT_ID),
+                isRecurring = !cursor.stringOrNull(Tasks.RRULE).isNullOrBlank() ||
+                    cursor.longOrNull(Tasks.ORIGINAL_INSTANCE_ID) != null,
+            )
+        }
+
+    private fun <T : Any> query(
+        uri: Uri,
+        selection: String?,
+        args: Array<String>?,
+        map: (Cursor) -> T?,
+    ): List<T> {
+        val cursor = resolver.query(uri, null, selection, args, null)
+            ?: throw IllegalStateException("Agendula n'a pas répondu à la requête sur $uri")
+        return cursor.use { c -> buildList { while (c.moveToNext()) map(c)?.let(::add) } }
+    }
+
+    private companion object {
+        /** Gris neutre pour une liste sans couleur. */
+        const val DEFAULT_LIST_COLOR = 0xFF9E9E9E.toInt()
+    }
+}
+
+private fun Cursor.index(column: String): Int? = getColumnIndex(column).takeIf { it >= 0 }
+
+private fun Cursor.longOrNull(column: String): Long? =
+    index(column)?.let { i -> if (isNull(i)) null else getLong(i) }
+
+private fun Cursor.intOrNull(column: String): Int? =
+    index(column)?.let { i -> if (isNull(i)) null else getInt(i) }
+
+private fun Cursor.stringOrNull(column: String): String? =
+    index(column)?.let { i -> if (isNull(i)) null else getString(i) }
+
+private fun Cursor.requireLong(column: String): Long =
+    longOrNull(column) ?: throw IllegalStateException("Colonne $column absente ou vide")
+
+private fun Cursor.requireString(column: String): String =
+    stringOrNull(column) ?: throw IllegalStateException("Colonne $column absente ou vide")
