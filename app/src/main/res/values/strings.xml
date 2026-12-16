@@ -26,7 +26,6 @@
     <string name="welcome_retry_button">Try again</string>
 
     <!-- List screen -->
-    <string name="list_empty_placeholder">Nothing in this list yet.</string>
     <string name="list_done_section">Checked · %1$d</string>
     <plurals name="list_recurring_note">
         <item quantity="one">%1$d recurring task, managed in Agendula</item>
@@ -41,4 +40,82 @@
     <string name="message_external_storage">Agendula refused the change. If it works on top of Tasks.org or OpenTasks, switch it to its own storage.</string>
     <string name="message_write_permission_lost">Task Norris is no longer allowed to change tasks.</string>
     <string name="message_write_failed">The change could not be saved.</string>
+
+    <!-- Empty list: a random line each time. Never name the actor. -->
+    <string-array name="empty_titles">
+        <item>Nothing to do.</item>
+        <item>Empty list.</item>
+        <item>All done.</item>
+        <item>This list took a roundhouse kick.</item>
+        <item>Nothing left.</item>
+    </string-array>
+    <string-array name="empty_subtitles">
+        <item>Someone already came by.</item>
+        <item>It didn\'t dare to resist.</item>
+        <item>Nobody saw a thing.</item>
+        <item></item>
+        <item>Not even scared.</item>
+    </string-array>
+
+    <!-- Long press sheet -->
+    <string name="item_edit">Edit text</string>
+    <string name="item_move">Move to another list</string>
+    <string name="item_delete">Delete</string>
+    <string name="item_edit_field">Item text</string>
+    <string name="deleted_message">"%1$s" deleted</string>
+    <string name="undo">Undo</string>
+
+    <!-- Overflow menu -->
+    <string name="menu_more">More options</string>
+    <string name="menu_share">Share list</string>
+    <string name="menu_clear_checked">Clear checked items</string>
+    <string name="menu_list_settings">List settings</string>
+    <string name="menu_about">About</string>
+    <string name="share_title">Share %1$s</string>
+
+    <!-- Confirmations -->
+    <string name="cancel">Cancel</string>
+    <string name="confirm_delete_title">Delete "%1$s"?</string>
+    <plurals name="confirm_delete_subtasks">
+        <item quantity="one">Its %1$d subtask will be deleted too, here and on Nextcloud.</item>
+        <item quantity="other">Its %1$d subtasks will be deleted too, here and on Nextcloud.</item>
+    </plurals>
+    <string name="confirm_delete_button">Delete</string>
+    <string name="confirm_move_title">Move "%1$s" to %2$s?</string>
+    <plurals name="confirm_move_subtasks">
+        <item quantity="one">Its %1$d subtask will move with it.</item>
+        <item quantity="other">Its %1$d subtasks will move with it.</item>
+    </plurals>
+    <string name="confirm_move_button">Move</string>
+    <plurals name="confirm_clear_title">
+        <item quantity="one">Delete %1$d checked item?</item>
+        <item quantity="other">Delete %1$d checked items?</item>
+    </plurals>
+    <string name="confirm_clear_body">They will be deleted from %1$s, here and on Nextcloud.</string>
+    <string name="confirm_clear_subtasks">Their subtasks will be deleted too, even unchecked ones.</string>
+    <string name="confirm_clear_button">Clear</string>
+
+    <!-- List settings -->
+    <string name="list_settings_subtitle">List settings</string>
+    <string name="back">Back</string>
+    <string name="list_settings_checked_section">Checked items</string>
+    <string name="checked_mode_hide">Hide</string>
+    <string name="checked_mode_hide_description">They disappear from the list.</string>
+    <string name="checked_mode_strike">Cross out at the bottom</string>
+    <string name="checked_mode_strike_description">They stay crossed out at the bottom of the list, and go back to their place if you uncheck them.</string>
+    <string name="checked_mode_delete">Delete</string>
+    <string name="checked_mode_delete_description">They are deleted right away, with a few seconds to undo.</string>
+    <string name="list_settings_color_section">Colour and name</string>
+    <string name="list_settings_color_note">They come from Nextcloud. Change them in Agendula or on the Nextcloud website.</string>
+
+    <!-- About -->
+    <string name="about_title">About Task Norris</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_body">Simple lists synced with Nextcloud through Agendula. Task Norris never connects to the Internet.\n\nFree software under the GNU AGPL, version 3 or later.</string>
+    <string name="about_source">Source code</string>
+    <string name="close">Close</string>
+    <string name="item_check">Check</string>
+    <string name="item_uncheck">Uncheck</string>
+    <string name="item_actions">More actions</string>
+    <string name="menu_clear_checked_count">Clear checked (%1$d)</string>
 </resources>

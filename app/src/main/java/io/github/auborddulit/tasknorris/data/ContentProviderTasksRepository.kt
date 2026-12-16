@@ -73,6 +73,36 @@ class ContentProviderTasksRepository(
         withContext(ioDispatcher) { resolver.applyBatch(build.authority, operations) }
     }
 
+    override suspend fun rename(taskId: Long, title: String) {
+        val values = ContentValues().apply { put(Tasks.TITLE, title) }
+        withContext(ioDispatcher) {
+            resolver.update(ContentUris.withAppendedId(tasksUri, taskId), values, null, null)
+        }
+    }
+
+    override suspend fun move(taskId: Long, targetListId: Long, plan: AppendPlan, detachFromParent: Boolean) {
+        val operations = ArrayList<ContentProviderOperation>()
+        plan.sortingFixes.forEach { (id, sorting) ->
+            operations += ContentProviderOperation.newUpdate(ContentUris.withAppendedId(tasksUri, id))
+                .withValue(Tasks.SORTING, sorting)
+                .build()
+        }
+        operations += ContentProviderOperation.newUpdate(ContentUris.withAppendedId(tasksUri, taskId))
+            .withValue(Tasks.LIST_ID, targetListId)
+            .withValue(Tasks.SORTING, plan.newSorting)
+            .apply { if (detachFromParent) withValue(Tasks.PARENT_ID, null) }
+            .build()
+        withContext(ioDispatcher) { resolver.applyBatch(build.authority, operations) }
+    }
+
+    override suspend fun delete(taskIds: Set<Long>) {
+        if (taskIds.isEmpty()) return
+        val operations = taskIds.mapTo(ArrayList()) { id ->
+            ContentProviderOperation.newDelete(ContentUris.withAppendedId(tasksUri, id)).build()
+        }
+        withContext(ioDispatcher) { resolver.applyBatch(build.authority, operations) }
+    }
+
     /** Émet tout de suite, puis à chaque changement signalé sous l'autorité d'Agendula. */
     private fun changes(): Flow<Unit> = callbackFlow {
         val observer = object : ContentObserver(null) {

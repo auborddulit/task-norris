@@ -26,4 +26,17 @@ interface TasksRepository {
 
     /** Ajoute une tâche en bas d'une liste, en une seule transaction avec les corrections de `sorting`. */
     suspend fun appendTask(listId: Long, title: String, plan: AppendPlan)
+
+    /** Change le texte d'une tâche. */
+    suspend fun rename(taskId: Long, title: String)
+
+    /**
+     * Déplace une tâche en bas d'une autre liste. [detachFromParent] : une sous-tâche
+     * ne peut pas changer de liste sans sa mère, on la détache dans la même transaction.
+     * Les sous-tâches d'une tâche mère la suivent (Agendula s'en charge).
+     */
+    suspend fun move(taskId: Long, targetListId: Long, plan: AppendPlan, detachFromParent: Boolean)
+
+    /** Supprime des tâches, en une seule transaction. Agendula supprime aussi leurs sous-tâches. */
+    suspend fun delete(taskIds: Set<Long>)
 }

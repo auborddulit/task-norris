@@ -71,8 +71,26 @@ fun ListsScreen(
     onSelectList: (Long) -> Unit,
     onSetDone: (Task, Boolean) -> Unit,
     onAdd: (listId: Long, text: String) -> Boolean,
+    onRename: (Task, String) -> Unit,
+    onDelete: (Task) -> Unit,
+    onMove: (Task, TaskList) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Élément dont le texte est en cours de modification, et élément dont la feuille d'actions est ouverte.
+    var editingTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var sheetTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val allTasks = state.tabs.flatMap { it.view.todo + it.view.shownDone }
+    val sheetTask = sheetTaskId?.let { id -> allTasks.firstOrNull { it.id == id } }
+    val callbacks = ItemCallbacks(
+        onSetDone = onSetDone,
+        onLongPress = { task ->
+            editingTaskId = null
+            sheetTaskId = task.id
+        },
+        onRename = onRename,
+        onStopEditing = { editingTaskId = null },
+    )
+
     val tabs = state.tabs
     val pagerState = rememberPagerState(initialPage = state.selectedIndex) { tabs.size }
     val scope = rememberCoroutineScope()
@@ -121,7 +139,8 @@ fun ListsScreen(
                 ListPage(
                     tab = tab,
                     listColor = displayColor(tab.list),
-                    onSetDone = onSetDone,
+                    editingTaskId = editingTaskId,
+                    callbacks = callbacks,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -135,6 +154,26 @@ fun ListsScreen(
                 modifier = Modifier.imePadding(),
             )
         }
+    }
+
+    if (sheetTask != null) {
+        ItemActionsSheet(
+            task = sheetTask,
+            otherLists = tabs.filter { it.list.id != sheetTask.listId && !it.readOnly }.map(ListTab::list),
+            onDismiss = { sheetTaskId = null },
+            onEdit = {
+                sheetTaskId = null
+                editingTaskId = sheetTask.id
+            },
+            onMove = { target ->
+                sheetTaskId = null
+                onMove(sheetTask, target)
+            },
+            onDelete = {
+                sheetTaskId = null
+                onDelete(sheetTask)
+            },
+        )
     }
 }
 
@@ -163,7 +202,7 @@ private fun TabLabel(tab: ListTab, selected: Boolean) {
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            text = tab.content.todo.size.toString(),
+            text = tab.view.todo.size.toString(),
             style = MaterialTheme.typography.labelSmall,
         )
     }

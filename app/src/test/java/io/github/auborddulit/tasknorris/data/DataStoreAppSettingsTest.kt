@@ -1,6 +1,7 @@
 package io.github.auborddulit.tasknorris.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.github.auborddulit.tasknorris.domain.CheckedMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -66,5 +67,30 @@ class DataStoreAppSettingsTest {
 
         assertEquals(7L, settings.lastListId.first())
         assertEquals(setOf(5L), settings.readOnlyListIds.first())
+    }
+
+    @Test
+    fun remembersCheckedModesAndDropsTheDefault() = runTest(UnconfinedTestDispatcher()) {
+        val settings = settings()
+        assertEquals(emptyMap<Long, CheckedMode>(), settings.checkedModes.first())
+
+        settings.setCheckedMode(1, CheckedMode.Hide)
+        settings.setCheckedMode(2, CheckedMode.Delete)
+        settings.setCheckedMode(1, CheckedMode.Delete)
+        assertEquals(mapOf(1L to CheckedMode.Delete, 2L to CheckedMode.Delete), settings.checkedModes.first())
+
+        settings.setCheckedMode(2, CheckedMode.StrikeAtBottom)
+        assertEquals(mapOf(1L to CheckedMode.Delete), settings.checkedModes.first())
+    }
+
+    @Test
+    fun forgetsCheckedModesOfVanishedLists() = runTest(UnconfinedTestDispatcher()) {
+        val settings = settings()
+        settings.setCheckedMode(1, CheckedMode.Hide)
+        settings.setCheckedMode(2, CheckedMode.Delete)
+
+        settings.forgetListsExcept(setOf(2))
+
+        assertEquals(mapOf(2L to CheckedMode.Delete), settings.checkedModes.first())
     }
 }

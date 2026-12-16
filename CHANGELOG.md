@@ -7,6 +7,17 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 ## [Non publié]
 
 ### Ajouté
+- Trois modes pour les éléments cochés, réglés liste par liste dans « Réglages
+  de la liste » : masquer, barrer en bas (par défaut) ou supprimer avec quelques
+  secondes pour annuler. Une tâche qui a des sous-tâches est seulement cochée.
+- Appui long sur un élément : modifier son texte sur place, le déplacer en bas
+  d'une autre liste, ou le supprimer avec une barre « Annuler » de 5 secondes.
+  La suppression a lieu tout de suite si l'appli passe en arrière-plan.
+- Confirmation avant de supprimer ou de déplacer une tâche qui a des sous-tâches.
+- Menu ⋮ : partager la liste en texte (nom puis une ligne « - élément » par
+  élément à faire), vider les cochés après confirmation, réglages de la liste,
+  à propos (version, licence, lien vers le code source).
+- Écran vide avec l'icône Arcticons et une phrase tirée au hasard.
 - Lecture des listes et des tâches d'Agendula (version normale ou « offline »),
   mise à jour dès qu'Agendula signale un changement.
 - Écran d'accueil quand Agendula manque, est trop ancien, n'a pas la permission,

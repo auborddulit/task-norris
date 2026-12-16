@@ -109,8 +109,22 @@ class FakeAgendulaProvider : ContentProvider() {
         }
     }
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int =
-        throw UnsupportedOperationException()
+    /** Comme Agendula pour une liste synchronisée : la tâche et ses sous-tâches restent en `_deleted` = 1. */
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+        writeFailure?.let { throw it }
+        val id = uri.pathSegments.takeIf { it.size == 2 && it[0] == "tasks" }?.get(1)?.toLong()
+            ?: throw IllegalArgumentException("Suppression non gérée : $uri")
+        val gone = mutableSetOf(id)
+        while (true) {
+            val more = tasks.filter { it["parent_id"] in gone && it["_id"] !in gone }.map { it["_id"] as Long }
+            if (more.isEmpty()) break
+            gone += more
+        }
+        val rows = tasks.filter { it["_id"] in gone && (it["_deleted"] as? Number)?.toInt() != 1 }
+        rows.forEach { it["_deleted"] = 1 }
+        if (rows.isNotEmpty()) notifyTaskChanged(id)
+        return rows.size
+    }
 
     private fun ContentValues.toRow(): Map<String, Any?> = keySet().associateWith { key ->
         when (val value = get(key)) {

@@ -238,4 +238,66 @@ class ContentProviderTasksRepositoryTest {
             kotlinx.coroutines.runBlocking { repository.observeTasks(setOf(1)).first() }
         }
     }
+
+    @Test
+    fun renameWritesTheTitle() = runTest {
+        provider.tasks += taskRow(1, title = "Lait")
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+
+        repository.rename(1, "Lait d'avoine")
+
+        assertEquals("Lait d'avoine", provider.tasks.single()["title"])
+    }
+
+    @Test
+    fun moveChangesListAndSortingAndFixesTheTargetInOneBatch() = runTest {
+        provider.tasks += taskRow(1, listId = 1, sorting = 1000)
+        provider.tasks += taskRow(2, listId = 2, sorting = null)
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+
+        repository.move(1, 2, AppendPlan(newSorting = 2000, sortingFixes = mapOf(2L to 1000L)), detachFromParent = false)
+
+        val moved = provider.tasks.first { it["_id"] == 1L }
+        assertEquals(2L, moved["list_id"])
+        assertEquals(2000L, moved["sorting"])
+        assertEquals(1000L, provider.tasks.first { it["_id"] == 2L }["sorting"])
+    }
+
+    @Test
+    fun moveDetachesASubtaskWhenAsked() = runTest {
+        provider.tasks += taskRow(1, listId = 1)
+        provider.tasks += taskRow(2, listId = 1, parentId = 1)
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+
+        repository.move(2, 3, AppendPlan(1000, emptyMap()), detachFromParent = true)
+
+        val moved = provider.tasks.first { it["_id"] == 2L }
+        assertEquals(3L, moved["list_id"])
+        assertEquals(null, moved["parent_id"])
+    }
+
+    @Test
+    fun deleteRemovesTasksAndTheirSubtasksFromTheList() = runTest {
+        provider.tasks += taskRow(1)
+        provider.tasks += taskRow(2, parentId = 1)
+        provider.tasks += taskRow(3)
+        provider.tasks += taskRow(4)
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+
+        repository.delete(setOf(1, 3))
+
+        assertEquals(listOf(4L), repository.observeTasks(setOf(1)).first().map { it.id })
+    }
+
+    @Test
+    fun refusedDeleteChangesNothing() = runTest {
+        provider.tasks += taskRow(1)
+        provider.writeFailure = UnsupportedOperationException("liste en lecture seule")
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+
+        assertThrows(UnsupportedOperationException::class.java) {
+            kotlinx.coroutines.runBlocking { repository.delete(setOf(1)) }
+        }
+        assertEquals(listOf(1L), repository.observeTasks(setOf(1)).first().map { it.id })
+    }
 }

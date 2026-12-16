@@ -10,7 +10,12 @@ interface AppSettings {
     /** Listes dont le serveur a refusé une écriture : affichées sans case à cocher ni champ d'ajout. */
     val readOnlyListIds: Flow<Set<Long>>
 
+    /** Mode des éléments cochés, pour les listes qui ne sont pas au mode par défaut. */
+    val checkedModes: Flow<Map<Long, CheckedMode>>
+
     suspend fun setLastListId(listId: Long)
+
+    suspend fun setCheckedMode(listId: Long, mode: CheckedMode)
 
     suspend fun markReadOnly(listId: Long)
 

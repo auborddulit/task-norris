@@ -10,15 +10,21 @@ import io.github.auborddulit.tasknorris.domain.AgendulaBuild
 import io.github.auborddulit.tasknorris.domain.AgendulaLocator
 import io.github.auborddulit.tasknorris.domain.AgendulaStatus
 import io.github.auborddulit.tasknorris.domain.AppSettings
+import io.github.auborddulit.tasknorris.domain.CheckAction
+import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.domain.TasksRepository
 import io.github.auborddulit.tasknorris.domain.buildListContent
+import io.github.auborddulit.tasknorris.domain.checkActionFor
+import io.github.auborddulit.tasknorris.domain.descendantsOf
 import io.github.auborddulit.tasknorris.domain.displayedLists
 import io.github.auborddulit.tasknorris.domain.normalizeTitle
 import io.github.auborddulit.tasknorris.domain.planAppend
 import io.github.auborddulit.tasknorris.domain.selectedListId
+import io.github.auborddulit.tasknorris.domain.viewFor
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -38,17 +44,22 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Vérifie l'état d'Agendula, affiche les listes en onglets, coche et ajoute.
+ * Vérifie l'état d'Agendula, affiche les listes en onglets, et porte toutes les
+ * actions sur les éléments : cocher, ajouter, modifier, déplacer, supprimer.
  *
  * L'état d'Agendula est relu à chaque [refresh] (appelé quand l'appli revient au
  * premier plan) : il suffit d'installer Agendula ou d'accorder la permission puis
  * de revenir dans Task Norris.
+ *
+ * [appScope] survit à l'écran : une suppression en attente y va au bout même si
+ * l'utilisateur quitte l'appli.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(
     private val locator: AgendulaLocator,
     private val repositoryFor: (AgendulaBuild) -> TasksRepository,
     private val settings: AppSettings,
+    private val appScope: CoroutineScope,
     private val retryDelayMillis: Long = 1_000,
 ) : ViewModel() {
 
@@ -56,14 +67,25 @@ class MainViewModel(
     private val retryRequests = MutableStateFlow(0)
     private val permissionPermanentlyDenied = MutableStateFlow(false)
 
-    /** Dépôt d'Agendula en cours d'utilisation, et dernières tâches lues. */
+    /** Dépôt d'Agendula en cours d'utilisation, et dernières lectures. */
     private var repository: TasksRepository? = null
     private var latestTasks: List<Task> = emptyList()
+    private var latestLists: List<TaskList> = emptyList()
+    private var latestModes: Map<Long, CheckedMode> = emptyMap()
+
+    /** Tâches masquées en attendant leur suppression, ou déjà supprimées. */
+    private val hiddenTaskIds = MutableStateFlow<Set<Long>>(emptySet())
+    private var messageSerial = 0L
 
     private val _message = MutableStateFlow<UserMessage?>(null)
 
-    /** Message à afficher, puis à acquitter avec [messageShown]. */
+    /** Message à afficher. Une suppression attend [undoDeletion] ou [deletionExpired]. */
     val message: StateFlow<UserMessage?> = _message.asStateFlow()
+
+    private val _confirmation = MutableStateFlow<Confirmation?>(null)
+
+    /** Action en attente de confirmation : [confirm] ou [dismissConfirmation]. */
+    val confirmation: StateFlow<Confirmation?> = _confirmation.asStateFlow()
 
     private val status: Flow<AgendulaStatus> =
         refreshRequests.map { locator.status() }.distinctUntilChanged()
@@ -72,6 +94,8 @@ class MainViewModel(
         combine(status, retryRequests, permissionPermanentlyDenied) { status, _, denied -> status to denied }
             .flatMapLatest { (status, denied) -> stateFor(status, denied) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState.Loading)
+
+    // --- État d'Agendula ---
 
     /** Relit l'état d'Agendula (installé, version, permissions). */
     fun refresh() {
@@ -93,15 +117,30 @@ class MainViewModel(
         refresh()
     }
 
+    // --- Onglets et réglages de liste ---
+
     /** L'utilisateur a ouvert cet onglet : il sera rouvert au prochain lancement. */
     fun selectList(listId: Long) {
         viewModelScope.launch { settings.setLastListId(listId) }
     }
 
-    /** Coche ou décoche un élément. */
+    fun setCheckedMode(listId: Long, mode: CheckedMode) {
+        viewModelScope.launch { settings.setCheckedMode(listId, mode) }
+    }
+
+    // --- Éléments ---
+
+    /** Coche ou décoche un élément. En mode Supprimer, un élément coché part ensuite à la corbeille. */
     fun setDone(task: Task, done: Boolean) {
         if (task.isDone == done) return
-        write(task.listId) { it.setDone(task.id, done) }
+        val mode = latestModes[task.listId] ?: CheckedMode.DEFAULT
+        val hasSubtasks = descendantsOf(task.id, latestTasks).isNotEmpty()
+        if (done && checkActionFor(mode, hasSubtasks) == CheckAction.CheckThenDelete) {
+            val deletion = startDeletion(task, hidden = setOf(task.id), uncheckOnUndo = true)
+            write(task.listId, onFailure = { cancelDeletion(deletion) }) { it.setDone(task.id, true) }
+        } else {
+            write(task.listId) { it.setDone(task.id, done) }
+        }
     }
 
     /**
@@ -115,8 +154,147 @@ class MainViewModel(
         return true
     }
 
-    fun messageShown() {
+    /** Change le texte d'un élément. Un texte vide ou inchangé ne fait rien. */
+    fun rename(task: Task, input: String) {
+        val title = normalizeTitle(input) ?: return
+        if (title == task.title) return
+        write(task.listId) { it.rename(task.id, title) }
+    }
+
+    /** Supprime un élément, avec « Annuler ». Une tâche mère demande d'abord confirmation. */
+    fun requestDelete(task: Task) {
+        val subtasks = descendantsOf(task.id, latestTasks)
+        if (subtasks.isEmpty()) {
+            startDeletion(task, hidden = setOf(task.id), uncheckOnUndo = false)
+        } else {
+            _confirmation.value = Confirmation.DeleteWithSubtasks(task, subtasks.size)
+        }
+    }
+
+    /** Déplace un élément en bas d'une autre liste. Une tâche mère demande d'abord confirmation. */
+    fun requestMove(task: Task, target: TaskList) {
+        if (target.id == task.listId) return
+        val subtasks = descendantsOf(task.id, latestTasks)
+        if (subtasks.isEmpty()) {
+            move(task, target)
+        } else {
+            _confirmation.value = Confirmation.MoveWithSubtasks(task, target, subtasks.size)
+        }
+    }
+
+    /** « Vider les cochés » : demande confirmation pour tous les éléments cochés de la liste. */
+    fun requestClearChecked(listId: Long) {
+        val list = latestLists.firstOrNull { it.id == listId } ?: return
+        val hidden = hiddenTaskIds.value
+        val done = latestTasks.filter { it.listId == listId && it.isDone && !it.isRecurring && it.id !in hidden }
+        if (done.isEmpty()) return
+        val doneIds = done.map(Task::id).toSet()
+        val removesSubtasks = done.any { task -> descendantsOf(task.id, latestTasks).any { it.id !in doneIds } }
+        _confirmation.value = Confirmation.ClearChecked(list, doneIds, removesSubtasks)
+    }
+
+    fun confirm() {
+        val confirmation = _confirmation.value ?: return
+        _confirmation.value = null
+        when (confirmation) {
+            is Confirmation.DeleteWithSubtasks -> {
+                val task = confirmation.task
+                val hidden = setOf(task.id) + descendantsOf(task.id, latestTasks).map(Task::id)
+                startDeletion(task, hidden, uncheckOnUndo = false)
+            }
+            is Confirmation.MoveWithSubtasks -> move(confirmation.task, confirmation.target)
+            is Confirmation.ClearChecked -> {
+                val ids = confirmation.taskIds
+                hiddenTaskIds.update { it + ids }
+                write(confirmation.list.id, onFailure = { hiddenTaskIds.update { it - ids } }) { it.delete(ids) }
+            }
+        }
+    }
+
+    fun dismissConfirmation() {
+        _confirmation.value = null
+    }
+
+    // --- Suppression avec « Annuler » ---
+
+    /** « Annuler » touché : l'élément revient, et redevient à faire s'il avait été coché. */
+    fun undoDeletion(deletion: UserMessage.Deleted) {
+        if (_message.value == deletion) _message.value = null
+        hiddenTaskIds.update { it - deletion.hiddenIds }
+        if (deletion.uncheckOnUndo) {
+            val listId = latestTasks.firstOrNull { it.id in deletion.rootIds }?.listId ?: return
+            write(listId) { repo -> deletion.rootIds.forEach { repo.setDone(it, false) } }
+        }
+    }
+
+    /** La barre « Annuler » a disparu : la suppression a lieu. */
+    fun deletionExpired(deletion: UserMessage.Deleted) {
+        if (_message.value == deletion) _message.value = null
+        commit(deletion)
+    }
+
+    /** L'appli passe en arrière-plan : les suppressions en attente ont lieu tout de suite. */
+    fun commitPendingDeletions() {
+        val pending = _message.value as? UserMessage.Deleted ?: return
         _message.value = null
+        commit(pending)
+    }
+
+    fun messageShown() {
+        if (_message.value is UserMessage.Error) _message.value = null
+    }
+
+    // --- Interne ---
+
+    private fun move(task: Task, target: TaskList) {
+        val plan = planAppend(latestTasks.filter { it.listId == target.id })
+        // La liste en lecture seule peut être la source ou la cible : on ne marque rien.
+        write(task.listId, markReadOnly = false) {
+            it.move(task.id, target.id, plan, detachFromParent = task.parentId != null)
+        }
+    }
+
+    private fun startDeletion(task: Task, hidden: Set<Long>, uncheckOnUndo: Boolean): UserMessage.Deleted {
+        val deletion = UserMessage.Deleted(task.title, setOf(task.id), hidden, uncheckOnUndo, ++messageSerial)
+        hiddenTaskIds.update { it + hidden }
+        post(deletion)
+        return deletion
+    }
+
+    private fun cancelDeletion(deletion: UserMessage.Deleted) {
+        hiddenTaskIds.update { it - deletion.hiddenIds }
+        if (_message.value == deletion) _message.value = null
+    }
+
+    /**
+     * Supprime pour de bon. Lancé dans la portée de l'appli : la suppression a
+     * lieu même si l'écran est fermé entre-temps.
+     */
+    private fun commit(deletion: UserMessage.Deleted) {
+        val repository = repository ?: return
+        val listId = latestTasks.firstOrNull { it.id in deletion.rootIds }?.listId
+        appScope.launch {
+            try {
+                try {
+                    repository.delete(deletion.rootIds)
+                } catch (_: IllegalStateException) {
+                    delay(retryDelayMillis)
+                    repository.delete(deletion.rootIds)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                hiddenTaskIds.update { it - deletion.hiddenIds }
+                onWriteFailed(listId, e)
+            }
+        }
+    }
+
+    /** Affiche un message. Une suppression encore en attente a lieu avant d'être remplacée. */
+    private fun post(message: UserMessage) {
+        val previous = _message.value
+        _message.value = message
+        if (previous is UserMessage.Deleted && previous != message) commit(previous)
     }
 
     private fun stateFor(status: AgendulaStatus, denied: Boolean): Flow<MainUiState> = when (status) {
@@ -137,24 +315,12 @@ class MainViewModel(
             }
             .map { displayedLists(it) }
             .distinctUntilChanged()
+            .onEach { latestLists = it }
             .flatMapLatest { lists ->
                 if (lists.isEmpty()) {
                     flowOf(welcome(WelcomeProblem.NoLists(build)))
                 } else {
-                    val ids = lists.map(TaskList::id).toSet()
-                    combine(
-                        repository.observeTasks(ids).onEach { latestTasks = it },
-                        settings.readOnlyListIds,
-                        settings.lastListId,
-                    ) { tasks, readOnly, lastListId ->
-                        val byList = tasks.groupBy(Task::listId)
-                        MainUiState.Lists(
-                            tabs = lists.map { list ->
-                                ListTab(list, buildListContent(byList[list.id].orEmpty()), list.id in readOnly)
-                            },
-                            selectedListId = selectedListId(lists, lastListId) ?: lists.first().id,
-                        )
-                    }
+                    tabsState(build, repository, lists)
                 }
             }
             .catch { error ->
@@ -170,11 +336,43 @@ class MainViewModel(
             }
     }
 
+    private fun tabsState(
+        build: AgendulaBuild,
+        repository: TasksRepository,
+        lists: List<TaskList>,
+    ): Flow<MainUiState> = combine(
+        repository.observeTasks(lists.map(TaskList::id).toSet()).onEach { latestTasks = it },
+        settings.readOnlyListIds,
+        settings.lastListId,
+        settings.checkedModes.onEach { latestModes = it },
+        hiddenTaskIds,
+    ) { tasks, readOnly, lastListId, modes, hidden ->
+        val byList = tasks.filter { it.id !in hidden }.groupBy(Task::listId)
+        MainUiState.Lists(
+            build = build,
+            tabs = lists.map { list ->
+                val mode = modes[list.id] ?: CheckedMode.DEFAULT
+                ListTab(
+                    list = list,
+                    view = viewFor(buildListContent(byList[list.id].orEmpty()), mode),
+                    readOnly = list.id in readOnly,
+                    checkedMode = mode,
+                )
+            },
+            selectedListId = selectedListId(lists, lastListId) ?: lists.first().id,
+        )
+    }
+
     /**
      * Lance une écriture. Une `IllegalStateException` (Agendula qui démarre) est
      * retentée une fois ; les autres erreurs donnent un message, jamais un plantage.
      */
-    private fun write(listId: Long, block: suspend (TasksRepository) -> Unit) {
+    private fun write(
+        listId: Long,
+        markReadOnly: Boolean = true,
+        onFailure: () -> Unit = {},
+        block: suspend (TasksRepository) -> Unit,
+    ) {
         val repository = repository ?: return
         viewModelScope.launch {
             try {
@@ -187,24 +385,26 @@ class MainViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                onWriteFailed(listId, e)
+                onFailure()
+                onWriteFailed(if (markReadOnly) listId else null, e)
             }
         }
     }
 
-    private suspend fun onWriteFailed(listId: Long, error: Exception) {
-        _message.value = when (error) {
+    private suspend fun onWriteFailed(listId: Long?, error: Exception) {
+        val kind = when (error) {
             is UnsupportedOperationException -> {
-                settings.markReadOnly(listId)
-                UserMessage.ReadOnlyList
+                listId?.let { settings.markReadOnly(it) }
+                ErrorKind.ReadOnlyList
             }
-            is IllegalStateException -> UserMessage.ExternalStorage
+            is IllegalStateException -> ErrorKind.ExternalStorage
             is SecurityException -> {
                 refresh()
-                UserMessage.WritePermissionLost
+                ErrorKind.WritePermissionLost
             }
-            else -> UserMessage.WriteFailed
+            else -> ErrorKind.WriteFailed
         }
+        post(UserMessage.Error(kind))
     }
 
     private fun welcome(problem: WelcomeProblem) = MainUiState.Welcome(problem)
@@ -213,7 +413,7 @@ class MainViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as TaskNorrisApplication
-                MainViewModel(app.agendulaLocator, app::tasksRepository, app.settings)
+                MainViewModel(app.agendulaLocator, app::tasksRepository, app.settings, app.appScope)
             }
         }
     }
