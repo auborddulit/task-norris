@@ -1,0 +1,80 @@
+# Task Norris — règles du projet
+
+Appli Android de listes simples, surcouche d'Agendula. Agendula synchronise avec
+Nextcloud par CalDAV ; Task Norris lit et écrit les tâches par le fournisseur de
+contenu d'Agendula et n'a **aucun accès réseau**.
+
+La référence complète est `docs/CAHIER-DES-CHARGES.md`. Les captures d'écran des
+maquettes sont dans `docs/maquettes/`. Le contrat du fournisseur d'Agendula est
+copié dans `docs/reference/agendula-content-provider.md`. En cas de doute, ces
+fichiers font foi : relis-les avant de décider.
+
+## Décisions figées
+
+- `applicationId` et package : `io.github.auborddulit.tasknorris`
+- `minSdk` 29 (Android 10), `targetSdk` = dernière API stable
+- Kotlin, Jetpack Compose, Material 3 avec couleurs dynamiques
+- Langues : français et anglais (`values/strings.xml` en anglais,
+  `values-fr/strings.xml` en français). Aucun texte d'interface en dur dans le code.
+- Licence AGPL-3.0-or-later. Toute dépendance doit avoir une licence compatible.
+- Pas de permission `INTERNET`, pas de statistiques, pas de publicité, pas de
+  services Google.
+- Réglages et historique des suggestions dans Jetpack DataStore.
+- Barre du haut : option A (titre « Task Norris » + menu ⋮, onglets dessous).
+
+## Fournisseur d'Agendula (résumé)
+
+- Autorité `de.jeanlucmakiola.agendula.tasks`.
+- Permissions `de.jeanlucmakiola.agendula.permission.READ_TASKS` et `…WRITE_TASKS`,
+  de niveau `dangerous` : demande à l'exécution.
+- `<queries><provider android:authorities="de.jeanlucmakiola.agendula.tasks" /></queries>`
+  dans le manifeste.
+- `tasklists` en lecture seule ; `tasks` en lecture, `insert`, `update`, `delete`.
+- Cocher = `status` 2, décocher = `status` 0. Ordre = colonne `sorting`, que
+  Agendula garde sur le téléphone (non synchronisée avec Nextcloud).
+- Observer `content://de.jeanlucmakiola.agendula.tasks` avec
+  `notifyForDescendants = true`.
+- Cas d'erreur : Agendula absent ou antérieur à 1.2.0, permission refusée, mode
+  « stockage externe » d'Agendula (`IllegalStateException`), liste en lecture seule
+  (`UnsupportedOperationException`). Chacun a un message clair, jamais un plantage.
+
+## Architecture attendue
+
+- Une couche `data` qui seule parle au `ContentResolver` (un `TasksRepository`
+  derrière une interface, pour pouvoir le remplacer par un faux dans les tests).
+- Une couche `domain` en Kotlin pur, sans import Android : modèles, ordre et
+  renumérotation de `sorting`, modes des éléments cochés, suggestions, format du
+  partage en texte. Toute cette logique a des tests unitaires.
+- Une couche `ui` en Compose, avec des `ViewModel` et des `StateFlow`.
+- Pas d'injection de dépendances lourde : une construction manuelle suffit, sauf
+  si le projet grossit.
+
+## Façon de travailler
+
+- Avance par petites étapes qui compilent, une fonction à la fois. Ordre conseillé :
+  1. squelette Gradle + Compose + thème Material You + icône (déjà dans `app/src/main/res`) ;
+  2. GitHub Actions : build, tests, lint, APK de debug en artefact ;
+  3. lecture des listes et des tâches depuis Agendula, écran d'accueil d'erreur ;
+  4. onglets, cocher, ajouter ;
+  5. modes des éléments cochés, appui long, menu ⋮, partage ;
+  6. glisser-déposer, suggestions, réglages ;
+  7. release signée sur tag `vX.Y.Z`.
+- Avant chaque commit : `./gradlew test lint assembleDebug` doit passer.
+- Messages de commit courts, en français, à l'impératif.
+- Ne jamais mettre de clé de signature, de mot de passe ou de jeton dans le dépôt :
+  ils vont dans les secrets GitHub.
+- Mettre à jour `CHANGELOG.md` (format Keep a Changelog) à chaque changement visible.
+- Si une décision du cahier des charges pose problème, propose une alternative
+  au lieu de la contourner en silence.
+
+## Identité visuelle
+
+- Rouge karaté `#C62828`, encre `#1A1A1A`, blanc.
+- Icône adaptative déjà prête : `app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml`,
+  `drawable/ic_launcher_foreground.xml`, `drawable/ic_launcher_monochrome.xml`,
+  `values/ic_launcher_background.xml`. Ne pas les redessiner.
+- Écran vide : l'icône Arcticons `branding/arcticons/task_norris_trait.svg` en gris,
+  convertie en vector drawable, et une phrase tirée au hasard (liste dans le
+  cahier des charges, en français et en anglais). Ne jamais nommer l'acteur dans
+  les textes.
+- Police de l'interface : celle du système. Inter ne sert qu'au logo.
