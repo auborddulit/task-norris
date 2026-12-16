@@ -1,0 +1,1 @@
+Première version : listes en onglets, cocher, ajouter, réordonner, modes des éléments cochés, suggestions, partage, réglages. Nécessite Agendula 1.2.0 ou plus.

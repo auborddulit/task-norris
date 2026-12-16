@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Écran d'accueil : Agendula absent, trop ancien, sans permission ou sans liste -->
+    <string name="welcome_not_installed_title">Agendula est nécessaire</string>
+    <string name="welcome_not_installed_body">Task Norris affiche les listes d\'Agendula, qui les synchronise avec Nextcloud. Installe Agendula (version 1.2.0 ou plus), configure-y ton compte Nextcloud, puis reviens ici.</string>
+    <string name="welcome_not_installed_button">Installer Agendula</string>
+
+    <string name="welcome_too_old_title">Agendula doit être mis à jour</string>
+    <string name="welcome_too_old_body">La version installée (%1$s) ne partage pas encore ses tâches avec les autres applis. Mets Agendula à jour vers la version 1.2.0 ou plus, puis reviens ici.</string>
+    <string name="welcome_too_old_button">Mettre à jour Agendula</string>
+
+    <string name="welcome_permission_title">Autorise l\'accès à tes tâches</string>
+    <string name="welcome_permission_body">Task Norris a besoin de lire et de modifier les tâches d\'Agendula. Rien ne quitte ton téléphone : c\'est Agendula seul qui synchronise avec Nextcloud.</string>
+    <string name="welcome_permission_button">Autoriser</string>
+    <string name="welcome_permission_denied_body">L\'accès a été refusé, et Android ne posera plus la question. Ouvre les réglages de l\'appli, va dans Autorisations, et autorise l\'accès aux tâches d\'Agendula.</string>
+    <string name="welcome_permission_denied_button">Ouvrir les réglages</string>
+
+    <string name="welcome_no_lists_title">Aucune liste trouvée</string>
+    <string name="welcome_no_lists_body">Agendula ne partage aucune liste. Vérifie qu\'un compte Nextcloud y est configuré. Si Agendula fonctionne par-dessus Tasks.org ou OpenTasks, passe-le sur son propre stockage dans ses réglages.</string>
+    <string name="welcome_open_agendula_button">Ouvrir Agendula</string>
+
+    <string name="welcome_provider_error_title">Agendula ne répond pas comme prévu</string>
+    <string name="welcome_provider_error_body">Agendula est peut-être encore en train de démarrer. Réessaie dans un instant. Si le problème continue, mets à jour Agendula et Task Norris.</string>
+    <string name="welcome_retry_button">Réessayer</string>
+
+    <!-- Écran de liste -->
+    <string name="list_done_section">Cochés · %1$d</string>
+    <plurals name="list_recurring_note">
+        <item quantity="one">%1$d tâche récurrente, gérée dans Agendula</item>
+        <item quantity="many">%1$d tâches récurrentes, gérées dans Agendula</item>
+        <item quantity="other">%1$d tâches récurrentes, gérées dans Agendula</item>
+    </plurals>
+    <string name="list_read_only_note">Le serveur met cette liste en lecture seule. Ses éléments ne se modifient pas ici.</string>
+    <string name="add_placeholder">Ajouter à %1$s</string>
+    <string name="add_button">Ajouter</string>
+
+    <!-- Messages après une modification refusée -->
+    <string name="message_read_only_list">Cette liste est en lecture seule sur le serveur.</string>
+    <string name="message_external_storage">Agendula a refusé la modification. S\'il fonctionne par-dessus Tasks.org ou OpenTasks, passe-le sur son propre stockage.</string>
+    <string name="message_write_permission_lost">Task Norris n\'a plus le droit de modifier les tâches.</string>
+    <string name="message_write_failed">La modification n\'a pas pu être enregistrée.</string>
+
+    <!-- Liste vide : une phrase au hasard à chaque affichage. Ne jamais nommer l'acteur. -->
+    <string-array name="empty_titles">
+        <item>Rien à faire.</item>
+        <item>Liste vide.</item>
+        <item>Tout est fait.</item>
+        <item>Cette liste a pris un coup de pied retourné.</item>
+        <item>Plus rien.</item>
+    </string-array>
+    <string-array name="empty_subtitles">
+        <item>Quelqu\'un est déjà passé.</item>
+        <item>Elle n\'a pas osé résister.</item>
+        <item>Personne n\'a rien vu.</item>
+        <item></item>
+        <item>Même pas peur.</item>
+    </string-array>
+
+    <!-- Feuille de l'appui long -->
+    <string name="item_edit">Modifier le texte</string>
+    <string name="item_move">Déplacer vers une autre liste</string>
+    <string name="item_delete">Supprimer</string>
+    <string name="item_edit_field">Texte de l\'élément</string>
+    <string name="deleted_message">« %1$s » supprimé</string>
+    <string name="undo">Annuler</string>
+
+    <!-- Menu ⋮ -->
+    <string name="menu_more">Plus d\'options</string>
+    <string name="menu_share">Partager la liste</string>
+    <string name="menu_clear_checked">Vider les cochés</string>
+    <string name="menu_list_settings">Réglages de la liste</string>
+    <string name="menu_about">À propos</string>
+    <string name="share_title">Partager %1$s</string>
+
+    <!-- Confirmations -->
+    <string name="cancel">Annuler</string>
+    <string name="confirm_delete_title">Supprimer « %1$s » ?</string>
+    <plurals name="confirm_delete_subtasks">
+        <item quantity="one">%1$d sous-tâche sera aussi supprimée, ici et sur Nextcloud.</item>
+        <item quantity="many">Ses %1$d sous-tâches seront aussi supprimées, ici et sur Nextcloud.</item>
+        <item quantity="other">Ses %1$d sous-tâches seront aussi supprimées, ici et sur Nextcloud.</item>
+    </plurals>
+    <string name="confirm_delete_button">Supprimer</string>
+    <string name="confirm_move_title">Déplacer « %1$s » vers %2$s ?</string>
+    <plurals name="confirm_move_subtasks">
+        <item quantity="one">%1$d sous-tâche sera déplacée avec elle.</item>
+        <item quantity="many">Ses %1$d sous-tâches seront déplacées avec elle.</item>
+        <item quantity="other">Ses %1$d sous-tâches seront déplacées avec elle.</item>
+    </plurals>
+    <string name="confirm_move_button">Déplacer</string>
+    <plurals name="confirm_clear_title">
+        <item quantity="one">Supprimer %1$d élément coché ?</item>
+        <item quantity="many">Supprimer %1$d éléments cochés ?</item>
+        <item quantity="other">Supprimer %1$d éléments cochés ?</item>
+    </plurals>
+    <string name="confirm_clear_body">Ils seront supprimés de %1$s, ici et sur Nextcloud.</string>
+    <string name="confirm_clear_subtasks">Leurs sous-tâches seront aussi supprimées, même celles qui ne sont pas cochées.</string>
+    <string name="confirm_clear_button">Vider</string>
+
+    <!-- Réglages de la liste -->
+    <string name="list_settings_subtitle">Réglages de la liste</string>
+    <string name="back">Retour</string>
+    <string name="list_settings_checked_section">Éléments cochés</string>
+    <string name="checked_mode_hide">Masquer</string>
+    <string name="checked_mode_hide_description">Ils disparaissent de la liste.</string>
+    <string name="checked_mode_strike">Barrer en bas</string>
+    <string name="checked_mode_strike_description">Ils restent barrés en bas de la liste, et reviennent à leur place si tu les décoches.</string>
+    <string name="checked_mode_delete">Supprimer</string>
+    <string name="checked_mode_delete_description">Ils sont supprimés tout de suite, avec quelques secondes pour annuler.</string>
+    <string name="list_settings_color_section">Couleur et nom</string>
+    <string name="list_settings_color_note">Ils viennent de Nextcloud. Change-les dans Agendula ou sur le site Nextcloud.</string>
+
+    <!-- À propos -->
+    <string name="about_title">À propos de Task Norris</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_body">Des listes simples, synchronisées avec Nextcloud par Agendula. Task Norris ne se connecte jamais à Internet.\n\nLogiciel libre sous licence GNU AGPL, version 3 ou ultérieure.</string>
+    <string name="about_source">Code source</string>
+    <string name="close">Fermer</string>
+    <string name="item_check">Cocher</string>
+    <string name="item_uncheck">Décocher</string>
+    <string name="item_actions">Plus d\'actions</string>
+    <string name="menu_clear_checked_count">Vider les cochés (%1$d)</string>
+    <string name="item_drag_handle">Glisser pour réordonner</string>
+    <string name="item_move_up">Monter</string>
+    <string name="item_move_down">Descendre</string>
+    <string name="suggestions_title">Déjà saisis</string>
+    <string name="suggestion_add">Ajouter %1$s</string>
+    <string name="suggestion_uncheck">Décocher %1$s</string>
+
+    <!-- Réglages de l'appli -->
+    <string name="menu_settings">Réglages</string>
+    <string name="settings_title">Réglages</string>
+    <string name="settings_lists_section">Listes affichées</string>
+    <string name="settings_lists_hint">Coche pour afficher en onglet, glisse pour l\'ordre.</string>
+    <string name="settings_display_section">Affichage</string>
+    <string name="settings_add">Ajout</string>
+    <string name="settings_add_field">Champ</string>
+    <string name="settings_add_button">Bouton +</string>
+    <string name="settings_rows">Lignes</string>
+    <string name="settings_rows_comfortable">Confort</string>
+    <string name="settings_rows_compact">Compact</string>
+    <string name="settings_theme">Thème</string>
+    <string name="settings_theme_auto">Auto</string>
+    <string name="settings_theme_light">Clair</string>
+    <string name="settings_theme_dark">Sombre</string>
+    <string name="settings_language">Langue</string>
+    <string name="settings_language_system">Système</string>
+    <string name="settings_suggestions">Suggestions à la saisie</string>
+    <string name="settings_sync_section">Synchronisation</string>
+    <string name="settings_agendula_connected">Agendula · connecté</string>
+    <string name="settings_agendula_connected_body">Agendula synchronise avec Nextcloud.</string>
+    <string name="settings_agendula_accounts">Compte : %1$s</string>
+    <string name="settings_agendula_not_connected">Agendula · non connecté</string>
+    <string name="settings_footer">Task Norris %1$s · logiciel libre, AGPL-3.0</string>
+</resources>

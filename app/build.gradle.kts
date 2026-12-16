@@ -1,0 +1,166 @@
+import com.android.build.api.artifact.SingleArtifact
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+// Clé de debug fixe, fournie par la CI (secret DEBUG_KEYSTORE_BASE64), pour que
+// chaque APK de debug s'installe par-dessus le précédent. Sans elle, Gradle
+// utilise la clé de debug locale habituelle.
+val ciDebugKeystore = providers.environmentVariable("TN_DEBUG_KEYSTORE").orNull
+    ?.let { file(it) }
+    ?.takeIf { it.isFile }
+
+// Clé de release, fournie par le workflow de release (secrets RELEASE_KEYSTORE_BASE64
+// et RELEASE_KEYSTORE_PASSWORD). Elle ne doit jamais changer : sans la même clé,
+// une mise à jour ne s'installe pas par-dessus la version précédente. Sans elle,
+// l'APK de release n'est pas signé.
+val releaseKeystore = providers.environmentVariable("TN_RELEASE_KEYSTORE").orNull
+    ?.let { file(it) }
+    ?.takeIf { it.isFile }
+
+android {
+    namespace = "io.github.auborddulit.tasknorris"
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+
+    defaultConfig {
+        applicationId = "io.github.auborddulit.tasknorris"
+        minSdk = 29
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    signingConfigs {
+        if (ciDebugKeystore != null) {
+            create("ciDebug") {
+                storeFile = ciDebugKeystore
+                storePassword = providers.environmentVariable("TN_DEBUG_KEYSTORE_PASSWORD").getOrElse("android")
+                keyAlias = providers.environmentVariable("TN_DEBUG_KEY_ALIAS").getOrElse("androiddebugkey")
+                keyPassword = providers.environmentVariable("TN_DEBUG_KEY_PASSWORD").getOrElse("android")
+            }
+        }
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                // Un magasin PKCS12 n'a qu'un mot de passe, pour le magasin et pour la clé.
+                storePassword = providers.environmentVariable("TN_RELEASE_KEYSTORE_PASSWORD").get()
+                keyPassword = providers.environmentVariable("TN_RELEASE_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("TN_RELEASE_KEY_ALIAS").getOrElse("task-norris")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            if (ciDebugKeystore != null) {
+                signingConfig = signingConfigs.getByName("ciDebug")
+            }
+        }
+        release {
+            if (releaseKeystore != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    androidResources {
+        generateLocaleConfig = true
+        // Seules langues de l'appli : on écarte les traductions des bibliothèques.
+        localeFilters += listOf("en", "fr")
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
+    lint {
+        abortOnError = true
+        checkDependencies = true
+        // Les mises à jour de dépendances sont suivies par Dependabot.
+        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+    }
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.reorderable)
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.junit)
+}
+
+// Garde-fou : Task Norris n'a aucun accès réseau. La compilation échoue si une
+// dépendance ajoute la permission INTERNET (ou une permission réseau) au manifeste fusionné.
+abstract class CheckNoNetworkPermissionTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @get:OutputFile
+    abstract val report: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val forbidden = listOf(
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.ACCESS_WIFI_STATE",
+        )
+        val text = mergedManifest.get().asFile.readText()
+        val found = forbidden.filter { "\"$it\"" in text }
+        if (found.isNotEmpty()) {
+            throw GradleException("Permission réseau interdite dans le manifeste fusionné : ${found.joinToString()}")
+        }
+        report.get().asFile.writeText("OK\n")
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        val checkTask = tasks.register<CheckNoNetworkPermissionTask>("check${name}NoNetworkPermission") {
+            mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+            report.set(layout.buildDirectory.file("reports/no-network-permission/${variant.name}.txt"))
+        }
+        tasks.matching { it.name == "assemble$name" }.configureEach { dependsOn(checkTask) }
+    }
+}

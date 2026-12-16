@@ -1,0 +1,17 @@
+<p>Task Norris est une appli de listes simples : courses, mémos, choses à ne pas oublier. Tu coches, tu ajoutes, tu réordonnes en glissant, et chaque liste a sa couleur. Pas de dates, pas de rappels, pas de sous-tâches : juste des listes.</p>
+
+<p><b>Task Norris ne se connecte jamais à Internet.</b> Il affiche et modifie les tâches d'<a href="https://codeberg.org/jlmakiola/agendula">Agendula</a> (version 1.2.0 ou plus), qui les synchronise avec Nextcloud par CalDAV. Il faut donc installer Agendula et y configurer un compte Nextcloud.</p>
+
+<p>Fonctions :</p>
+<ul>
+<li>Un onglet par liste, avec la couleur de la liste et le nombre d'éléments à faire</li>
+<li>Cocher d'un toucher, ajouter depuis un champ en bas de la liste ou un bouton +</li>
+<li>Réordonner par glisser-déposer ; l'ordre reste sur le téléphone</li>
+<li>Éléments cochés masqués, barrés en bas ou supprimés, au choix pour chaque liste</li>
+<li>Suggestions pendant la saisie, y compris les éléments supprimés depuis</li>
+<li>Appui long : modifier, déplacer vers une autre liste, supprimer avec « Annuler »</li>
+<li>Partage d'une liste en texte</li>
+<li>Material You, thème clair et sombre, français et anglais</li>
+</ul>
+
+<p>Aucune statistique, aucune publicité, aucun service Google. Logiciel libre sous licence GNU AGPL, version 3 ou ultérieure.</p>

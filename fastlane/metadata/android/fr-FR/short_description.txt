@@ -1,0 +1,1 @@
+Listes simples synchronisées avec Nextcloud par Agendula, sans accès réseau

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Aucune permission réseau : Agendula fait la synchro avec Nextcloud. -->
+
+    <!-- Fournisseur de tâches d'Agendula, version normale et version « offline ». -->
+    <uses-permission android:name="de.jeanlucmakiola.agendula.permission.READ_TASKS" />
+    <uses-permission android:name="de.jeanlucmakiola.agendula.permission.WRITE_TASKS" />
+    <uses-permission android:name="de.jeanlucmakiola.agendula.offline.permission.READ_TASKS" />
+    <uses-permission android:name="de.jeanlucmakiola.agendula.offline.permission.WRITE_TASKS" />
+
+    <!-- Rend Agendula visible : version installée, fournisseur, lancement de l'appli. -->
+    <queries>
+        <package android:name="de.jeanlucmakiola.agendula" />
+        <package android:name="de.jeanlucmakiola.agendula.offline" />
+        <provider android:authorities="de.jeanlucmakiola.agendula.tasks" />
+        <provider android:authorities="de.jeanlucmakiola.agendula.offline.tasks" />
+    </queries>
+
+    <application
+        android:name=".TaskNorrisApplication"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.TaskNorris">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Langue par appli sur Android 10 à 12 : AppCompat la garde sur le téléphone. -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+    </application>
+
+</manifest>

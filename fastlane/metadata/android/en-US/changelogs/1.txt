@@ -1,0 +1,1 @@
+First release: lists in tabs, check, add, reorder, checked item modes, suggestions, sharing, settings. Requires Agendula 1.2.0 or later.
