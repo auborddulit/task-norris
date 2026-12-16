@@ -23,6 +23,14 @@ synchronise les tâches avec Nextcloud par CalDAV.
 > État : en cours de développement. Le cahier des charges est dans
 > [`docs/CAHIER-DES-CHARGES.md`](docs/CAHIER-DES-CHARGES.md).
 
+### Installer
+
+Les versions signées sont sur la page
+[Releases](https://github.com/auborddulit/task-norris/releases) : télécharge
+`task-norris-X.Y.Z.apk` et ouvre-le sur le téléphone. Chaque nouvelle version
+s'installe par-dessus la précédente. Un gestionnaire comme Obtainium peut suivre
+les releases pour toi. Installe d'abord Agendula, puis Task Norris.
+
 ### Essayer la version de test
 
 Chaque envoi sur GitHub produit un APK de debug. Ouvre l'onglet **Actions**,
@@ -47,6 +55,14 @@ which syncs tasks with Nextcloud over CalDAV.
 
 > Status: in development. The specification (in French) is in
 > [`docs/CAHIER-DES-CHARGES.md`](docs/CAHIER-DES-CHARGES.md).
+
+### Install
+
+Signed releases are on the
+[Releases](https://github.com/auborddulit/task-norris/releases) page: download
+`task-norris-X.Y.Z.apk` and open it on your phone. Each new release installs
+over the previous one. An app such as Obtainium can track releases for you.
+Install Agendula first, then Task Norris.
 
 ### Try the test build
 

@@ -1,0 +1,17 @@
+<p>Task Norris is an app for simple lists: groceries, notes, things not to forget. Check items off, add them, drag them into order, and give each list its own colour. No due dates, no reminders, no subtasks: just lists.</p>
+
+<p><b>Task Norris never connects to the Internet.</b> It shows and edits the tasks of <a href="https://codeberg.org/jlmakiola/agendula">Agendula</a> (version 1.2.0 or later), which syncs them with Nextcloud over CalDAV. You need to install Agendula and set up a Nextcloud account in it.</p>
+
+<p>Features:</p>
+<ul>
+<li>One tab per list, with the list colour and the number of items to do</li>
+<li>Check items with a tap, add them from a field at the bottom or a + button</li>
+<li>Reorder by drag and drop; the order stays on the phone</li>
+<li>Checked items hidden, struck through at the bottom, or deleted, chosen per list</li>
+<li>Suggestions while typing, including items deleted since</li>
+<li>Long press: edit, move to another list, delete with "Undo"</li>
+<li>Share a list as text</li>
+<li>Material You, light and dark theme, English and French</li>
+</ul>
+
+<p>No analytics, no ads, no Google services. Free software under the GNU AGPL, version 3 or later.</p>

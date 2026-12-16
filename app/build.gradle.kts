@@ -12,6 +12,14 @@ val ciDebugKeystore = providers.environmentVariable("TN_DEBUG_KEYSTORE").orNull
     ?.let { file(it) }
     ?.takeIf { it.isFile }
 
+// Clé de release, fournie par le workflow de release (secrets RELEASE_KEYSTORE_BASE64
+// et RELEASE_KEYSTORE_PASSWORD). Elle ne doit jamais changer : sans la même clé,
+// une mise à jour ne s'installe pas par-dessus la version précédente. Sans elle,
+// l'APK de release n'est pas signé.
+val releaseKeystore = providers.environmentVariable("TN_RELEASE_KEYSTORE").orNull
+    ?.let { file(it) }
+    ?.takeIf { it.isFile }
+
 android {
     namespace = "io.github.auborddulit.tasknorris"
     compileSdk {
@@ -37,6 +45,15 @@ android {
                 keyPassword = providers.environmentVariable("TN_DEBUG_KEY_PASSWORD").getOrElse("android")
             }
         }
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                // Un magasin PKCS12 n'a qu'un mot de passe, pour le magasin et pour la clé.
+                storePassword = providers.environmentVariable("TN_RELEASE_KEYSTORE_PASSWORD").get()
+                keyPassword = providers.environmentVariable("TN_RELEASE_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("TN_RELEASE_KEY_ALIAS").getOrElse("task-norris")
+            }
+        }
     }
 
     buildTypes {
@@ -48,6 +65,9 @@ android {
             }
         }
         release {
+            if (releaseKeystore != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

@@ -58,6 +58,26 @@ fichiers font foi : relis-les avant de décider.
 - La CI (`.github/workflows/build.yml`) signe l'APK de debug avec la clé du
   secret `DEBUG_KEYSTORE_BASE64` si elle existe.
 
+## Publier une version
+
+Le workflow `.github/workflows/release.yml` publie une release GitHub à chaque
+tag `vX.Y.Z`, avec `task-norris-X.Y.Z.apk` signé et sa somme SHA-256. Il signe
+avec les secrets `RELEASE_KEYSTORE_BASE64` et `RELEASE_KEYSTORE_PASSWORD`
+(alias `task-norris`), et échoue si l'empreinte du certificat n'est pas celle
+inscrite dans le workflow. Avant 1.0.0, les releases sont des pré-versions.
+
+1. Dans `app/build.gradle.kts`, mettre `versionName` à X.Y.Z et augmenter
+   `versionCode` de 1.
+2. Dans `CHANGELOG.md`, renommer `## [Non publié]` en `## [X.Y.Z] - AAAA-MM-JJ`
+   et ouvrir une nouvelle section `## [Non publié]` vide au-dessus.
+3. Écrire `fastlane/metadata/android/fr-FR/changelogs/<versionCode>.txt` et
+   `en-US/…`, 500 caractères au plus.
+4. Fusionner dans `main`, puis poser le tag sur ce commit et l'envoyer :
+   `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+Pour vérifier la signature sans rien publier : onglet Actions, workflow
+« Release », « Run workflow ». L'APK signé sort en artefact.
+
 ## Façon de travailler
 
 - Avance par petites étapes qui compilent, une fonction à la fois. Ordre conseillé :
