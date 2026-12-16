@@ -6,6 +6,8 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 
 ## [Non publié]
 
+## [0.1.0] - 2026-12-16
+
 ### Ajouté
 - Release GitHub signée à chaque tag `vX.Y.Z`, avec l'APK et sa somme SHA-256,
   et descriptions fastlane en français et en anglais pour F-Droid.
@@ -65,3 +67,6 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 - Icône adaptative Android (avant-plan, fond, version monochrome), logo et
   versions Arcticons.
 - Licence AGPL-3.0-or-later.
+
+[Non publié]: https://github.com/auborddulit/task-norris/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/auborddulit/task-norris/releases/tag/v0.1.0
