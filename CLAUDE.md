@@ -49,6 +49,15 @@ fichiers font foi : relis-les avant de décider.
 - Pas d'injection de dépendances lourde : une construction manuelle suffit, sauf
   si le projet grossit.
 
+## Commandes
+
+- Tout vérifier (comme la CI) : `./gradlew test lint assembleDebug`
+- Tests unitaires seuls : `./gradlew test`
+- APK de debug : `app/build/outputs/apk/debug/app-debug.apk`
+- Versions des dépendances : `gradle/libs.versions.toml` (suivies par Dependabot).
+- La CI (`.github/workflows/build.yml`) signe l'APK de debug avec la clé du
+  secret `DEBUG_KEYSTORE_BASE64` si elle existe.
+
 ## Façon de travailler
 
 - Avance par petites étapes qui compilent, une fonction à la fois. Ordre conseillé :

@@ -23,6 +23,14 @@ synchronise les tâches avec Nextcloud par CalDAV.
 > État : en cours de développement. Le cahier des charges est dans
 > [`docs/CAHIER-DES-CHARGES.md`](docs/CAHIER-DES-CHARGES.md).
 
+### Essayer la version de test
+
+Chaque envoi sur GitHub produit un APK de debug. Ouvre l'onglet **Actions**,
+choisis la dernière exécution réussie de **Build**, puis télécharge l'artefact
+`task-norris-debug-…` en bas de la page. C'est un zip qui contient l'APK.
+La version de test s'appelle « Task Norris (debug) » et s'installe à côté de la
+version normale.
+
 Licence : [AGPL-3.0-or-later](LICENSE).
 
 ---
@@ -39,5 +47,12 @@ which syncs tasks with Nextcloud over CalDAV.
 
 > Status: in development. The specification (in French) is in
 > [`docs/CAHIER-DES-CHARGES.md`](docs/CAHIER-DES-CHARGES.md).
+
+### Try the test build
+
+Every push to GitHub builds a debug APK. Open the **Actions** tab, pick the
+latest successful **Build** run, and download the `task-norris-debug-…`
+artifact at the bottom of the page. It is a zip that holds the APK. The test
+build is called "Task Norris (debug)" and installs next to the regular app.
 
 Licence: [AGPL-3.0-or-later](LICENSE).
