@@ -1,4 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_placeholder">Tes listes s\'afficheront bientôt ici.</string>
+    <!-- Écran d'accueil : Agendula absent, trop ancien, sans permission ou sans liste -->
+    <string name="welcome_not_installed_title">Agendula est nécessaire</string>
+    <string name="welcome_not_installed_body">Task Norris affiche les listes d\'Agendula, qui les synchronise avec Nextcloud. Installe Agendula (version 1.2.0 ou plus), configure-y ton compte Nextcloud, puis reviens ici.</string>
+    <string name="welcome_not_installed_button">Installer Agendula</string>
+
+    <string name="welcome_too_old_title">Agendula doit être mis à jour</string>
+    <string name="welcome_too_old_body">La version installée (%1$s) ne partage pas encore ses tâches avec les autres applis. Mets Agendula à jour vers la version 1.2.0 ou plus, puis reviens ici.</string>
+    <string name="welcome_too_old_button">Mettre à jour Agendula</string>
+
+    <string name="welcome_permission_title">Autorise l\'accès à tes tâches</string>
+    <string name="welcome_permission_body">Task Norris a besoin de lire et de modifier les tâches d\'Agendula. Rien ne quitte ton téléphone : c\'est Agendula seul qui synchronise avec Nextcloud.</string>
+    <string name="welcome_permission_button">Autoriser</string>
+    <string name="welcome_permission_denied_body">L\'accès a été refusé, et Android ne posera plus la question. Ouvre les réglages de l\'appli, va dans Autorisations, et autorise l\'accès aux tâches d\'Agendula.</string>
+    <string name="welcome_permission_denied_button">Ouvrir les réglages</string>
+
+    <string name="welcome_no_lists_title">Aucune liste trouvée</string>
+    <string name="welcome_no_lists_body">Agendula ne partage aucune liste. Vérifie qu\'un compte Nextcloud y est configuré. Si Agendula fonctionne par-dessus Tasks.org ou OpenTasks, passe-le sur son propre stockage dans ses réglages.</string>
+    <string name="welcome_open_agendula_button">Ouvrir Agendula</string>
+
+    <string name="welcome_provider_error_title">Agendula ne répond pas comme prévu</string>
+    <string name="welcome_provider_error_body">Agendula est peut-être encore en train de démarrer. Réessaie dans un instant. Si le problème continue, mets à jour Agendula et Task Norris.</string>
+    <string name="welcome_retry_button">Réessayer</string>
+
+    <!-- Écran de liste -->
+    <string name="list_empty_placeholder">Rien dans cette liste pour l\'instant.</string>
+    <string name="list_done_section">Cochés · %1$d</string>
+    <plurals name="list_recurring_note">
+        <item quantity="one">%1$d tâche récurrente, gérée dans Agendula</item>
+        <item quantity="many">%1$d tâches récurrentes, gérées dans Agendula</item>
+        <item quantity="other">%1$d tâches récurrentes, gérées dans Agendula</item>
+    </plurals>
 </resources>

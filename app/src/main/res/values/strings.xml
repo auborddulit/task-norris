@@ -1,5 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Task Norris</string>
-    <string name="home_placeholder">Your lists will show up here soon.</string>
+
+    <!-- Welcome screen: Agendula is missing, too old, not allowed, or shares no list -->
+    <string name="welcome_not_installed_title">Agendula is required</string>
+    <string name="welcome_not_installed_body">Task Norris shows the lists from Agendula, which syncs them with Nextcloud. Install Agendula (version 1.2.0 or later), set up your Nextcloud account in it, then come back here.</string>
+    <string name="welcome_not_installed_button">Get Agendula</string>
+
+    <string name="welcome_too_old_title">Agendula needs an update</string>
+    <string name="welcome_too_old_body">The installed version (%1$s) does not share its tasks with other apps yet. Update Agendula to version 1.2.0 or later, then come back here.</string>
+    <string name="welcome_too_old_button">Update Agendula</string>
+
+    <string name="welcome_permission_title">Allow access to your tasks</string>
+    <string name="welcome_permission_body">Task Norris needs to read and change the tasks stored in Agendula. Nothing leaves your phone: Agendula alone syncs with Nextcloud.</string>
+    <string name="welcome_permission_button">Allow</string>
+    <string name="welcome_permission_denied_body">Access was denied, and Android will not ask again. Open the app settings, go to Permissions, and allow access to Agendula\'s tasks.</string>
+    <string name="welcome_permission_denied_button">Open settings</string>
+
+    <string name="welcome_no_lists_title">No lists found</string>
+    <string name="welcome_no_lists_body">Agendula does not share any list. Check that a Nextcloud account is set up in Agendula. If Agendula works on top of Tasks.org or OpenTasks, switch it to its own storage in its settings.</string>
+    <string name="welcome_open_agendula_button">Open Agendula</string>
+
+    <string name="welcome_provider_error_title">Agendula did not answer as expected</string>
+    <string name="welcome_provider_error_body">Agendula may still be starting. Try again in a moment. If the problem persists, update Agendula and Task Norris.</string>
+    <string name="welcome_retry_button">Try again</string>
+
+    <!-- List screen -->
+    <string name="list_empty_placeholder">Nothing in this list yet.</string>
+    <string name="list_done_section">Checked · %1$d</string>
+    <plurals name="list_recurring_note">
+        <item quantity="one">%1$d recurring task, managed in Agendula</item>
+        <item quantity="other">%1$d recurring tasks, managed in Agendula</item>
+    </plurals>
 </resources>

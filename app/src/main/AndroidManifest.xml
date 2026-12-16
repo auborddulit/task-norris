@@ -3,7 +3,22 @@
 
     <!-- Aucune permission réseau : Agendula fait la synchro avec Nextcloud. -->
 
+    <!-- Fournisseur de tâches d'Agendula, version normale et version « offline ». -->
+    <uses-permission android:name="de.jeanlucmakiola.agendula.permission.READ_TASKS" />
+    <uses-permission android:name="de.jeanlucmakiola.agendula.permission.WRITE_TASKS" />
+    <uses-permission android:name="de.jeanlucmakiola.agendula.offline.permission.READ_TASKS" />
+    <uses-permission android:name="de.jeanlucmakiola.agendula.offline.permission.WRITE_TASKS" />
+
+    <!-- Rend Agendula visible : version installée, fournisseur, lancement de l'appli. -->
+    <queries>
+        <package android:name="de.jeanlucmakiola.agendula" />
+        <package android:name="de.jeanlucmakiola.agendula.offline" />
+        <provider android:authorities="de.jeanlucmakiola.agendula.tasks" />
+        <provider android:authorities="de.jeanlucmakiola.agendula.offline.tasks" />
+    </queries>
+
     <application
+        android:name=".TaskNorrisApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
