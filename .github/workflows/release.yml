@@ -1,11 +1,16 @@
 name: Release
 
-# Un tag vX.Y.Z publie une release GitHub avec l'APK signé.
+# Un tag vX.Y.Z publie une release GitHub avec l'APK signé. Le tag peut venir :
+# - d'un `git push` : le workflow crée la release ;
+# - du site GitHub (Releases, « Draft a new release », nouveau tag, « Publish ») :
+#   le workflow complète la release publiée (APK, somme, titre, notes, pré-version).
 # Lancé à la main (onglet Actions, « Run workflow »), le workflow fait un essai :
 # il construit et signe l'APK, puis le publie en artefact, sans créer de release.
 on:
   push:
     tags: ["v*.*.*"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -21,8 +26,38 @@ env:
   RELEASE_CERT_SHA256: a91dd33ad718f550bc8a4795fbd3ed701629207810b42ac27881f1f14adb4ca0
 
 jobs:
+  # Une release publiée depuis le site crée aussi son tag : les deux déclenchements
+  # arrivent ensemble et passent l'un après l'autre (concurrency). Un seul construit.
+  decide:
+    name: Choisir le passage qui construit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - name: Chercher une release existante
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          build=true
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "push" ] && gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+              echo "La release $GITHUB_REF_NAME existe déjà : le passage lancé par sa publication la complète."
+              build=false
+            elif [ "$GITHUB_EVENT_NAME" = "release" ] \
+              && gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | grep -q '\.apk$'; then
+              echo "La release $GITHUB_REF_NAME a déjà son APK : rien à faire."
+              build=false
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
   release:
     name: APK de release signé
+    needs: decide
+    if: needs.decide.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -144,14 +179,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          flags=()
           # Avant la version 1.0.0, les releases sont marquées « pré-version ».
-          if [[ "$VERSION" == 0.* ]]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --verify-tag \
-            --title "Task Norris $VERSION" \
-            --notes-file notes.md \
-            "${flags[@]}"
+          prerelease=false
+          if [[ "$VERSION" == 0.* ]]; then prerelease=true; fi
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            # Release publiée depuis le site : on la complète.
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+            gh release edit "$GITHUB_REF_NAME" \
+              --title "Task Norris $VERSION" \
+              --notes-file notes.md \
+              --prerelease="$prerelease"
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --verify-tag \
+              --title "Task Norris $VERSION" \
+              --notes-file notes.md \
+              --prerelease="$prerelease"
+          fi
 
       - name: Publier l'APK d'essai
         if: github.ref_type != 'tag'
