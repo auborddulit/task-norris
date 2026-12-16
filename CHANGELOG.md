@@ -9,8 +9,9 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 ## [0.1.0] - 2026-12-16
 
 ### Ajouté
-- Release GitHub signée à chaque tag `vX.Y.Z`, avec l'APK et sa somme SHA-256,
-  et descriptions fastlane en français et en anglais pour F-Droid.
+- Release GitHub signée à chaque tag `vX.Y.Z`, avec l'APK et sa somme SHA-256.
+  Le tag peut être envoyé par git ou créé en publiant la release sur le site GitHub.
+- Descriptions fastlane en français et en anglais pour F-Droid.
 - Écran Réglages, depuis le menu ⋮ :
   - listes affichées en onglets et leur ordre (cocher, glisser) ;
   - ajout par un champ fixe ou par un bouton + flottant ;

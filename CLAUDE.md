@@ -72,8 +72,13 @@ inscrite dans le workflow. Avant 1.0.0, les releases sont des pré-versions.
    et ouvrir une nouvelle section `## [Non publié]` vide au-dessus.
 3. Écrire `fastlane/metadata/android/fr-FR/changelogs/<versionCode>.txt` et
    `en-US/…`, 500 caractères au plus.
-4. Fusionner dans `main`, puis poser le tag sur ce commit et l'envoyer :
-   `git tag vX.Y.Z && git push origin vX.Y.Z`.
+4. Fusionner dans `main`, puis poser le tag `vX.Y.Z` sur ce commit, au choix :
+   - en ligne de commande : `git tag vX.Y.Z && git push origin vX.Y.Z` ;
+   - sur le site GitHub : Releases, « Draft a new release », créer le tag `vX.Y.Z`
+     sur `main`, puis « Publish release ». Titre et texte importent peu : le
+     workflow les remplace par ceux du CHANGELOG, ajoute l'APK et sa somme et
+     coche « pré-version » avant 1.0.0. L'APK arrive quelques minutes après.
+   Si le workflow échoue, supprimer la release et le tag, corriger, recommencer.
 
 Pour vérifier la signature sans rien publier : onglet Actions, workflow
 « Release », « Run workflow ». L'APK signé sort en artefact.
