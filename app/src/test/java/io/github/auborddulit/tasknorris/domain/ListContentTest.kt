@@ -65,12 +65,29 @@ class ListContentTest {
 
     @Test
     fun displaysVisibleListsOrAllWhenNoneIsVisible() {
-        assertEquals(listOf(2L, 3L), displayedLists(listOf(list(1, visible = false), list(2), list(3))).map { it.id })
+        fun shown(vararg lists: TaskList) = displayedLists(arrangeLists(lists.toList(), TabPreferences())).map { it.id }
+        assertEquals(listOf(2L, 3L), shown(list(1, visible = false), list(2), list(3)))
+        assertEquals(listOf(1L, 2L), shown(list(1, visible = false), list(2, visible = false)))
+        assertTrue(shown().isEmpty())
+    }
+
+    @Test
+    fun choicesInTheSettingsWinOverAgendula() {
+        val lists = listOf(list(1, visible = false), list(2), list(3))
+        val prefs = TabPreferences(choices = mapOf(1L to true, 2L to false))
         assertEquals(
-            listOf(1L, 2L),
-            displayedLists(listOf(list(1, visible = false), list(2, visible = false))).map { it.id },
+            listOf(ListChoice(lists[0], true), ListChoice(lists[1], false), ListChoice(lists[2], true)),
+            arrangeLists(lists, prefs),
         )
-        assertTrue(displayedLists(emptyList()).isEmpty())
+        assertEquals(listOf(1L, 3L), displayedLists(arrangeLists(lists, prefs)).map { it.id })
+    }
+
+    @Test
+    fun chosenOrderComesFirstThenNewListsInAgendulaOrder() {
+        val lists = listOf(list(1), list(2), list(3), list(4))
+        // 9 a disparu d'Agendula ; 1 et 4 sont nouvelles depuis le choix.
+        val order = arrangeLists(lists, TabPreferences(order = listOf(3, 9, 2))).map { it.list.id }
+        assertEquals(listOf(3L, 2L, 1L, 4L), order)
     }
 
     @Test

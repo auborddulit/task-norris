@@ -1,7 +1,12 @@
 package io.github.auborddulit.tasknorris.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.github.auborddulit.tasknorris.domain.AddMode
 import io.github.auborddulit.tasknorris.domain.CheckedMode
+import io.github.auborddulit.tasknorris.domain.DisplayPreferences
+import io.github.auborddulit.tasknorris.domain.RowDensity
+import io.github.auborddulit.tasknorris.domain.TabPreferences
+import io.github.auborddulit.tasknorris.domain.ThemeMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -92,5 +97,46 @@ class DataStoreAppSettingsTest {
         settings.forgetListsExcept(setOf(2))
 
         assertEquals(mapOf(2L to CheckedMode.Delete), settings.checkedModes.first())
+    }
+
+    @Test
+    fun remembersTabChoicesAndOrder() = runTest(UnconfinedTestDispatcher()) {
+        val settings = settings()
+        assertEquals(TabPreferences(), settings.tabPreferences.first())
+
+        settings.setTabOrder(listOf(3, 1, 2))
+        settings.setListShown(2, false)
+        settings.setListShown(4, true)
+        settings.setListShown(2, true)
+
+        assertEquals(
+            TabPreferences(order = listOf(3, 1, 2), choices = mapOf(2L to true, 4L to true)),
+            settings.tabPreferences.first(),
+        )
+    }
+
+    @Test
+    fun forgetsTabChoicesOfVanishedLists() = runTest(UnconfinedTestDispatcher()) {
+        val settings = settings()
+        settings.setTabOrder(listOf(3, 1, 2))
+        settings.setListShown(3, false)
+
+        settings.forgetListsExcept(setOf(1, 2))
+
+        assertEquals(TabPreferences(order = listOf(1, 2)), settings.tabPreferences.first())
+    }
+
+    @Test
+    fun remembersDisplayPreferences() = runTest(UnconfinedTestDispatcher()) {
+        val settings = settings()
+        assertEquals(DisplayPreferences(), settings.display.first())
+
+        settings.updateDisplay { it.copy(addMode = AddMode.Button, theme = ThemeMode.Dark) }
+        settings.updateDisplay { it.copy(rowDensity = RowDensity.Compact, suggestionsEnabled = false) }
+
+        assertEquals(
+            DisplayPreferences(AddMode.Button, RowDensity.Compact, ThemeMode.Dark, suggestionsEnabled = false),
+            settings.display.first(),
+        )
     }
 }

@@ -14,12 +14,15 @@ import io.github.auborddulit.tasknorris.domain.Suggestion
 import io.github.auborddulit.tasknorris.domain.SuggestionHistory
 import io.github.auborddulit.tasknorris.domain.CheckAction
 import io.github.auborddulit.tasknorris.domain.CheckedMode
+import io.github.auborddulit.tasknorris.domain.DisplayPreferences
+import io.github.auborddulit.tasknorris.domain.ListChoice
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.domain.TasksRepository
 import io.github.auborddulit.tasknorris.domain.buildListContent
 import io.github.auborddulit.tasknorris.domain.checkActionFor
 import io.github.auborddulit.tasknorris.domain.descendantsOf
+import io.github.auborddulit.tasknorris.domain.arrangeLists
 import io.github.auborddulit.tasknorris.domain.displayedLists
 import io.github.auborddulit.tasknorris.domain.normalizeTitle
 import io.github.auborddulit.tasknorris.domain.planAppend
@@ -91,6 +94,15 @@ class MainViewModel(
     /** Action en attente de confirmation : [confirm] ou [dismissConfirmation]. */
     val confirmation: StateFlow<Confirmation?> = _confirmation.asStateFlow()
 
+    private val _listChoices = MutableStateFlow<List<ListChoice>>(emptyList())
+
+    /** Toutes les listes d'Agendula, dans l'ordre choisi, pour les réglages. */
+    val listChoices: StateFlow<List<ListChoice>> = _listChoices.asStateFlow()
+
+    /** Réglages d'affichage de l'appli. */
+    val display: StateFlow<DisplayPreferences> =
+        settings.display.stateIn(viewModelScope, SharingStarted.Eagerly, DisplayPreferences())
+
     private val status: Flow<AgendulaStatus> =
         refreshRequests.map { locator.status() }.distinctUntilChanged()
 
@@ -130,6 +142,27 @@ class MainViewModel(
 
     fun setCheckedMode(listId: Long, mode: CheckedMode) {
         viewModelScope.launch { settings.setCheckedMode(listId, mode) }
+    }
+
+    // --- Réglages de l'appli ---
+
+    /** Coche ou décoche une liste dans « Listes affichées ». La dernière liste cochée ne peut pas être décochée. */
+    fun setListShown(listId: Long, shown: Boolean) {
+        val choices = _listChoices.value
+        if (!shown && choices.none { it.shown && it.list.id != listId }) return
+        _listChoices.value = choices.map { if (it.list.id == listId) it.copy(shown = shown) else it }
+        viewModelScope.launch { settings.setListShown(listId, shown) }
+    }
+
+    /** Nouvel ordre des onglets, après un glisser-déposer dans les réglages. */
+    fun setTabOrder(listIds: List<Long>) {
+        val byId = _listChoices.value.associateBy { it.list.id }
+        _listChoices.value = listIds.mapNotNull(byId::get)
+        viewModelScope.launch { settings.setTabOrder(listIds) }
+    }
+
+    fun updateDisplay(transform: (DisplayPreferences) -> DisplayPreferences) {
+        viewModelScope.launch { settings.updateDisplay(transform) }
     }
 
     // --- Éléments ---
@@ -336,12 +369,15 @@ class MainViewModel(
         if (previous is UserMessage.Deleted && previous != message) commit(previous)
     }
 
-    private fun stateFor(status: AgendulaStatus, denied: Boolean): Flow<MainUiState> = when (status) {
-        AgendulaStatus.NotInstalled -> flowOf(welcome(WelcomeProblem.NotInstalled))
-        is AgendulaStatus.TooOld -> flowOf(welcome(WelcomeProblem.TooOld(status.installedVersion)))
-        is AgendulaStatus.PermissionMissing ->
-            flowOf(welcome(WelcomeProblem.PermissionMissing(status.build, denied)))
-        is AgendulaStatus.Ready -> listsState(status.build)
+    private fun stateFor(status: AgendulaStatus, denied: Boolean): Flow<MainUiState> {
+        if (status !is AgendulaStatus.Ready) _listChoices.value = emptyList()
+        return when (status) {
+            AgendulaStatus.NotInstalled -> flowOf(welcome(WelcomeProblem.NotInstalled))
+            is AgendulaStatus.TooOld -> flowOf(welcome(WelcomeProblem.TooOld(status.installedVersion)))
+            is AgendulaStatus.PermissionMissing ->
+                flowOf(welcome(WelcomeProblem.PermissionMissing(status.build, denied)))
+            is AgendulaStatus.Ready -> listsState(status.build)
+        }
     }
 
     private fun listsState(build: AgendulaBuild): Flow<MainUiState> {
@@ -356,6 +392,8 @@ class MainViewModel(
                     history.forgetListsExcept(ids)
                 }
             }
+            .combine(settings.tabPreferences) { lists, prefs -> arrangeLists(lists, prefs) }
+            .onEach { _listChoices.value = it }
             .map { displayedLists(it) }
             .distinctUntilChanged()
             .onEach { latestLists = it }

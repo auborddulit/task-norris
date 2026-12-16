@@ -18,7 +18,7 @@ import io.github.auborddulit.tasknorris.R
 
 /**
  * Menu ⋮ de la barre du haut. Les actions de liste portent sur l'onglet ouvert ;
- * sans liste (écran d'accueil), seul « À propos » reste.
+ * sans liste (écran d'accueil), restent « Réglages » et « À propos ».
  */
 @Composable
 fun MainMenu(
@@ -26,6 +26,7 @@ fun MainMenu(
     onShare: () -> Unit,
     onClearChecked: () -> Unit,
     onListSettings: () -> Unit,
+    onSettings: () -> Unit,
     onAbout: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -65,8 +66,13 @@ fun MainMenu(
                     leadingIcon = { Icon(painterResource(R.drawable.ic_tune), contentDescription = null) },
                     onClick = { choose(onListSettings) },
                 )
-                HorizontalDivider()
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_settings)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_settings), contentDescription = null) },
+                onClick = { choose(onSettings) },
+            )
+            HorizontalDivider()
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.menu_about)) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_info), contentDescription = null) },

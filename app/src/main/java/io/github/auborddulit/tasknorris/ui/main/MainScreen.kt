@@ -34,6 +34,8 @@ import io.github.auborddulit.tasknorris.R
 import io.github.auborddulit.tasknorris.domain.shareText
 import io.github.auborddulit.tasknorris.ui.list.ListSettingsScreen
 import io.github.auborddulit.tasknorris.ui.list.ListsScreen
+import io.github.auborddulit.tasknorris.ui.settings.AgendulaSummary
+import io.github.auborddulit.tasknorris.ui.settings.AppSettingsScreen
 import io.github.auborddulit.tasknorris.ui.welcome.AgendulaIntents
 import io.github.auborddulit.tasknorris.ui.welcome.WelcomeAction
 import io.github.auborddulit.tasknorris.ui.welcome.WelcomeScreen
@@ -49,11 +51,14 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val confirmation by viewModel.confirmation.collectAsStateWithLifecycle()
+    val display by viewModel.display.collectAsStateWithLifecycle()
+    val listChoices by viewModel.listChoices.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val activity = LocalActivity.current
     var listSettingsFor by rememberSaveable { mutableStateOf<Long?>(null) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     // En arrière-plan, l'appli peut être arrêtée : les suppressions en attente ont lieu tout de suite.
@@ -94,6 +99,24 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
     }
 
     val lists = state as? MainUiState.Lists
+    if (showSettings) {
+        BackHandler { showSettings = false }
+        AppSettingsScreen(
+            choices = listChoices,
+            display = display,
+            agendula = AgendulaSummary(
+                problem = (state as? MainUiState.Welcome)?.problem,
+                accounts = listChoices.map { it.list.accountName }.filter(String::isNotBlank).distinct(),
+            ),
+            onBack = { showSettings = false },
+            onListShown = viewModel::setListShown,
+            onOrderChanged = viewModel::setTabOrder,
+            onDisplayChange = viewModel::updateDisplay,
+            onAbout = { showAbout = true },
+        )
+        if (showAbout) AboutDialog(onOpenSource = { AgendulaIntents.openUrl(context, SOURCE_URL) }, onDismiss = { showAbout = false })
+        return
+    }
     val settingsTab = listSettingsFor?.let { id -> lists?.tab(id) }
     if (settingsTab != null && lists != null) {
         BackHandler { listSettingsFor = null }
@@ -127,6 +150,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
                         },
                         onClearChecked = { selected?.let { viewModel.requestClearChecked(it.list.id) } },
                         onListSettings = { listSettingsFor = selected?.list?.id },
+                        onSettings = { showSettings = true },
                         onAbout = { showAbout = true },
                     )
                 },
@@ -165,6 +189,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
                 onReorder = viewModel::reorder,
                 onSuggestion = viewModel::applySuggestion,
                 modifier = contentModifier,
+                display = display,
             )
         }
     }

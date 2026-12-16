@@ -13,7 +13,19 @@ interface AppSettings {
     /** Mode des éléments cochés, pour les listes qui ne sont pas au mode par défaut. */
     val checkedModes: Flow<Map<Long, CheckedMode>>
 
+    /** Listes affichées en onglets et leur ordre, choisis dans les réglages. */
+    val tabPreferences: Flow<TabPreferences>
+
+    /** Ajout, hauteur des lignes, thème, suggestions. */
+    val display: Flow<DisplayPreferences>
+
     suspend fun setLastListId(listId: Long)
+
+    suspend fun setTabOrder(order: List<Long>)
+
+    suspend fun setListShown(listId: Long, shown: Boolean)
+
+    suspend fun updateDisplay(transform: (DisplayPreferences) -> DisplayPreferences)
 
     suspend fun setCheckedMode(listId: Long, mode: CheckedMode)
 

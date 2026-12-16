@@ -1,5 +1,6 @@
 package io.github.auborddulit.tasknorris.ui.welcome
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +35,16 @@ sealed interface WelcomeAction {
     data object Retry : WelcomeAction
 }
 
+/** Titre court de chaque problème, repris dans les réglages. */
+@StringRes
+fun WelcomeProblem.titleRes(): Int = when (this) {
+    WelcomeProblem.NotInstalled -> R.string.welcome_not_installed_title
+    is WelcomeProblem.TooOld -> R.string.welcome_too_old_title
+    is WelcomeProblem.PermissionMissing -> R.string.welcome_permission_title
+    is WelcomeProblem.NoLists -> R.string.welcome_no_lists_title
+    is WelcomeProblem.ProviderError -> R.string.welcome_provider_error_title
+}
+
 /** Écran d'accueil quand Agendula manque, est trop ancien, n'a pas la permission ou ne partage aucune liste. */
 @Composable
 fun WelcomeScreen(
@@ -41,25 +52,22 @@ fun WelcomeScreen(
     onAction: (WelcomeAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val title: String
+    val title = stringResource(problem.titleRes())
     val body: String
     val button: String
     val action: WelcomeAction
     when (problem) {
         WelcomeProblem.NotInstalled -> {
-            title = stringResource(R.string.welcome_not_installed_title)
             body = stringResource(R.string.welcome_not_installed_body)
             button = stringResource(R.string.welcome_not_installed_button)
             action = WelcomeAction.InstallAgendula
         }
         is WelcomeProblem.TooOld -> {
-            title = stringResource(R.string.welcome_too_old_title)
             body = stringResource(R.string.welcome_too_old_body, problem.installedVersion)
             button = stringResource(R.string.welcome_too_old_button)
             action = WelcomeAction.InstallAgendula
         }
         is WelcomeProblem.PermissionMissing -> {
-            title = stringResource(R.string.welcome_permission_title)
             if (problem.permanentlyDenied) {
                 body = stringResource(R.string.welcome_permission_denied_body)
                 button = stringResource(R.string.welcome_permission_denied_button)
@@ -71,13 +79,11 @@ fun WelcomeScreen(
             }
         }
         is WelcomeProblem.NoLists -> {
-            title = stringResource(R.string.welcome_no_lists_title)
             body = stringResource(R.string.welcome_no_lists_body)
             button = stringResource(R.string.welcome_open_agendula_button)
             action = WelcomeAction.OpenAgendula(problem.build)
         }
         is WelcomeProblem.ProviderError -> {
-            title = stringResource(R.string.welcome_provider_error_title)
             body = stringResource(R.string.welcome_provider_error_body)
             button = stringResource(R.string.welcome_retry_button)
             action = WelcomeAction.Retry

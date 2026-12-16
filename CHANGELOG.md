@@ -7,6 +7,14 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 ## [Non publié]
 
 ### Ajouté
+- Écran Réglages, depuis le menu ⋮ :
+  - listes affichées en onglets et leur ordre (cocher, glisser) ;
+  - ajout par un champ fixe ou par un bouton + flottant ;
+  - lignes confort (56 dp) ou compactes (48 dp) ;
+  - thème auto, clair ou sombre ;
+  - langue : celle du système, français ou anglais ;
+  - suggestions activées ou non ;
+  - état d'Agendula et compte Nextcloud, version et licence.
 - Suggestions à la saisie : dès le premier caractère, jusqu'à trois textes déjà
   saisis dans la liste, cochés ou supprimés depuis, sous le titre « Déjà
   saisis ». Toucher une suggestion ajoute l'élément, ou décoche celui qui est

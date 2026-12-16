@@ -126,4 +126,30 @@
     <string name="suggestions_title">Déjà saisis</string>
     <string name="suggestion_add">Ajouter %1$s</string>
     <string name="suggestion_uncheck">Décocher %1$s</string>
+
+    <!-- Réglages de l'appli -->
+    <string name="menu_settings">Réglages</string>
+    <string name="settings_title">Réglages</string>
+    <string name="settings_lists_section">Listes affichées</string>
+    <string name="settings_lists_hint">Coche pour afficher en onglet, glisse pour l\'ordre.</string>
+    <string name="settings_display_section">Affichage</string>
+    <string name="settings_add">Ajout</string>
+    <string name="settings_add_field">Champ</string>
+    <string name="settings_add_button">Bouton +</string>
+    <string name="settings_rows">Lignes</string>
+    <string name="settings_rows_comfortable">Confort</string>
+    <string name="settings_rows_compact">Compact</string>
+    <string name="settings_theme">Thème</string>
+    <string name="settings_theme_auto">Auto</string>
+    <string name="settings_theme_light">Clair</string>
+    <string name="settings_theme_dark">Sombre</string>
+    <string name="settings_language">Langue</string>
+    <string name="settings_language_system">Système</string>
+    <string name="settings_suggestions">Suggestions à la saisie</string>
+    <string name="settings_sync_section">Synchronisation</string>
+    <string name="settings_agendula_connected">Agendula · connecté</string>
+    <string name="settings_agendula_connected_body">Agendula synchronise avec Nextcloud.</string>
+    <string name="settings_agendula_accounts">Compte : %1$s</string>
+    <string name="settings_agendula_not_connected">Agendula · non connecté</string>
+    <string name="settings_footer">Task Norris %1$s · logiciel libre, AGPL-3.0</string>
 </resources>

@@ -2,7 +2,9 @@ package io.github.auborddulit.tasknorris.ui.main
 
 import io.github.auborddulit.tasknorris.domain.AgendulaBuild
 import io.github.auborddulit.tasknorris.domain.AgendulaStatus
+import io.github.auborddulit.tasknorris.domain.AddMode
 import io.github.auborddulit.tasknorris.domain.CheckedMode
+import io.github.auborddulit.tasknorris.domain.TabPreferences
 import io.github.auborddulit.tasknorris.domain.SORTING_STEP
 import io.github.auborddulit.tasknorris.domain.suggestionsFor
 import io.github.auborddulit.tasknorris.domain.Task
@@ -715,5 +717,59 @@ class MainViewModelTest {
         repository.lists.value = listOf(shopping)
 
         assertEquals(mapOf(7L to listOf("Lait")), history.histories.value)
+    }
+
+    // --- Réglages de l'appli ---
+
+    @Test
+    fun settingsListEveryListWithItsChoice() = runTest {
+        readyWithLists(shopping, hidden, memo)
+        assertEquals(listOf(7L to true, 9L to false, 8L to true), viewModel.listChoices.value.map { it.list.id to it.shown })
+    }
+
+    @Test
+    fun checkingAListInTheSettingsAddsItsTab() = runTest {
+        readyWithLists(shopping, hidden, memo)
+
+        viewModel.setListShown(9, true)
+        viewModel.setListShown(7, false)
+
+        assertEquals(listOf(9L, 8L), lists.tabs.map { it.list.id })
+        assertEquals(mapOf(9L to true, 7L to false), settings.tabPreferences.value.choices)
+    }
+
+    @Test
+    fun theLastShownListCannotBeUnchecked() = runTest {
+        readyWithLists(shopping, hidden)
+
+        viewModel.setListShown(7, false)
+
+        assertTrue(settings.tabPreferences.value.choices.isEmpty())
+        assertEquals(listOf(7L), lists.tabs.map { it.list.id })
+    }
+
+    @Test
+    fun tabOrderFollowsTheSettings() = runTest {
+        readyWithLists(shopping, memo)
+
+        viewModel.setTabOrder(listOf(8, 7))
+
+        assertEquals(listOf(8L, 7L), lists.tabs.map { it.list.id })
+        assertEquals(TabPreferences(order = listOf(8, 7)), settings.tabPreferences.value)
+    }
+
+    @Test
+    fun displayPreferencesAreSaved() = runTest {
+        readyWithLists(shopping)
+
+        viewModel.updateDisplay { it.copy(addMode = AddMode.Button) }
+
+        assertEquals(AddMode.Button, viewModel.display.value.addMode)
+    }
+
+    @Test
+    fun settingsShowNoListsWhileAgendulaIsMissing() = runTest {
+        collect()
+        assertTrue(viewModel.listChoices.value.isEmpty())
     }
 }

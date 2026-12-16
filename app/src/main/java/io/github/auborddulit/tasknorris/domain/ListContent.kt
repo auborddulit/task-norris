@@ -36,11 +36,30 @@ fun buildListContent(tasks: List<Task>): ListContent {
 }
 
 /**
- * Listes affichées en onglets, dans l'ordre d'Agendula : celles qui sont visibles
- * dans Agendula, ou toutes si aucune ne l'est. Le choix dans les réglages viendra plus tard.
+ * Choix de l'utilisateur pour les onglets. [order] : ordre des listes (celles
+ * qui n'y sont pas suivent, dans l'ordre d'Agendula). [choices] : listes
+ * cochées (vrai) ou décochées (faux) ; sans choix, une liste est affichée si
+ * elle est visible dans Agendula.
  */
-fun displayedLists(lists: List<TaskList>): List<TaskList> =
-    lists.filter { it.visible }.ifEmpty { lists }
+data class TabPreferences(
+    val order: List<Long> = emptyList(),
+    val choices: Map<Long, Boolean> = emptyMap(),
+)
+
+/** Une liste dans les réglages, et si elle est affichée en onglet. */
+data class ListChoice(val list: TaskList, val shown: Boolean)
+
+/** Toutes les listes d'Agendula, dans l'ordre choisi, avec leur choix d'affichage. */
+fun arrangeLists(lists: List<TaskList>, prefs: TabPreferences): List<ListChoice> {
+    val position = prefs.order.withIndex().associate { (index, id) -> id to index }
+    return lists.withIndex()
+        .sortedWith(compareBy({ position[it.value.id] ?: Int.MAX_VALUE }, { it.index }))
+        .map { (_, list) -> ListChoice(list, prefs.choices[list.id] ?: list.visible) }
+}
+
+/** Listes affichées en onglets : celles qui sont cochées, ou toutes si aucune ne l'est. */
+fun displayedLists(choices: List<ListChoice>): List<TaskList> =
+    choices.filter { it.shown }.ifEmpty { choices }.map(ListChoice::list)
 
 /** Onglet ouvert : la dernière liste ouverte si elle est encore affichée, sinon la première. */
 fun selectedListId(displayed: List<TaskList>, lastListId: Long?): Long? =
