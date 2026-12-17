@@ -28,3 +28,11 @@ include(":kit-base")
 project(":kit-base").projectDir = file("kit-graphisme-app/kit-base")
 include(":kit-compose")
 project(":kit-compose").projectDir = file("kit-graphisme-app/kit-compose")
+
+// Couche CalDAV reprise de floret-core (voir third_party/floret-core/ORIGINE.md).
+// Les noms `:dav` et `:caldav` sont ceux du projet d'origine : ses fichiers de
+// compilation sont repris tels quels.
+include(":dav")
+project(":dav").projectDir = file("third_party/floret-core/dav")
+include(":caldav")
+project(":caldav").projectDir = file("third_party/floret-core/caldav")

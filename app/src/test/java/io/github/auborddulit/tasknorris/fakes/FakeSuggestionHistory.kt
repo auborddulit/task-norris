@@ -13,7 +13,7 @@ class FakeSuggestionHistory : SuggestionHistory {
         histories.value = histories.value + (listId to history)
     }
 
-    override suspend fun forgetListsExcept(listIds: Set<Long>) {
-        histories.value = histories.value.filterKeys { it in listIds }
+    override suspend fun forgetListsExcept(listIds: Set<Long>, within: LongRange) {
+        histories.value = histories.value.filterKeys { it in listIds || it !in within }
     }
 }

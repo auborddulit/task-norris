@@ -35,14 +35,15 @@ import io.github.auborddulit.tasknorris.ui.main.ListTab
 
 /**
  * Réglages d'une liste : le mode des éléments cochés. La couleur et le nom se
- * changent dans Agendula. En-tête sur une ligne : flèche et nom de la liste.
+ * changent dans Agendula ou, en synchro intégrée, sur le serveur. En-tête sur une ligne : flèche et nom de la liste.
  */
 @Composable
 fun ListSettingsScreen(
     tab: ListTab,
     onBack: () -> Unit,
     onModeSelected: (CheckedMode) -> Unit,
-    onOpenAgendula: () -> Unit,
+    /** Ouvre Agendula, où se changent le nom et la couleur ; nul en synchro intégrée. */
+    onOpenAgendula: (() -> Unit)?,
 ) {
     Column(
         Modifier
@@ -84,8 +85,12 @@ fun ListSettingsScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Aide(stringResource(R.string.list_settings_color_note))
-                BoutonSecondaire(stringResource(R.string.welcome_open_agendula_button), onClick = onOpenAgendula)
+                if (onOpenAgendula != null) {
+                    Aide(stringResource(R.string.list_settings_color_note))
+                    BoutonSecondaire(stringResource(R.string.welcome_open_agendula_button), onClick = onOpenAgendula)
+                } else {
+                    Aide(stringResource(R.string.list_settings_color_note_builtin))
+                }
             }
         }
     }

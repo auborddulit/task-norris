@@ -7,6 +7,11 @@ updates:
     groups:
       androidx-et-kotlin:
         patterns: ["*"]
+    ignore:
+      # La couche CalDAV reprise de floret-core (third_party/) est écrite pour
+      # OkHttp 4 : une version majeure se décide avec une mise à jour de cette copie.
+      - dependency-name: "com.squareup.okhttp3:*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"

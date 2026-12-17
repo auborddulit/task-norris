@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import io.github.auborddulit.tasknorris.R
 import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.ListView
+import io.github.auborddulit.tasknorris.domain.SyncMode
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.ui.main.ListTab
@@ -200,7 +201,13 @@ fun ListPage(
         }
         if (view.recurringCount > 0) {
             item(key = "recurring") {
-                FooterNote(pluralStringResource(R.plurals.list_recurring_note, view.recurringCount, view.recurringCount))
+                // Les tâches récurrentes se gèrent dans Agendula ; la synchro intégrée les garde sans les montrer.
+                val note = if (tab.list.id in SyncMode.BuiltIn.listIds) {
+                    R.plurals.list_recurring_note_builtin
+                } else {
+                    R.plurals.list_recurring_note
+                }
+                FooterNote(pluralStringResource(note, view.recurringCount, view.recurringCount))
             }
         }
         if (tab.readOnly) {

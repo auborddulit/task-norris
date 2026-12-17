@@ -159,5 +159,218 @@
         <item>Jetpack DataStore|Apache-2.0</item>
         <item>Kotlin, kotlinx.coroutines|Apache-2.0</item>
         <item>Reorderable (Calvin Liang)|Apache-2.0</item>
+        <item>Agendula (Jean-Luc Makiola)|MIT</item>
+        <item>floret-core (Jean-Luc Makiola)|Apache-2.0</item>
+        <item>dav4jvm (bitfire web engineering)|MPL-2.0</item>
+        <item>OkHttp, Okio (Square)|Apache-2.0</item>
+        <item>dnsjava|BSD-3-Clause</item>
+        <item>SLF4J API (QOS.ch)|MIT</item>
+        <item>kotlinx.serialization|Apache-2.0</item>
+        <item>AndroidX WorkManager, Room, SQLite|Apache-2.0</item>
+    </string-array>
+
+    <!-- ===== Synchro intégrée ===== -->
+    <!-- First launch: choosing between built-in sync and Agendula -->
+    <string name="mode_choose_title">How should your lists sync?</string>
+    <string name="mode_choose_body">Task Norris can talk to your Nextcloud or CalDAV server itself, or go through the Agendula app. You can change this later in Settings.</string>
+    <string name="mode_builtin">Built-in sync</string>
+    <string name="mode_builtin_body">Task Norris connects to your server by itself. No other app needed.</string>
+    <string name="mode_agendula">Go through Agendula</string>
+    <string name="mode_agendula_body">Agendula syncs. Task Norris shows its lists and never uses the Internet.</string>
+    <string name="mode_builtin_short">Built-in</string>
+    <string name="mode_agendula_short">Agendula</string>
+
+    <!-- Welcome screen, built-in sync -->
+    <string name="welcome_no_account_title">Connect your account</string>
+    <string name="welcome_no_account_body">Add your Nextcloud or CalDAV account. Your lists are kept on this phone and synced with your server.</string>
+    <string name="welcome_no_synced_lists_title">No list is synced</string>
+    <string name="welcome_no_synced_lists_body">Your account is connected, but none of its lists is synced. Pick lists in Settings, under Sync.</string>
+    <string name="welcome_open_sync_settings_button">Open Settings</string>
+    <string name="welcome_storage_error_title">Your lists can’t be read</string>
+    <string name="welcome_storage_error_body">The lists kept on this phone could not be opened. Try again. If it goes on, remove the account in Settings and add it again: nothing is deleted on the server.</string>
+    <string name="welcome_use_builtin_button">Use built-in sync</string>
+
+    <!-- Lists screen, built-in sync -->
+    <string name="sync_alert_sign_in">Sync is stopped: sign in again.</string>
+    <string name="sync_alert_notices">Some changes could not be synced.</string>
+    <string name="sync_alert_action">See</string>
+    <string name="menu_sync_now">Sync now</string>
+    <string name="list_settings_color_note_builtin">They come from your server. Change them on your server’s website.</string>
+
+    <!-- Settings: Sync section -->
+    <string name="settings_sync_mode_help_builtin">Task Norris syncs with your server by itself.</string>
+    <string name="settings_sync_mode_help_agendula">Agendula syncs. Task Norris doesn’t use the Internet. Built-in sync accounts stay on this phone, paused.</string>
+    <string name="settings_sync_add_account">Add an account</string>
+    <string name="settings_sync_frequency">Background sync</string>
+    <string name="settings_sync_frequency_help">Task Norris also syncs when you open it and shortly after each change. Changes made offline are sent when the connection is back.</string>
+    <string name="settings_syncing">Syncing…</string>
+    <string name="sync_interval_15">Every 15 minutes</string>
+    <string name="sync_interval_30">Every 30 minutes</string>
+    <string name="sync_interval_60">Every hour</string>
+    <string name="sync_interval_120">Every 2 hours</string>
+    <string name="sync_interval_240">Every 4 hours</string>
+    <string name="sync_interval_720">Every 12 hours</string>
+    <string name="sync_interval_1440">Once a day</string>
+    <string name="sync_interval_manual">Only by hand</string>
+    <string name="sync_interval_selected">Selected</string>
+
+    <!-- An account of the built-in sync -->
+    <string name="account_status_never">Not synced yet</string>
+    <string name="account_status_synced">Last sync: %1$s</string>
+    <string name="account_status_sign_in">Sign-in needed</string>
+    <string name="account_status_unreachable">Server unreachable. Your changes will be sent when the connection is back.</string>
+    <string name="account_status_certificate">The server’s certificate isn’t trusted. Sign in again to check it.</string>
+    <string name="account_status_server">The server answered with an error (%1$d). Try again later.</string>
+    <string name="account_status_misconfigured">This account is incomplete. Remove it and add it again.</string>
+    <string name="account_status_other">The last sync didn’t finish. Try again later.</string>
+    <string name="account_section_state">Status</string>
+    <string name="account_section_connection">Connection</string>
+    <string name="account_server">Server</string>
+    <string name="account_lists">Synced lists</string>
+    <string name="account_sign_in_again">Sign in again</string>
+    <string name="account_sign_in_body">The server no longer accepts this account’s password. Nothing is synced until you sign in again. What you change in the meantime stays on this phone.</string>
+    <string name="account_security_cleartext">Unencrypted connection (http)</string>
+    <string name="account_security_cleartext_body">You chose to connect anyway. Your password and tasks travel in the clear.</string>
+    <string name="account_security_pinned">Certificate you chose to trust</string>
+    <string name="account_notices_section">Sync messages</string>
+    <string name="notice_discarded_server_newer">“%1$s” (%2$s): changed on the server in the meantime. The server’s version was kept and your change was dropped.</string>
+    <string name="notice_discarded_deleted_on_server">“%1$s” (%2$s): deleted on the server in the meantime. Your change was dropped.</string>
+    <string name="notice_discarded_delete_lost">“%1$s” (%2$s): changed on the server while you were deleting it here. It was kept.</string>
+    <string name="notice_quarantined">“%1$s” (%2$s): the server refuses this task. It is set aside and no longer synced.</string>
+    <string name="account_notices_retry">Try those tasks again</string>
+    <string name="account_notices_dismiss">Clear these messages</string>
+    <string name="account_remove">Remove this account</string>
+    <string name="account_remove_title">Remove %1$s?</string>
+    <string name="account_remove_body">Its lists and tasks leave this phone. Nothing is deleted on the server.</string>
+    <string name="account_remove_confirm">Remove</string>
+    <string name="account_lists_body">Tick the lists to keep in sync. An unticked list leaves this phone. Nothing is deleted on the server.</string>
+    <string name="account_lists_save">Save</string>
+    <string name="account_lists_failed">The lists could not be read from the server.</string>
+    <string name="account_lists_sign_in">Sign in again first: the server no longer accepts this account’s password.</string>
+    <string name="drop_lists_title">Stop syncing these lists?</string>
+    <string name="drop_lists_confirm">Stop syncing</string>
+
+    <!-- Add an account (wizard adapted from Agendula) -->
+    <string name="add_account_title">Add an account</string>
+    <string name="add_account_step_of">Step %1$d of %2$d</string>
+    <string name="add_account_provider_title">Where are your tasks?</string>
+    <string name="add_account_provider_body">Pick the service your lists live on. Task Norris syncs with anything that speaks CalDAV.</string>
+    <string name="add_account_provider_self_hosted">You or your host run the server</string>
+    <string name="add_account_provider_unsupported">Doesn’t offer tasks over CalDAV</string>
+    <string name="add_account_provider_other_header">Any CalDAV server</string>
+    <string name="add_account_provider_other">Other CalDAV server</string>
+    <string name="add_account_provider_other_summary">Baïkal, DAViCal, SOGo, Radicale, or one you run yourself</string>
+    <string name="add_account_email_title">What’s your address there?</string>
+    <string name="add_account_email_body">The email address you use with this service. Task Norris finds the server itself.</string>
+    <string name="add_account_email_label">Email address</string>
+    <string name="add_account_server_title">Where is your server?</string>
+    <string name="add_account_server_body">Enter the address of your Nextcloud or CalDAV server. An email address works too, if the server is announced under its domain.</string>
+    <string name="add_account_server_fallback_body">Task Norris couldn’t find the server from your email address. Enter the CalDAV server address your provider gives for calendars instead.</string>
+    <string name="add_account_server_label">Server address</string>
+    <string name="add_account_server_hint">https://cloud.example.com</string>
+    <string name="add_account_continue">Continue</string>
+    <string name="add_account_credentials_title">Sign in</string>
+    <string name="add_account_credentials_body">Use an app password if your provider offers one: it can be revoked without changing your account password. It is kept encrypted on this phone.</string>
+    <string name="add_account_username_label">User name</string>
+    <string name="add_account_password_label">Password</string>
+    <string name="add_account_password_show">Show the password</string>
+    <string name="add_account_password_hide">Hide the password</string>
+    <string name="add_account_sign_in">Sign in</string>
+    <string name="add_account_lists_title">Which lists should sync?</string>
+    <string name="add_account_lists_body">Pick the lists to keep in sync. You can change this later in Settings.</string>
+    <string name="add_account_lists_read_only">Read-only</string>
+    <string name="add_account_save">Add the account</string>
+    <string name="add_account_no_lists_selected">Pick at least one list.</string>
+    <string name="add_account_summary_title">You’re set up</string>
+    <string name="add_account_summary_body">Task Norris keeps these lists in sync from now on. You can change what syncs in Settings.</string>
+    <string name="add_account_summary_done">Done</string>
+    <string name="add_account_error_not_an_address">That doesn’t look like a web address. Try something like cloud.example.com.</string>
+    <string name="add_account_error_not_dav">That address answered, but it isn’t a CalDAV server. If you pasted the website, try the server address your provider gives for calendars.</string>
+    <string name="add_account_error_no_calendar">That server doesn’t offer calendars. Check the address with your provider.</string>
+    <string name="add_account_error_unreachable">Couldn’t reach that server. Check the address and your connection.</string>
+    <string name="add_account_error_insecure">That address is unencrypted. Task Norris only sends your password over https, unless you type an http:// address yourself and confirm.</string>
+    <string name="add_account_error_no_calendars">Signed in, but this account has no task list.</string>
+    <string name="add_account_error_server">The server ran into a problem. Try again in a moment.</string>
+    <string name="add_account_error_tls">Couldn’t set up a secure connection to that server.</string>
+    <string name="add_account_working_discovering">Looking for a CalDAV server</string>
+    <string name="add_account_working_signing_in">Signing in</string>
+    <string name="add_account_working_reading_lists">Reading your lists</string>
+    <string name="add_account_working_saving">Adding the account</string>
+    <string name="add_account_error_google_unsupported">Google Calendar does not offer tasks over CalDAV (its own documentation says so), so Task Norris cannot sync with it.</string>
+    <string name="add_account_error_cross_domain">This server keeps some lists on %1$s, where Task Norris can’t sign in yet.</string>
+    <string name="add_account_error_already_exists">That account is already set up.</string>
+    <string name="add_account_error_no_usable_lists">Signed in, but this account has no task list Task Norris can use.</string>
+    <string name="add_account_error_not_saved">The account couldn’t be saved.</string>
+    <string name="add_account_error_keystore">This phone refused to store the password securely. The account was not added.</string>
+    <string name="add_account_error_credentials_rejected">That user name or password was not accepted.</string>
+    <string name="add_account_browser_error_expired">The approval window closed before the server answered.</string>
+    <string name="add_account_browser_error_rate_limited">The server is turning away repeated attempts. Wait a few minutes and try again.</string>
+    <string name="add_account_browser_error_maintenance">The server is in maintenance mode. Try again once it is back.</string>
+    <string name="add_account_browser_error_failed">The server didn’t finish signing you in. Try again in a moment.</string>
+    <string name="add_account_browser_error_unavailable">This phone has no browser that can open the sign-in page. Use a password instead.</string>
+    <string name="add_account_quirk_hint_fastmail">Fastmail needs an app password, not your account password. CalDAV is not included in its Basic plan.</string>
+    <string name="add_account_quirk_hint_icloud">iCloud needs an app-specific password, which you create at appleid.apple.com with two-factor authentication on.</string>
+    <string name="add_account_setup_body">You’ll do this in your browser, then come back here to finish.</string>
+    <string name="add_account_setup_icloud_title">iCloud needs an app-specific password</string>
+    <string name="add_account_setup_icloud_footnote">Tasks kept in iCloud won’t show up in Apple’s Reminders app.</string>
+    <string name="add_account_setup_fastmail_title">Fastmail needs an app password</string>
+    <string name="add_account_setup_fastmail_footnote">CalDAV isn’t included in Fastmail’s Basic plan.</string>
+    <string name="add_account_browser_title">Waiting for your browser</string>
+    <string name="add_account_browser_body">Approve Task Norris in the browser, then come back here. Your password is never given to this app: the server creates a separate app password you can revoke at any time.</string>
+    <string name="add_account_browser_failed_title">Sign-in didn’t finish</string>
+    <string name="add_account_browser_use_password">Use a password instead</string>
+    <string name="add_account_browser_confirm_title">Check this before you sign in</string>
+    <string name="add_account_browser_confirm_body">The sign-in page is on your server, not in Task Norris. It is worth a look before you type your account password there.</string>
+    <string name="add_account_browser_open">Open the sign-in page</string>
+    <string name="add_account_browser_insecure">That sign-in page is unencrypted (http). Anything you type there, including your account password, travels in the clear.</string>
+    <string name="add_account_browser_host_mismatch">The server sent us to %1$s, but you typed %2$s. That usually means its overwrite.cli.url setting is wrong.</string>
+    <string name="add_account_origin_mismatch">The server reported its address as %1$s, which this phone cannot reach, so %2$s was used instead. Its overwrite.cli.url or trusted_proxies setting is probably wrong.</string>
+    <string name="add_account_cleartext_title">Connect without encryption?</string>
+    <string name="add_account_cleartext_body">This address uses http, not https. Your password and your tasks would travel unencrypted, and anyone on the network between this phone and the server could read them.</string>
+    <string name="add_account_cleartext_note">That can be fine for a server you only reach over a VPN or your home network. Anywhere else, set up https on the server instead.</string>
+    <string name="add_account_cleartext_connect">Connect anyway</string>
+    <string name="add_account_change_address">Change the address</string>
+    <string name="add_account_certificate_title">Trust this certificate?</string>
+    <string name="add_account_certificate_body">This server’s certificate isn’t signed by an authority your phone trusts. If you run this server yourself, compare the fingerprint below with your server’s certificate before trusting it.</string>
+    <string name="add_account_certificate_fingerprint">SHA-256 fingerprint</string>
+    <string name="add_account_certificate_subject">Issued to</string>
+    <string name="add_account_certificate_issuer">Issued by</string>
+    <string name="add_account_certificate_expires">Valid until</string>
+    <string name="add_account_certificate_trust">Trust this certificate</string>
+    <string name="add_account_certificate_decline">Don’t trust it</string>
+
+    <!-- About: what the app sends over the Internet, by mode -->
+    <string name="about_internet_agendula_title">Nothing in this mode.</string>
+    <string name="about_internet_builtin_title">Only your tasks, to your own server.</string>
+    <string name="about_internet_builtin_detail">With built-in sync, Task Norris talks only to the server you set up: it sends and receives your lists, and signs in with your account. Finding that server may ask the Internet’s directory (DNS) for its address. Nothing else leaves the phone: no statistics, no ads, no Google services. Your password is kept encrypted on this phone.</string>
+    <string name="about_credits_sync">Built-in sync adapted from Agendula and floret-core, by Jean-Luc Makiola (MIT, Apache-2.0), with dav4jvm (MPL-2.0).</string>
+
+    <plurals name="list_recurring_note_builtin">
+        <item quantity="one">%1$d recurring task, not shown here</item>
+        <item quantity="other">%1$d recurring tasks, not shown here</item>
+    </plurals>
+    <plurals name="account_pending">
+        <item quantity="one">%1$d change waiting to be sent</item>
+        <item quantity="other">%1$d changes waiting to be sent</item>
+    </plurals>
+    <plurals name="account_lists_count">
+        <item quantity="one">%1$d list</item>
+        <item quantity="other">%1$d lists</item>
+    </plurals>
+    <plurals name="account_pending_lost">
+        <item quantity="one">%1$d change not yet sent will be lost.</item>
+        <item quantity="other">%1$d changes not yet sent will be lost.</item>
+    </plurals>
+    <string-array name="add_account_setup_icloud_steps">
+        <item>Sign in at appleid.apple.com.</item>
+        <item>Turn on two-factor authentication if it isn’t already: Apple only offers app passwords with it on.</item>
+        <item>Under Sign-In and Security, open App-Specific Passwords and create one.</item>
+        <item>Come back here and use that password with your iCloud address.</item>
+    </string-array>
+    <string-array name="add_account_setup_fastmail_steps">
+        <item>Sign in at fastmail.com.</item>
+        <item>Open Settings, then Privacy &amp; Security, then Integrations.</item>
+        <item>Under App Passwords, create one and give it CalDAV access.</item>
+        <item>Come back here and use that password with your Fastmail address.</item>
     </string-array>
 </resources>

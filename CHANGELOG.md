@@ -6,6 +6,36 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 
 ## [Non publié]
 
+### Ajouté
+- **Synchro intégrée** : Task Norris peut se connecter lui-même à ton serveur
+  Nextcloud ou CalDAV, sans Agendula. Le code de synchronisation est repris
+  d'Agendula.
+  - Au premier lancement, tu choisis entre « Synchro intégrée » et « Passer par
+    Agendula ». Le choix se change dans Réglages, section « Synchronisation ».
+  - Si tu mets à jour depuis une version précédente, rien ne change : tu restes
+    sur « Passer par Agendula ».
+  - « Ajouter un compte » propose les mêmes possibilités qu'Agendula :
+    Nextcloud (connexion approuvée dans le navigateur), Fastmail, iCloud,
+    mailbox.org, Posteo, Zoho et Yandex par l'adresse e-mail, tout autre serveur
+    CalDAV par son adresse, les adresses en `http` après un avertissement et
+    les certificats auto-signés après comparaison de l'empreinte.
+  - Les listes sont gardées sur le téléphone : tout marche sans réseau, et les
+    changements partent dès qu'il revient.
+  - Réglages du compte : listes synchronisées, fréquence (de 15 minutes à une
+    fois par jour, ou à la main), « Synchroniser maintenant », se reconnecter,
+    retirer le compte.
+  - « Synchroniser maintenant » dans le menu ⋮.
+  - Si une tâche a changé à la fois sur le téléphone et ailleurs, la version du
+    serveur gagne et un bandeau te le signale.
+
+### Modifié
+- En synchro intégrée, Task Norris utilise Internet, uniquement pour parler au
+  serveur que tu as configuré. Le mot de passe est chiffré sur le téléphone.
+  Toujours aucune statistique, aucune publicité, aucun service Google. En mode
+  Agendula, Task Norris n'utilise toujours pas Internet.
+- « À propos » dit ce qui part sur Internet selon le mode choisi, et cite
+  Agendula, floret-core et les nouvelles bibliothèques avec leurs licences.
+
 ## [0.2.0] - 2026-12-17
 
 ### Modifié

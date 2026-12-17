@@ -13,9 +13,18 @@ Task Norris est une appli Android de listes simples, synchronisées avec Nextclo
 Tu coches, tu ajoutes, tu réordonnes en glissant, et chaque liste a sa couleur.
 Pas de dates, pas de rappels, pas de sous-tâches : juste des listes.
 
-Task Norris ne se connecte jamais à Internet. Il s'appuie sur
-[Agendula](https://codeberg.org/jlmakiola/agendula) (version 1.2.0 ou plus), qui
-synchronise les tâches avec Nextcloud par CalDAV.
+Deux façons de synchroniser, au choix au premier lancement et dans les réglages :
+
+- **Synchro intégrée** : Task Norris se connecte lui-même à ton serveur
+  (Nextcloud ou un autre serveur CalDAV). Aucune autre appli n'est nécessaire.
+  Tes listes restent sur le téléphone : tu peux tout faire sans réseau, et les
+  changements partent quand il revient.
+- **Passer par Agendula** : [Agendula](https://codeberg.org/jlmakiola/agendula)
+  (version 1.2.0 ou plus) synchronise, et Task Norris affiche ses listes. Dans ce
+  mode, Task Norris n'utilise jamais Internet.
+
+Dans les deux cas : aucune statistique, aucune publicité, aucun service Google.
+En synchro intégrée, Task Norris ne parle qu'au serveur que tu as configuré.
 
 - Onglets par liste, avec la couleur de la liste
 - Éléments cochés masqués, barrés en bas ou supprimés, au choix pour chaque liste
@@ -31,12 +40,35 @@ La roue ⚙ en haut à droite ouvre les réglages, dans cet ordre :
 1. **Listes affichées** : les listes à montrer en onglets, et leur ordre (glisser).
 2. **Affichage** : ajout par un champ fixe ou par un bouton flottant « Ajouter »,
    lignes confort ou compactes, suggestions pendant la saisie.
-3. **Synchronisation** : l'état d'Agendula et le compte Nextcloud.
+3. **Synchronisation** : le mode (synchro intégrée ou Agendula). En synchro
+   intégrée : tes comptes, les listes synchronisées, la fréquence et
+   « Synchroniser maintenant ». En mode Agendula : l'état d'Agendula.
 4. **Apparence** : thème (système, clair, sombre) et couleur d'accent.
    « Système » prend les couleurs du fond d'écran à partir d'Android 12, et la
    couleur sarcelle sur Android 10 et 11.
 5. **Langue** : celle du système, français ou anglais.
-6. **À propos** : version, nouveautés, licence, code source, bibliothèques.
+6. **À propos** : version, nouveautés, ce que l'appli envoie sur Internet,
+   licence, code source, bibliothèques.
+
+### Se connecter en synchro intégrée
+
+« Ajouter un compte » propose les mêmes possibilités qu'Agendula :
+
+- **Nextcloud** : tu donnes l'adresse du serveur, puis tu approuves la connexion
+  dans le navigateur. Ton mot de passe n'est jamais saisi dans Task Norris : le
+  serveur lui crée un mot de passe d'application.
+- **Fastmail, iCloud, mailbox.org, Posteo, Zoho, Yandex** : ton adresse e-mail
+  suffit à trouver le serveur. Fastmail et iCloud demandent un mot de passe
+  d'application, et l'assistant explique où le créer. Google n'est pas possible :
+  il ne propose pas ses tâches en CalDAV.
+- **Autre serveur CalDAV** (Baïkal, Radicale, SOGo, DAViCal…) : l'adresse du
+  serveur, un nom d'utilisateur et un mot de passe.
+- **Serveur à la maison** : une adresse en `http://` est acceptée après un
+  avertissement, et un certificat auto-signé après comparaison de son empreinte.
+
+Le mot de passe est chiffré avec le Keystore d'Android et n'apparaît jamais dans
+les journaux. Si une tâche est modifiée à la fois sur le téléphone et ailleurs,
+la version du serveur gagne, et les réglages du compte te le signalent.
 
 Le menu ⋮ de la liste ouverte garde ce qui concerne cette liste : la partager en
 texte, vider ses éléments cochés, ses réglages (mode des éléments cochés).
@@ -50,7 +82,8 @@ Les versions signées sont sur la page
 [Releases](https://github.com/auborddulit/task-norris/releases) : télécharge
 `task-norris-X.Y.Z.apk` et ouvre-le sur le téléphone. Chaque nouvelle version
 s'installe par-dessus la précédente. Un gestionnaire comme Obtainium peut suivre
-les releases pour toi. Installe d'abord Agendula, puis Task Norris.
+les releases pour toi. Si tu choisis de passer par Agendula, installe d'abord
+Agendula, puis Task Norris.
 
 ### Essayer la version de test
 
@@ -70,6 +103,17 @@ version normale.
 | Jetpack DataStore | Apache-2.0 |
 | Kotlin, kotlinx.coroutines | Apache-2.0 |
 | [Reorderable](https://github.com/Calvin-LL/Reorderable) | Apache-2.0 |
+| [Agendula](https://codeberg.org/jlmakiola/agendula) (code repris dans `app/`) | MIT |
+| [floret-core](https://codeberg.org/jlmakiola/floret-core), module `caldav` (copie dans `third_party/`) | Apache-2.0 |
+| [dav4jvm](https://github.com/bitfireAT/dav4jvm) (copie dans `third_party/`) | MPL-2.0 |
+| [OkHttp](https://square.github.io/okhttp/), [Okio](https://square.github.io/okio/) | Apache-2.0 |
+| [dnsjava](https://github.com/dnsjava/dnsjava) | BSD-3-Clause |
+| [SLF4J API](https://www.slf4j.org/) (demandée par dnsjava) | MIT |
+| kotlinx.serialization | Apache-2.0 |
+| AndroidX WorkManager, Room, SQLite | Apache-2.0 |
+
+La synchro intégrée reprend du code d'Agendula et de floret-core, de Jean-Luc
+Makiola. Leurs mentions de licence sont dans [`NOTICE.md`](NOTICE.md).
 
 Le nom de l'appli est écrit en Outfit (SIL Open Font License), fournie par le kit.
 
@@ -87,9 +131,21 @@ Task Norris is an Android app for simple lists, synced with Nextcloud. Check
 items off, add them, drag them into order, and give each list its own colour. No
 due dates, no reminders, no subtasks: just lists.
 
-Task Norris never connects to the Internet. It relies on
-[Agendula](https://codeberg.org/jlmakiola/agendula) (version 1.2.0 or later),
-which syncs tasks with Nextcloud over CalDAV.
+There are two ways to sync, chosen at first launch and in the settings:
+
+- **Built-in sync**: Task Norris connects to your server by itself (Nextcloud or
+  any other CalDAV server). No other app is needed. Lists are kept on the phone,
+  so everything works offline and changes are sent when the network is back.
+- **Go through Agendula**: [Agendula](https://codeberg.org/jlmakiola/agendula)
+  (version 1.2.0 or later) syncs, and Task Norris shows its lists. In this mode
+  Task Norris never uses the Internet.
+
+Either way: no statistics, no ads, no Google services. With built-in sync, Task
+Norris only talks to the server you set up. Sign-in offers what Agendula offers:
+Nextcloud (approved in the browser), Fastmail, iCloud, mailbox.org, Posteo, Zoho
+and Yandex by e-mail address, any other CalDAV server by address, plain `http`
+after a warning and self-signed certificates after checking the fingerprint.
+Passwords are encrypted with the Android Keystore.
 
 *"Lists don't get finished. They give up."*
 
@@ -101,7 +157,11 @@ deleting or clearing checked items can be undone from a banner at the bottom.
 Libraries: the shared [Kit graphisme](https://github.com/auborddulit/kit-graphisme-app)
 (MIT, Git submodule in `kit-graphisme-app/`: clone with `--recurse-submodules`),
 Jetpack Compose and Material 3, AndroidX, DataStore, Kotlin and coroutines,
-Reorderable (all Apache-2.0). The app name uses the Outfit font (SIL OFL).
+Reorderable, OkHttp and Okio, kotlinx.serialization, WorkManager (all
+Apache-2.0), dnsjava (BSD-3-Clause) and SLF4J API (MIT). Built-in sync reuses
+code from Agendula (MIT) and floret-core (Apache-2.0, with dav4jvm under
+MPL-2.0), by Jean-Luc Makiola: see [`NOTICE.md`](NOTICE.md). The app name uses
+the Outfit font (SIL OFL).
 
 > Status: in development. The specification (in French) is in
 > [`docs/CAHIER-DES-CHARGES.md`](docs/CAHIER-DES-CHARGES.md).
@@ -112,7 +172,7 @@ Signed releases are on the
 [Releases](https://github.com/auborddulit/task-norris/releases) page: download
 `task-norris-X.Y.Z.apk` and open it on your phone. Each new release installs
 over the previous one. An app such as Obtainium can track releases for you.
-Install Agendula first, then Task Norris.
+If you choose to go through Agendula, install Agendula first, then Task Norris.
 
 ### Try the test build
 

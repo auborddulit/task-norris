@@ -3,11 +3,24 @@ package io.github.auborddulit.tasknorris.fakes
 import io.github.auborddulit.tasknorris.domain.AppSettings
 import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.DisplayPreferences
+import io.github.auborddulit.tasknorris.domain.SyncIntervals
+import io.github.auborddulit.tasknorris.domain.SyncMode
 import io.github.auborddulit.tasknorris.domain.TabPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Réglages en mémoire. */
-class FakeAppSettings : AppSettings {
+/** Réglages en mémoire. [mode] : Agendula par défaut, comme une installation d'avant la synchro intégrée. */
+class FakeAppSettings(mode: SyncMode? = SyncMode.Agendula) : AppSettings {
+    override val syncMode = MutableStateFlow(mode)
+    override val syncIntervalMinutes = MutableStateFlow(SyncIntervals.DEFAULT_MINUTES)
+
+    override suspend fun setSyncMode(mode: SyncMode) {
+        syncMode.value = mode
+    }
+
+    override suspend fun setSyncIntervalMinutes(minutes: Int) {
+        syncIntervalMinutes.value = minutes
+    }
+
     override val lastListId = MutableStateFlow<Long?>(null)
     override val readOnlyListIds = MutableStateFlow<Set<Long>>(emptySet())
     override val checkedModes = MutableStateFlow<Map<Long, CheckedMode>>(emptyMap())
@@ -42,13 +55,14 @@ class FakeAppSettings : AppSettings {
         readOnlyListIds.value = readOnlyListIds.value + listId
     }
 
-    override suspend fun forgetListsExcept(listIds: Set<Long>) {
-        readOnlyListIds.value = readOnlyListIds.value.intersect(listIds)
-        checkedModes.value = checkedModes.value.filterKeys { it in listIds }
+    override suspend fun forgetListsExcept(listIds: Set<Long>, within: LongRange) {
+        fun keep(id: Long) = id in listIds || id !in within
+        readOnlyListIds.value = readOnlyListIds.value.filter(::keep).toSet()
+        checkedModes.value = checkedModes.value.filterKeys(::keep)
         tabPreferences.value = TabPreferences(
-            order = tabPreferences.value.order.filter { it in listIds },
-            choices = tabPreferences.value.choices.filterKeys { it in listIds },
+            order = tabPreferences.value.order.filter(::keep),
+            choices = tabPreferences.value.choices.filterKeys(::keep),
         )
-        if (lastListId.value !in listIds) lastListId.value = null
+        lastListId.value?.let { if (!keep(it)) lastListId.value = null }
     }
 }

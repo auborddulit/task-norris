@@ -1,0 +1,25 @@
+floret-core
+Copyright 2026 Jean-Luc Makiola
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE),
+with the exception below.
+
+------------------------------------------------------------------------------
+dav/ — dav4jvm
+
+The files under dav/ are a vendored copy of dav4jvm 2.2.1
+(https://github.com/bitfireAT/dav4jvm, commit
+f434c9d19b322228916c106beaebd8634b85ddb1) by Ricki Hirner (bitfire web
+engineering) and contributors.
+
+They are not under the Apache License. dav4jvm is distributed under the
+Mozilla Public License, Version 2.0; the full text is in dav/LICENSE. Every
+source file under dav/src/main carries the MPL-2.0 header. Three of them
+(Error.kt, PropStat.kt, Response.kt) shipped in 2.2.1 with a stale GNU GPL v3.0
+header; they carry the MPL-2.0 header upstream itself gave them in commit
+93dddcdbf9734e604afbed8cf6fcb09993aab42e. Four upstream test files carry no
+header. See dav/PROVENANCE.md, change 14. The MPL is a file-level copyleft: changes to those files stay
+under it and their source must remain available; the rest of floret-core, and
+code that merely uses dav/, is unaffected.
+
+Local changes to the vendored files are listed in dav/PROVENANCE.md.

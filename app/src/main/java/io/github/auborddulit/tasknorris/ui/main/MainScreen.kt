@@ -34,6 +34,29 @@ import io.github.auborddulit.kit.Accent
 import io.github.auborddulit.kit.EnTeteAccueil
 import io.github.auborddulit.kit.ModeTheme
 import io.github.auborddulit.tasknorris.R
+import io.github.auborddulit.tasknorris.domain.SyncAlert
+import io.github.auborddulit.tasknorris.domain.SyncMode
+import io.github.auborddulit.tasknorris.ui.sync.AccountListsScreen
+import io.github.auborddulit.tasknorris.ui.sync.AccountScreen
+import io.github.auborddulit.tasknorris.ui.sync.AddAccountScreen
+import io.github.auborddulit.tasknorris.ui.sync.ModeChoiceScreen
+import io.github.auborddulit.tasknorris.ui.sync.SyncSettingsViewModel
+import io.github.auborddulit.kit.Kit
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import io.github.auborddulit.tasknorris.domain.shareText
 import io.github.auborddulit.tasknorris.ui.about.AboutScreen
 import io.github.auborddulit.tasknorris.ui.about.ChangelogScreen
@@ -68,6 +91,14 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     var showChangelog by rememberSaveable { mutableStateOf(false) }
+    // Synchro intégrée : assistant d'ajout (ou de reconnexion), détail d'un compte, ses listes.
+    var showAddAccount by rememberSaveable { mutableStateOf(false) }
+    var reauthAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var accountId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showAccountLists by rememberSaveable { mutableStateOf(false) }
+    val syncMode by viewModel.syncMode.collectAsStateWithLifecycle()
+    val syncAlert by viewModel.syncAlert.collectAsStateWithLifecycle()
+    val builtInSync = syncMode == SyncMode.BuiltIn
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     // En arrière-plan, l'appli peut être arrêtée : les suppressions en attente ont lieu tout de suite.
@@ -85,8 +116,40 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
     }
 
     val lists = state as? MainUiState.Lists
+    // L'assistant s'ouvre par-dessus tout : depuis l'accueil comme depuis les réglages.
+    if (showAddAccount || reauthAccountId != null) {
+        AddAccountScreen(
+            reauthenticate = reauthAccountId,
+            onClose = {
+                showAddAccount = false
+                reauthAccountId = null
+            },
+        )
+        return
+    }
     if (showSettings) {
+        val syncSettings: SyncSettingsViewModel = viewModel(factory = SyncSettingsViewModel.Factory)
+        val openAccount = accountId.takeIf { builtInSync }
         when {
+            openAccount != null && showAccountLists -> {
+                BackHandler { showAccountLists = false }
+                AccountListsScreen(
+                    accountId = openAccount,
+                    viewModel = syncSettings,
+                    onBack = { showAccountLists = false },
+                    onSignIn = { reauthAccountId = openAccount },
+                )
+            }
+            openAccount != null -> {
+                BackHandler { accountId = null }
+                AccountScreen(
+                    accountId = openAccount,
+                    viewModel = syncSettings,
+                    onBack = { accountId = null },
+                    onLists = { showAccountLists = true },
+                    onSignIn = { reauthAccountId = openAccount },
+                )
+            }
             showAbout && showChangelog -> {
                 BackHandler { showChangelog = false }
                 ChangelogScreen(onBack = { showChangelog = false })
@@ -94,6 +157,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
             showAbout -> {
                 BackHandler { showAbout = false }
                 AboutScreen(
+                    builtInSync = builtInSync,
                     onBack = { showAbout = false },
                     onChangelog = { showChangelog = true },
                     onOpenUrl = { url -> AgendulaIntents.openUrl(context, url) },
@@ -108,6 +172,14 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
                         problem = (state as? MainUiState.Welcome)?.problem,
                         accounts = listChoices.map { it.list.accountName }.filter(String::isNotBlank).distinct(),
                     ),
+                    syncMode = syncMode,
+                    syncSettings = syncSettings,
+                    onSyncMode = viewModel::setSyncMode,
+                    onAccount = { id ->
+                        showAccountLists = false
+                        accountId = id
+                    },
+                    onAddAccount = { showAddAccount = true },
                     onBack = { showSettings = false },
                     onListShown = viewModel::setListShown,
                     onOrderChanged = viewModel::setTabOrder,
@@ -127,7 +199,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
             tab = settingsTab,
             onBack = { listSettingsFor = null },
             onModeSelected = { mode -> viewModel.setCheckedMode(settingsTab.list.id, mode) },
-            onOpenAgendula = { AgendulaIntents.openAgendula(context, lists.build) },
+            onOpenAgendula = lists.build?.let { build -> { AgendulaIntents.openAgendula(context, build) } },
         )
         return
     }
@@ -156,6 +228,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
                             },
                             onClearChecked = { viewModel.clearChecked(selected.list.id) },
                             onListSettings = { listSettingsFor = selected.list.id },
+                            onSyncNow = (viewModel::syncNow).takeIf { builtInSync },
                         )
                     }
                 },
@@ -168,6 +241,10 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
             .consumeWindowInsets(innerPadding)
         when (val current = state) {
             MainUiState.Loading -> Box(contentModifier)
+            MainUiState.ChooseMode -> ModeChoiceScreen(
+                onChosen = viewModel::setSyncMode,
+                modifier = contentModifier.verticalScroll(rememberScrollState()),
+            )
             is MainUiState.Welcome -> WelcomeScreen(
                 problem = current.problem,
                 onAction = { action ->
@@ -178,11 +255,17 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
                         WelcomeAction.OpenAppSettings -> AgendulaIntents.openAppSettings(context)
                         is WelcomeAction.OpenAgendula -> AgendulaIntents.openAgendula(context, action.build)
                         WelcomeAction.Retry -> viewModel.retry()
+                        WelcomeAction.AddAccount -> showAddAccount = true
+                        WelcomeAction.OpenSettings -> showSettings = true
+                        is WelcomeAction.SwitchMode -> viewModel.setSyncMode(action.mode)
                     }
                 },
                 modifier = contentModifier,
             )
-            is MainUiState.Lists -> ListsScreen(
+            is MainUiState.Lists -> Column(contentModifier) {
+                // Ce que la synchro ne règle pas seule : un bandeau mène aux réglages.
+                syncAlert?.let { alert -> SyncAlertBanner(alert, onClick = { showSettings = true }) }
+                ListsScreen(
                 state = current,
                 snackbarHostState = snackbarHostState,
                 onSelectList = viewModel::selectList,
@@ -193,14 +276,52 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
                 onMove = viewModel::requestMove,
                 onReorder = viewModel::reorder,
                 onSuggestion = viewModel::applySuggestion,
-                modifier = contentModifier,
+                modifier = Modifier.fillMaxSize(),
                 display = display,
-            )
+                )
+            }
         }
     }
 
     confirmation?.let {
         ConfirmationDialog(it, onConfirm = viewModel::confirm, onDismiss = viewModel::dismissConfirmation)
+    }
+}
+
+/** Bandeau au-dessus des onglets, en synchro intégrée : reconnexion nécessaire, ou modifications abandonnées. */
+@Composable
+private fun SyncAlertBanner(alert: SyncAlert, onClick: () -> Unit) {
+    val colors = Kit.couleurs
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.carte)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 16.dp, end = 8.dp)
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(
+                when (alert) {
+                    SyncAlert.SignInNeeded -> R.string.sync_alert_sign_in
+                    SyncAlert.Notices -> R.string.sync_alert_notices
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (alert == SyncAlert.SignInNeeded) colors.erreur else colors.texte,
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = 8.dp),
+        )
+        Text(
+            stringResource(R.string.sync_alert_action),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.accent,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
     }
 }
 
