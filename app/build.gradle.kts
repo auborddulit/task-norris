@@ -135,6 +135,9 @@ dependencies {
     // Faux serveur CalDAV local pour les tests de synchro : rien ne sort sur Internet.
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.truth)
+    // Affiche les écrans dans les tests, pour attraper un plantage à l'affichage.
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 }
 
 // Garde-fou : la liste complète des permissions que l'APK a le droit de demander.
