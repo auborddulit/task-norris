@@ -6,6 +6,33 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 
 ## [Non publié]
 
+### Modifié
+- Nouvelle apparence, commune aux applis d'auborddulit (kit graphisme) :
+  - en-tête avec l'icône trait et « Task **Norris** », la roue ⚙ des réglages
+    et le menu ⋮ de la liste ouverte ;
+  - le menu ⋮ ne garde que « Partager la liste », « Vider les cochés » et
+    « Réglages de la liste » ;
+  - en mode « Bouton + », un bouton flottant « Ajouter » avec son texte ;
+  - réglages et réglages de la liste en cartes, avec une phrase d'aide sous
+    chaque réglage qui n'est pas évident ;
+  - écrans secondaires avec une seule ligne d'en-tête et un bouton retour.
+- Thème système, clair ou sombre, et sept couleurs d'accent, dans une section
+  « Apparence ». « Système » prend les couleurs du fond d'écran à partir
+  d'Android 12 et la couleur sarcelle sur Android 10 et 11 (le rouge karaté
+  n'est plus la couleur de repli). Le thème choisi avant la mise à jour est
+  gardé.
+- Cocher un élément, supprimer un élément (même avec ses sous-tâches) et vider
+  les cochés ne posent plus de question : un bandeau « Annuler » reste quelques
+  secondes en bas de l'écran.
+- Les actions d'un élément (modifier, déplacer, supprimer) s'ouvrent aussi sans
+  appui long, par les actions de TalkBack.
+
+### Ajouté
+- Écran « À propos » : version, « Quoi de neuf » (ce journal), ce que l'appli
+  envoie sur Internet (rien), licence, code source, auteur, bibliothèques et
+  crédits.
+- Choix de la langue dans les réglages : Système, Français, English.
+
 ## [0.1.0] - 2026-12-16
 
 ### Ajouté
