@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,7 +23,9 @@ import androidx.compose.ui.unit.dp
 import io.github.auborddulit.tasknorris.R
 import io.github.auborddulit.tasknorris.domain.AgendulaBuild
 import io.github.auborddulit.tasknorris.ui.main.WelcomeProblem
-import io.github.auborddulit.tasknorris.ui.theme.TaskNorrisTheme
+import io.github.auborddulit.kit.Accent
+import io.github.auborddulit.kit.BoutonPrincipal
+import io.github.auborddulit.kit.KitTheme
 
 /** Ce que fait le bouton de l'écran d'accueil. */
 sealed interface WelcomeAction {
@@ -117,16 +118,15 @@ fun WelcomeScreen(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
-        Button(onClick = { onAction(action) }) {
-            Text(button)
-        }
+        // Pas de liste sur cet écran : le bouton principal pleine largeur du kit (guide de style § 6).
+        BoutonPrincipal(button, onClick = { onAction(action) })
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun WelcomeNotInstalledPreview() {
-    TaskNorrisTheme(dynamicColor = false) {
+    KitTheme(accent = Accent.SARCELLE) {
         WelcomeScreen(WelcomeProblem.NotInstalled, onAction = {})
     }
 }

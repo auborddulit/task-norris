@@ -235,6 +235,46 @@ class MainViewModelTest {
         val content = lists.tabs.single().view
         assertEquals(listOf(2L), content.todo.map { it.id })
         assertEquals(listOf(1L), content.shownDone.map { it.id })
+        val checked = viewModel.message.value as UserMessage.Checked
+        assertEquals("t1", checked.title)
+        assertEquals(1L, checked.taskId)
+    }
+
+    @Test
+    fun undoAfterCheckingUnchecksTheItem() = runTest {
+        repository.tasks.value = listOf(task(1), task(2))
+        readyWithLists(shopping)
+        viewModel.setDone(lists.tabs.single().view.todo.first(), done = true)
+
+        viewModel.undoCheck(viewModel.message.value as UserMessage.Checked)
+
+        assertFalse(repoTask(1).isDone)
+        assertEquals(listOf(1L, 2L), lists.tabs.single().view.todo.map { it.id })
+        assertNull(viewModel.message.value)
+    }
+
+    @Test
+    fun checkBannerEndingKeepsTheItemChecked() = runTest {
+        repository.tasks.value = listOf(task(1))
+        readyWithLists(shopping)
+        viewModel.setDone(lists.tabs.single().view.todo.single(), done = true)
+
+        viewModel.checkExpired(viewModel.message.value as UserMessage.Checked)
+
+        assertTrue(repoTask(1).isDone)
+        assertNull(viewModel.message.value)
+    }
+
+    @Test
+    fun refusedCheckShowsTheErrorInsteadOfUndo() = runTest {
+        repository.tasks.value = listOf(task(1))
+        readyWithLists(shopping)
+        repository.writeFailures += UnsupportedOperationException("lecture seule")
+
+        viewModel.setDone(lists.tabs.single().view.todo.single(), done = true)
+
+        assertFalse(repoTask(1).isDone)
+        assertEquals(UserMessage.Error(ErrorKind.ReadOnlyList), viewModel.message.value)
     }
 
     @Test
@@ -245,6 +285,7 @@ class MainViewModelTest {
         viewModel.setDone(lists.tabs.single().view.shownDone.single(), done = false)
 
         assertEquals(listOf(1L, 2L, 3L), lists.tabs.single().view.todo.map { it.id })
+        assertNull(viewModel.message.value)
     }
 
     // --- Ajouter ---
@@ -414,7 +455,9 @@ class MainViewModelTest {
         viewModel.setDone(lists.tabs.single().view.todo.first(), done = true)
 
         assertTrue(repoTask(1).isDone)
-        assertNull(viewModel.message.value)
+        // Rien n'est supprimé : le bandeau propose seulement de décocher.
+        assertEquals(1L, (viewModel.message.value as UserMessage.Checked).taskId)
+        assertTrue(repository.deleted.isEmpty())
         assertEquals(listOf(1L), lists.tabs.single().view.shownDone.map { it.id })
     }
 
@@ -477,34 +520,33 @@ class MainViewModelTest {
     }
 
     @Test
-    fun deletingAParentAsksFirstThenHidesItsSubtasks() = runTest {
+    fun deletingAParentHidesItsSubtasksWithoutAsking() = runTest {
         repository.tasks.value = listOf(task(1), task(2, parentId = 1), task(3))
         readyWithLists(shopping)
 
         viewModel.requestDelete(repoTask(1))
-        assertEquals(Confirmation.DeleteWithSubtasks(repoTask(1), subtaskCount = 1), viewModel.confirmation.value)
-        assertEquals(listOf(1L, 2L, 3L), shown())
-
-        viewModel.confirm()
         assertNull(viewModel.confirmation.value)
         assertEquals(listOf(3L), shown())
+        val deletion = viewModel.message.value as UserMessage.Deleted
+        assertEquals(1, deletion.subtaskCount)
+        assertTrue(repository.deleted.isEmpty())
 
-        viewModel.deletionExpired(viewModel.message.value as UserMessage.Deleted)
+        viewModel.deletionExpired(deletion)
         assertEquals(listOf(setOf(1L)), repository.deleted)
         assertEquals(listOf(3L), repository.tasks.value.map { it.id })
     }
 
     @Test
-    fun dismissedConfirmationChangesNothing() = runTest {
-        repository.tasks.value = listOf(task(1), task(2, parentId = 1))
+    fun undoBringsBackAParentAndItsSubtasks() = runTest {
+        repository.tasks.value = listOf(task(1), task(2, parentId = 1), task(3))
         readyWithLists(shopping)
-
         viewModel.requestDelete(repoTask(1))
-        viewModel.dismissConfirmation()
 
-        assertNull(viewModel.confirmation.value)
+        viewModel.undoDeletion(viewModel.message.value as UserMessage.Deleted)
+
+        assertEquals(listOf(1L, 2L, 3L), shown())
+        assertTrue(repository.deleted.isEmpty())
         assertNull(viewModel.message.value)
-        assertEquals(listOf(1L, 2L), shown())
     }
 
     @Test
@@ -589,27 +631,48 @@ class MainViewModelTest {
     // --- Vider les cochés ---
 
     @Test
-    fun clearCheckedAsksThenDeletesAllCheckedItems() = runTest {
+    fun clearCheckedHidesThenDeletesAllCheckedItems() = runTest {
         settings.checkedModes.value = mapOf(7L to CheckedMode.Hide)
         repository.tasks.value = listOf(task(1), task(2, done = true), task(3, done = true), task(4, listId = 8, done = true))
         readyWithLists(shopping, memo)
 
-        viewModel.requestClearChecked(7)
-        assertEquals(Confirmation.ClearChecked(shopping, setOf(2L, 3L), removesSubtasks = false), viewModel.confirmation.value)
+        viewModel.clearChecked(7)
+        assertNull(viewModel.confirmation.value)
+        assertEquals(listOf(1L), lists.tab(7)!!.tasks.map { it.id })
+        val deletion = viewModel.message.value as UserMessage.Deleted
+        assertTrue(deletion.cleared)
+        assertEquals(setOf(2L, 3L), deletion.rootIds)
+        assertTrue(repository.deleted.isEmpty())
 
-        viewModel.confirm()
+        viewModel.deletionExpired(deletion)
         assertEquals(listOf(setOf(2L, 3L)), repository.deleted)
         assertEquals(listOf(1L, 4L), repository.tasks.value.map { it.id })
     }
 
     @Test
-    fun clearCheckedWarnsAboutUncheckedSubtasks() = runTest {
-        repository.tasks.value = listOf(task(1, done = true), task(2, parentId = 1))
+    fun clearCheckedAlsoHidesUncheckedSubtasks() = runTest {
+        repository.tasks.value = listOf(task(1, done = true), task(2, parentId = 1), task(3))
         readyWithLists(shopping)
 
-        viewModel.requestClearChecked(7)
+        viewModel.clearChecked(7)
 
-        assertEquals(Confirmation.ClearChecked(shopping, setOf(1L), removesSubtasks = true), viewModel.confirmation.value)
+        assertEquals(listOf(3L), shown())
+        val deletion = viewModel.message.value as UserMessage.Deleted
+        assertEquals(setOf(1L), deletion.rootIds)
+        assertEquals(setOf(1L, 2L), deletion.hiddenIds)
+    }
+
+    @Test
+    fun undoAfterClearingBringsTheCheckedItemsBack() = runTest {
+        repository.tasks.value = listOf(task(1), task(2, done = true), task(3, done = true))
+        readyWithLists(shopping)
+        viewModel.clearChecked(7)
+
+        viewModel.undoDeletion(viewModel.message.value as UserMessage.Deleted)
+
+        assertEquals(listOf(1L, 2L, 3L), shown())
+        assertTrue(repoTask(2).isDone && repoTask(3).isDone)
+        assertTrue(repository.deleted.isEmpty())
     }
 
     @Test
@@ -617,9 +680,10 @@ class MainViewModelTest {
         repository.tasks.value = listOf(task(1))
         readyWithLists(shopping)
 
-        viewModel.requestClearChecked(7)
+        viewModel.clearChecked(7)
 
         assertNull(viewModel.confirmation.value)
+        assertNull(viewModel.message.value)
     }
 
     // --- Réordonner ---
@@ -679,8 +743,8 @@ class MainViewModelTest {
 
         viewModel.requestDelete(repoTask(1))
         viewModel.commitPendingDeletions()
-        viewModel.requestClearChecked(7)
-        viewModel.confirm()
+        viewModel.clearChecked(7)
+        viewModel.commitPendingDeletions()
 
         assertEquals(listOf("t2", "t1"), history.histories.value[7])
         assertEquals(listOf("t1"), suggestionsFor("t1", lists.tabs.single().history, lists.tabs.single().tasks).map { it.title })

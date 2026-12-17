@@ -38,6 +38,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import io.github.auborddulit.kit.Kit
+import io.github.auborddulit.kit.KitIcones
 import io.github.auborddulit.tasknorris.R
 import io.github.auborddulit.tasknorris.domain.Suggestion
 
@@ -84,20 +86,18 @@ fun AddBar(
     }
 }
 
-/** Le bouton + rond : valide le champ, ou l'ouvre en mode « bouton + flottant ». */
+/** Le bouton + rond à droite du champ : il valide la saisie. */
 @Composable
-fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier, large: Boolean = false) {
+fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     FloatingActionButton(
         onClick = onClick,
         shape = CircleShape,
-        elevation = if (large) {
-            FloatingActionButtonDefaults.elevation()
-        } else {
-            FloatingActionButtonDefaults.bottomAppBarFabElevation()
-        },
-        modifier = modifier.size(if (large) 56.dp else 48.dp),
+        containerColor = Kit.couleurs.accent,
+        contentColor = Kit.couleurs.surAccent,
+        elevation = FloatingActionButtonDefaults.bottomAppBarFabElevation(),
+        modifier = modifier.size(48.dp),
     ) {
-        Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add_button))
+        Icon(KitIcones.Ajouter, contentDescription = stringResource(R.string.add_button))
     }
 }
 
@@ -106,7 +106,7 @@ fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier, large: Boolean
 fun SuggestionsPanel(suggestions: List<Suggestion>, onClick: (Suggestion) -> Unit, modifier: Modifier = Modifier) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = Kit.couleurs.carte,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),

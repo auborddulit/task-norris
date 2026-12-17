@@ -105,6 +105,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":kit-compose"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
@@ -154,6 +155,23 @@ abstract class CheckNoNetworkPermissionTask : DefaultTask() {
     }
 }
 
+// Le CHANGELOG du dépôt est copié dans les assets de l'APK, pour l'écran « Quoi de neuf ».
+abstract class CopyChangelogTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val changelog: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val target = outputDir.get().asFile
+        target.mkdirs()
+        changelog.get().asFile.copyTo(target.resolve("CHANGELOG.md"), overwrite = true)
+    }
+}
+
 androidComponents {
     onVariants { variant ->
         val name = variant.name.replaceFirstChar { it.uppercase() }
@@ -162,5 +180,10 @@ androidComponents {
             report.set(layout.buildDirectory.file("reports/no-network-permission/${variant.name}.txt"))
         }
         tasks.matching { it.name == "assemble$name" }.configureEach { dependsOn(checkTask) }
+
+        val changelogTask = tasks.register<CopyChangelogTask>("copy${name}Changelog") {
+            changelog.set(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(changelogTask, CopyChangelogTask::outputDir)
     }
 }

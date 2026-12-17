@@ -167,17 +167,32 @@ class MainViewModel(
 
     // --- Éléments ---
 
-    /** Coche ou décoche un élément. En mode Supprimer, un élément coché part ensuite à la corbeille. */
+    /**
+     * Coche ou décoche un élément. Un élément coché donne un bandeau « Annuler » ;
+     * en mode Supprimer, il part ensuite à la corbeille.
+     */
     fun setDone(task: Task, done: Boolean) {
         if (task.isDone == done) return
         val mode = latestModes[task.listId] ?: CheckedMode.DEFAULT
         val hasSubtasks = descendantsOf(task.id, latestTasks).isNotEmpty()
-        if (done && checkActionFor(mode, hasSubtasks) == CheckAction.CheckThenDelete) {
-            val deletion = startDeletion(task, hidden = setOf(task.id), uncheckOnUndo = true)
-            write(task.listId, onFailure = { cancelDeletion(deletion) }) { it.setDone(task.id, true) }
-        } else {
-            write(task.listId) { it.setDone(task.id, done) }
+        when {
+            !done -> write(task.listId) { it.setDone(task.id, false) }
+            checkActionFor(mode, hasSubtasks) == CheckAction.CheckThenDelete -> {
+                val deletion = startDeletion(task, hidden = setOf(task.id), uncheckOnUndo = true)
+                write(task.listId, onFailure = { cancelDeletion(deletion) }) { it.setDone(task.id, true) }
+            }
+            else -> {
+                val checked = UserMessage.Checked(task.title, task.id, task.listId, ++messageSerial)
+                post(checked)
+                write(task.listId, onFailure = { dismiss(checked) }) { it.setDone(task.id, true) }
+            }
         }
+    }
+
+    /** « Annuler » touché après avoir coché : l'élément redevient à faire. */
+    fun undoCheck(checked: UserMessage.Checked) {
+        dismiss(checked)
+        write(checked.listId) { it.setDone(checked.taskId, false) }
     }
 
     /**
@@ -223,14 +238,10 @@ class MainViewModel(
         write(listId) { it.reorder(sortings) }
     }
 
-    /** Supprime un élément, avec « Annuler ». Une tâche mère demande d'abord confirmation. */
+    /** Supprime un élément et ses sous-tâches, tout de suite, avec un bandeau « Annuler ». */
     fun requestDelete(task: Task) {
-        val subtasks = descendantsOf(task.id, latestTasks)
-        if (subtasks.isEmpty()) {
-            startDeletion(task, hidden = setOf(task.id), uncheckOnUndo = false)
-        } else {
-            _confirmation.value = Confirmation.DeleteWithSubtasks(task, subtasks.size)
-        }
+        val hidden = setOf(task.id) + descendantsOf(task.id, latestTasks).map(Task::id)
+        startDeletion(task, hidden, uncheckOnUndo = false)
     }
 
     /** Déplace un élément en bas d'une autre liste. Une tâche mère demande d'abord confirmation. */
@@ -244,33 +255,35 @@ class MainViewModel(
         }
     }
 
-    /** « Vider les cochés » : demande confirmation pour tous les éléments cochés de la liste. */
-    fun requestClearChecked(listId: Long) {
-        val list = latestLists.firstOrNull { it.id == listId } ?: return
-        val hidden = hiddenTaskIds.value
-        val done = latestTasks.filter { it.listId == listId && it.isDone && !it.isRecurring && it.id !in hidden }
+    /**
+     * « Vider les cochés » : tous les éléments cochés de la liste (et leurs sous-tâches)
+     * disparaissent tout de suite, et sont supprimés à la fin du bandeau « Annuler ».
+     */
+    fun clearChecked(listId: Long) {
+        if (latestLists.none { it.id == listId }) return
+        val alreadyHidden = hiddenTaskIds.value
+        val done = latestTasks.filter { it.listId == listId && it.isDone && !it.isRecurring && it.id !in alreadyHidden }
         if (done.isEmpty()) return
         val doneIds = done.map(Task::id).toSet()
-        val removesSubtasks = done.any { task -> descendantsOf(task.id, latestTasks).any { it.id !in doneIds } }
-        _confirmation.value = Confirmation.ClearChecked(list, doneIds, removesSubtasks)
+        val hidden = doneIds + done.flatMap { task -> descendantsOf(task.id, latestTasks).map(Task::id) }
+        rememberTitles(listId, done.map(Task::title))
+        val deletion = UserMessage.Deleted(
+            title = done.first().title,
+            rootIds = doneIds,
+            hiddenIds = hidden,
+            uncheckOnUndo = false,
+            serial = ++messageSerial,
+            cleared = true,
+        )
+        hiddenTaskIds.update { it + hidden }
+        post(deletion)
     }
 
     fun confirm() {
         val confirmation = _confirmation.value ?: return
         _confirmation.value = null
         when (confirmation) {
-            is Confirmation.DeleteWithSubtasks -> {
-                val task = confirmation.task
-                val hidden = setOf(task.id) + descendantsOf(task.id, latestTasks).map(Task::id)
-                startDeletion(task, hidden, uncheckOnUndo = false)
-            }
             is Confirmation.MoveWithSubtasks -> move(confirmation.task, confirmation.target)
-            is Confirmation.ClearChecked -> {
-                val ids = confirmation.taskIds
-                rememberTitles(confirmation.list.id, latestTasks.filter { it.id in ids }.map(Task::title))
-                hiddenTaskIds.update { it + ids }
-                write(confirmation.list.id, onFailure = { hiddenTaskIds.update { it - ids } }) { it.delete(ids) }
-            }
         }
     }
 
@@ -307,6 +320,9 @@ class MainViewModel(
         if (_message.value is UserMessage.Error) _message.value = null
     }
 
+    /** Le bandeau d'un élément coché a disparu sans « Annuler ». */
+    fun checkExpired(checked: UserMessage.Checked) = dismiss(checked)
+
     // --- Interne ---
 
     private fun move(task: Task, target: TaskList) {
@@ -335,7 +351,12 @@ class MainViewModel(
 
     private fun cancelDeletion(deletion: UserMessage.Deleted) {
         hiddenTaskIds.update { it - deletion.hiddenIds }
-        if (_message.value == deletion) _message.value = null
+        dismiss(deletion)
+    }
+
+    /** Retire un message s'il est encore affiché. */
+    private fun dismiss(message: UserMessage) {
+        if (_message.value == message) _message.value = null
     }
 
     /**

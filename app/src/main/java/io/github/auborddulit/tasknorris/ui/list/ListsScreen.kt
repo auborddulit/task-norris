@@ -45,6 +45,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import io.github.auborddulit.kit.BoutonFlottant
+import io.github.auborddulit.tasknorris.R
 import io.github.auborddulit.tasknorris.domain.ListColors
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
@@ -164,9 +167,10 @@ fun ListsScreen(
                     .padding(bottom = if (showFab) 88.dp else 0.dp),
             )
             if (showFab) {
-                AddButton(
+                // L'action principale du kit : une icône et un verbe (guide de style § 6).
+                BoutonFlottant(
+                    texte = stringResource(R.string.add_button),
                     onClick = { addOpen = true },
-                    large = true,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(16.dp),

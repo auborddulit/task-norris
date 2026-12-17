@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Icône Arcticons de Task Norris (branding/arcticons/task_norris_trait.svg), en trait.
-     Teinte appliquée par l'écran vide. -->
+     Teinte appliquée par l'écran (couleur du texte dans l'en-tête, gris dans la liste vide). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
