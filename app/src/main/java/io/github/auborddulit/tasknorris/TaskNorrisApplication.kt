@@ -16,7 +16,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-private val Context.settingsDataStore by preferencesDataStore(name = "settings")
+private val Context.settingsDataStore by preferencesDataStore(
+    name = "settings",
+    produceMigrations = { listOf(DataStoreAppSettings.LegacyThemeMigration) },
+)
 private val Context.suggestionsDataStore by preferencesDataStore(name = "suggestions")
 
 /** Construit à la main les objets partagés de l'appli (pas de framework d'injection). */

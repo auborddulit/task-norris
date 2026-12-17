@@ -9,7 +9,7 @@ Task Norris est une appli Android de listes simples, synchronisées avec Nextclo
 - **Usage visé** : une seule personne, surtout sur téléphone, avec quatre listes au départ : Courses perso, Courses pro, Mémo perso, Mémo pro.
 - **Ce que fait l'appli** : afficher des listes en onglets, cocher, ajouter, modifier, déplacer et réordonner des éléments.
 - **Ce qu'elle ne fait pas** : pas de dates, de rappels, de priorités ni de sous-tâches dans l'interface. Les listes se créent, se renomment et changent de couleur dans Agendula ou sur Nextcloud.
-- **Ton** : interface sobre en Material You. L'humour pince-sans-rire est réservé aux écrans vides.
+- **Ton** : interface sobre, celle du [kit graphisme commun](https://github.com/auborddulit/kit-graphisme-app) des applis d'auborddulit. L'humour pince-sans-rire est réservé aux écrans vides.
 
 ## Décisions techniques
 
@@ -22,7 +22,7 @@ L'appli vise Android 10 et plus, en Kotlin et Jetpack Compose, sans permission I
 | Dépôt | [github.com/auborddulit/task-norris](https://github.com/auborddulit/task-norris) |
 | Android minimum | Android 10 (API 29), comme Agendula |
 | Android cible | La dernière API stable au moment du build |
-| Langage et interface | Kotlin, Jetpack Compose, Material 3 avec couleurs dynamiques (Material You) |
+| Langage et interface | Kotlin, Jetpack Compose, Material 3, et le kit graphisme commun (sous-module Git `kit-graphisme-app/`, licence MIT) |
 | Langues | Français et anglais. Par défaut, l'appli suit la langue du système |
 | Licence | AGPL-3.0-or-later |
 | Réseau | Aucun. Pas de permission `INTERNET`, pas de statistiques, pas de publicité |
@@ -81,7 +81,7 @@ Nextcloud ne parle qu'à Agendula. Task Norris ne passe que par le fournisseur d
 - Permission refusée : le même écran, avec un bouton pour la redemander.
 - Agendula fonctionne « par-dessus » Tasks.org ou OpenTasks : les tables sont vides et les écritures refusées (`IllegalStateException`). Un message demande de passer Agendula sur son propre stockage.
 - Liste en lecture seule côté serveur : l'écriture est refusée (`UnsupportedOperationException`). La liste est affichée sans case à cocher ni champ d'ajout.
-- Sous-tâches créées ailleurs : affichées à plat. Supprimer une tâche mère supprime ses sous-tâches, donc l'appli demande confirmation.
+- Sous-tâches créées ailleurs : affichées à plat. Supprimer une tâche mère supprime ses sous-tâches : elles disparaissent avec elle, et la barre « Annuler » les ramène toutes.
 
 ## Fonctions
 
@@ -121,17 +121,21 @@ Chaque liste s'affiche dans un onglet. On y coche, ajoute, modifie, déplace et 
 
 En mode Supprimer, la suppression a lieu quand la barre disparaît, ou plus tôt si l'appli passe en arrière-plan.
 
-**Appui long sur un élément** : une feuille s'ouvre en bas de l'écran avec trois actions.
+Cocher un élément affiche aussi une barre « Annuler » de quelques secondes, qui le décoche. Ce qui se défait par « Annuler » ne pose jamais de question de confirmation.
+
+**Appui long sur un élément** : une feuille s'ouvre en bas de l'écran avec trois actions. Avec TalkBack, la même feuille s'ouvre par les actions de l'élément, sans appui long.
 
 1. Modifier le texte, sur place.
 2. Déplacer vers une autre liste, qu'on choisit parmi les autres listes affichées.
 3. Supprimer, avec une barre « Annuler ».
 
-**Menu ⋮** (en haut à droite)
+**En-tête** : l'icône trait et le nom « Task **Norris** », le menu ⋮ de la liste ouverte, puis la roue ⚙ qui ouvre les réglages.
+
+**Menu ⋮** (en haut à droite, avant la roue ⚙). Il ne contient jamais Réglages ni À propos.
 
 - Partager la liste : envoie le texte par la feuille de partage d'Android. Le format est le nom de la liste, puis une ligne `- élément` par élément à faire.
-- Vider les cochés : supprime les éléments cochés de la liste ouverte, après confirmation.
-- Réglages de la liste, Réglages, À propos.
+- Vider les cochés : les éléments cochés de la liste ouverte disparaissent, avec une barre « Annuler », puis sont supprimés.
+- Réglages de la liste.
 
 **Liste vide** : l'icône Arcticons en gris, avec une phrase tirée au hasard à chaque affichage.
 
@@ -147,25 +151,26 @@ Les textes ne nomment jamais l'acteur : le clin d'œil passe par le nom de l'app
 
 ## Écrans
 
-Les maquettes sont sur [Task Norris — maquettes](https://claude.ai/artifact/RH9Y3VM2jZvz5NYSLsf2HB), et des captures de chaque écran sont dans [`docs/maquettes/`](maquettes/). La barre du haut retenue est l'option A : le titre « Task Norris » et le menu ⋮, avec les onglets dessous.
+Les maquettes sont sur [Task Norris — maquettes](https://claude.ai/artifact/RH9Y3VM2jZvz5NYSLsf2HB), et des captures de chaque écran sont dans [`docs/maquettes/`](maquettes/). Depuis l'adoption du kit graphisme, la barre du haut est l'en-tête d'accueil du kit (icône, nom, menu ⋮, roue ⚙), avec les onglets dessous. Les écrans secondaires ont une seule ligne d'en-tête : retour et titre, sans le nom de l'appli. Le guide de style du kit (`kit-graphisme-app/GUIDE-DE-STYLE.md`) s'applique, sauf là où ce cahier des charges dit autre chose.
 
 | Écran | Contenu |
 | --- | --- |
-| Liste (principal) | Titre et menu ⋮, onglets, éléments à faire avec poignée, section « Cochés · N », champ d'ajout ou bouton + |
+| Liste (principal) | En-tête (icône, nom, menu ⋮, roue ⚙), onglets, éléments à faire avec poignée, section « Cochés · N », champ d'ajout ou bouton flottant « Ajouter » |
 | Appui long | Feuille du bas : Modifier le texte, Déplacer vers une autre liste (les autres listes en boutons de couleur), Supprimer en rouge |
-| Menu ⋮ | Partager la liste, Vider les cochés (N), Réglages de la liste, Réglages, À propos |
+| Menu ⋮ | Partager la liste, Vider les cochés (N), Réglages de la liste |
 | Saisie | Jusqu'à 3 suggestions au-dessus du champ, sous le titre « Déjà saisis » |
 | Liste vide | Icône grise, phrase au hasard, barre « Annuler » après une suppression |
 | Réglages d'une liste | Choix pour les éléments cochés (masquer, barrer en bas, supprimer), et un rappel que la couleur et le nom se changent dans Agendula, avec un bouton pour l'ouvrir |
-| Réglages de l'appli | Listes affichées et leur ordre, boutons à segments (ajout, lignes, thème), langue, suggestions, état d'Agendula, licence |
+| Réglages de l'appli | En cartes, dans l'ordre : listes affichées et leur ordre, affichage (ajout, lignes, suggestions), état d'Agendula, apparence (thème, accent), langue, « À propos », puis la version et la licence en pied de page |
+| À propos | Icône, nom et signature, version et « Quoi de neuf » (le CHANGELOG), ce que l'appli envoie sur Internet (rien), licence, code source, auteur, bibliothèques et leurs licences, crédits |
 | Accueil (sans maquette) | Si Agendula manque, est trop ancien, n'a pas la permission ou n'utilise pas son propre stockage : une explication et un bouton d'action |
 
 **Repères visuels**
 
-- Police du système (Roboto) dans l'appli. Inter ne sert qu'au logo.
+- Police du système (Roboto) dans l'appli. Seul le nom de l'appli, dans l'en-tête et l'écran À propos, est en Outfit, fournie par le kit. Inter ne sert qu'au logo des fichiers `branding/`.
 - Lignes « confort » de 56 dp ou « compactes » de 44 dp. Les zones de toucher font au moins 48 dp.
-- Les couleurs de l'interface viennent du fond d'écran (couleurs dynamiques). Les couleurs des listes ne servent qu'à la pastille, au soulignement de l'onglet et aux cases à cocher.
-- Thème clair et sombre. En sombre, la couleur d'une liste est éclaircie si elle n'a pas assez de contraste.
+- Les couleurs de l'interface viennent du kit : un fond neutre et une couleur d'accent au choix (Système, sarcelle, bleu, prune, cuivre, ocre, vert). « Système » prend les couleurs du fond d'écran à partir d'Android 12, et la couleur sarcelle sur Android 10 et 11. Les couleurs des listes ne servent qu'à la pastille, au soulignement de l'onglet et aux cases à cocher.
+- Thème système, clair ou sombre. En sombre, la couleur d'une liste est éclaircie si elle n'a pas assez de contraste.
 
 ## Réglages et stockage local
 
@@ -177,17 +182,20 @@ Tous les réglages restent sur le téléphone, dans Jetpack DataStore. Rien n'es
 | Ordre des onglets | Glisser-déposer dans les réglages | Ordre d'Agendula | Appli |
 | Mode d'ajout | Champ en bas / bouton + flottant | Champ en bas | Appli |
 | Hauteur des lignes | Confort (56 dp) / compacte (44 dp) | Confort | Appli |
-| Thème | Auto / clair / sombre | Auto | Appli |
+| Thème | Système / clair / sombre | Système | Appli |
+| Couleur d'accent | Système / sarcelle / bleu / prune / cuivre / ocre / vert | Système | Appli |
 | Langue | Système / français / English | Système | Appli |
 | Suggestions à la saisie | Activées / désactivées | Activées | Appli |
 | Éléments cochés | Masquer / barrer en bas / supprimer | Barrer en bas | Par liste |
 | Dernière liste ouverte | Identifiant de liste | La première | Appli |
 
-Les réglages par liste utilisent l'`_id` de la liste dans Agendula. Une liste qui disparaît d'Agendula disparaît des onglets, et ses réglages sont effacés. La langue passe par l'API de langue par appli d'Android 13, avec AppCompat pour Android 10 à 12. L'historique des suggestions suit les mêmes règles que les réglages par liste.
+Les réglages par liste utilisent l'`_id` de la liste dans Agendula. Une liste qui disparaît d'Agendula disparaît des onglets, et ses réglages sont effacés. La langue passe par l'API de langue par appli d'Android 13, avec AppCompat pour Android 10 à 12. L'historique des suggestions suit les mêmes règles que les réglages par liste. Le thème et l'accent sont enregistrés avec les clés du kit (`systeme`, `clair`, `sombre`) ; les valeurs des versions précédentes (`Auto`, `Light`, `Dark`) sont converties au premier lancement.
 
 ## Identité visuelle
 
-L'icône est une case cochée cassée net en zigzag, comme une planche au karaté. Elle est blanche sur rouge karaté.
+L'icône est une case cochée cassée net en zigzag, comme une planche au karaté. Elle est blanche sur rouge karaté. Le rouge karaté reste celui de l'icône et du logo ; l'interface, elle, prend la couleur d'accent du kit.
+
+Signature : « Une liste ne se termine pas. Elle abandonne. » (en anglais : “Lists don't get finished. They give up.”), dans le README et l'écran À propos.
 
 | Élément | Valeur |
 | --- | --- |
@@ -197,7 +205,7 @@ L'icône est une case cochée cassée net en zigzag, comme une planche au karat�
 | Police du logo | Inter SemiBold (licence OFL), convertie en tracés |
 | Icône adaptative Android | Avant-plan blanc, fond `#C62828`, version monochrome pour l'icône thématisée d'Android 13 et plus |
 | Icône pour les magasins | 512 × 512 px |
-| Arcticons | Deux versions en trait blanc de 1 px sur 48 px : `task_norris_trait.svg` (recommandée) et `task_norris_contour.svg` |
+| Arcticons | Deux versions en trait blanc de 1 px sur 48 px : `task_norris_trait.svg` (recommandée) et `task_norris_contour.svg`. `task_norris.svg` est une copie de la version trait, au nom attendu par Arcticons |
 
 Les fichiers sont dans le kit d'icône, au format attendu par Android (`res/drawable`, `res/mipmap-anydpi-v26`, `res/values`). Ils iront dans le dépôt, sous `app/src/main/res` et `branding/`. Le dessin de l'avant-plan reste dans la zone sûre de 66 dp sur 108, vérifiée avec un masque rond et un masque carré arrondi.
 

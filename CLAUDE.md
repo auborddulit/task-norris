@@ -13,14 +13,21 @@ fichiers font foi : relis-les avant de décider.
 
 - `applicationId` et package : `io.github.auborddulit.tasknorris`
 - `minSdk` 29 (Android 10), `targetSdk` = dernière API stable
-- Kotlin, Jetpack Compose, Material 3 avec couleurs dynamiques
+- Kotlin, Jetpack Compose, Material 3, et le kit graphisme commun : sous-module
+  Git `kit-graphisme-app/` (modules `:kit-base` et `:kit-compose`), à ne jamais
+  modifier depuis ce dépôt. Son guide `kit-graphisme-app/GUIDE-DE-STYLE.md`
+  s'applique, sauf là où le cahier des charges dit autre chose. Thème : `KitTheme`,
+  couleurs : `Kit.couleurs` ou `MaterialTheme.colorScheme`, jamais de code couleur
+  dans les écrans. Textes communs : les `kit_…` du kit, sans doublon.
 - Langues : français et anglais (`values/strings.xml` en anglais,
   `values-fr/strings.xml` en français). Aucun texte d'interface en dur dans le code.
 - Licence AGPL-3.0-or-later. Toute dépendance doit avoir une licence compatible.
 - Pas de permission `INTERNET`, pas de statistiques, pas de publicité, pas de
   services Google.
 - Réglages et historique des suggestions dans Jetpack DataStore.
-- Barre du haut : option A (titre « Task Norris » + menu ⋮, onglets dessous).
+- Barre du haut : `EnTeteAccueil` du kit (icône trait, « Task Norris », menu ⋮ de la
+  liste ouverte, roue ⚙), onglets dessous. Le menu ⋮ ne contient ni Réglages ni À propos.
+- Ce qui se défait par « Annuler » ne demande pas de confirmation.
 
 ## Fournisseur d'Agendula (résumé)
 
@@ -86,7 +93,7 @@ Pour vérifier la signature sans rien publier : onglet Actions, workflow
 ## Façon de travailler
 
 - Avance par petites étapes qui compilent, une fonction à la fois. Ordre conseillé :
-  1. squelette Gradle + Compose + thème Material You + icône (déjà dans `app/src/main/res`) ;
+  1. squelette Gradle + Compose + thème + icône (déjà dans `app/src/main/res`) ;
   2. GitHub Actions : build, tests, lint, APK de debug en artefact ;
   3. lecture des listes et des tâches depuis Agendula, écran d'accueil d'erreur ;
   4. onglets, cocher, ajouter ;
@@ -103,7 +110,10 @@ Pour vérifier la signature sans rien publier : onglet Actions, workflow
 
 ## Identité visuelle
 
-- Rouge karaté `#C62828`, encre `#1A1A1A`, blanc.
+- Rouge karaté `#C62828`, encre `#1A1A1A`, blanc : pour l'icône et le logo.
+  L'interface prend l'accent choisi dans les réglages (kit) ; « Système » donne
+  sarcelle sur Android 10 et 11.
+- Signature : « Une liste ne se termine pas. Elle abandonne. »
 - Icône adaptative déjà prête : `app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml`,
   `drawable/ic_launcher_foreground.xml`, `drawable/ic_launcher_monochrome.xml`,
   `values/ic_launcher_background.xml`. Ne pas les redessiner.
@@ -111,4 +121,5 @@ Pour vérifier la signature sans rien publier : onglet Actions, workflow
   convertie en vector drawable, et une phrase tirée au hasard (liste dans le
   cahier des charges, en français et en anglais). Ne jamais nommer l'acteur dans
   les textes.
-- Police de l'interface : celle du système. Inter ne sert qu'au logo.
+- Police de l'interface : celle du système. Seul le nom de l'appli (en-tête, À propos)
+  est en Outfit, fournie par le kit. Inter ne sert qu'au logo de `branding/`.

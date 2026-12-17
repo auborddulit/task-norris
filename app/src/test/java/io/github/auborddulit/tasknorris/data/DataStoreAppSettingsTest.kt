@@ -1,12 +1,13 @@
 package io.github.auborddulit.tasknorris.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.auborddulit.tasknorris.domain.AddMode
 import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.DisplayPreferences
 import io.github.auborddulit.tasknorris.domain.RowDensity
 import io.github.auborddulit.tasknorris.domain.TabPreferences
-import io.github.auborddulit.tasknorris.domain.ThemeMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -24,10 +25,10 @@ class DataStoreAppSettingsTest {
     @get:Rule
     val folder = TemporaryFolder()
 
+    private val file by lazy { folder.newFile("settings.preferences_pb").also { it.delete() } }
+
     private fun TestScope.settings() = DataStoreAppSettings(
-        PreferenceDataStoreFactory.create(scope = backgroundScope) {
-            folder.newFile("settings.preferences_pb").also { it.delete() }
-        },
+        PreferenceDataStoreFactory.create(scope = backgroundScope) { file },
     )
 
     @Test
@@ -131,12 +132,28 @@ class DataStoreAppSettingsTest {
         val settings = settings()
         assertEquals(DisplayPreferences(), settings.display.first())
 
-        settings.updateDisplay { it.copy(addMode = AddMode.Button, theme = ThemeMode.Dark) }
+        settings.updateDisplay { it.copy(addMode = AddMode.Button, theme = "sombre", accent = "prune") }
         settings.updateDisplay { it.copy(rowDensity = RowDensity.Compact, suggestionsEnabled = false) }
 
         assertEquals(
-            DisplayPreferences(AddMode.Button, RowDensity.Compact, ThemeMode.Dark, suggestionsEnabled = false),
+            DisplayPreferences(AddMode.Button, RowDensity.Compact, theme = "sombre", accent = "prune", suggestionsEnabled = false),
             settings.display.first(),
         )
+    }
+
+    @Test
+    fun oldThemeValuesAreRewrittenWithTheKitKeys() = runTest(UnconfinedTestDispatcher()) {
+        // Réglage laissé par la version 0.1.0 : thème « Sombre », pas d'accent.
+        val before = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        before.edit { it[stringPreferencesKey("theme")] = "Dark" }
+        val migrated = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            migrations = listOf(DataStoreAppSettings.LegacyThemeMigration),
+        ) { folder.root.resolve("settings2.preferences_pb").also { file.copyTo(it) } }
+
+        assertEquals("sombre", migrated.data.first()[stringPreferencesKey("theme")])
+        val display = DataStoreAppSettings(migrated).display.first()
+        assertEquals("sombre", display.theme)
+        assertEquals("systeme", display.accent)
     }
 }

@@ -64,6 +64,9 @@ jobs:
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v7
+        with:
+          # Le kit graphisme commun est un sous-module Git (kit-graphisme-app/).
+          submodules: true
 
       - name: Lire la version
         id: version

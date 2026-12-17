@@ -72,7 +72,11 @@ import io.github.auborddulit.tasknorris.domain.ListView
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.ui.main.ListTab
-import io.github.auborddulit.tasknorris.ui.theme.TaskNorrisTheme
+import androidx.compose.ui.graphics.toArgb
+import io.github.auborddulit.kit.Accent
+import io.github.auborddulit.kit.KitTheme
+import io.github.auborddulit.kit.couleurAccent
+import io.github.auborddulit.kit.base.R as KitR
 import kotlin.random.Random
 
 /** Ce qu'on peut faire sur un élément depuis la liste. */
@@ -244,7 +248,7 @@ private fun EmptyList(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_empty_list),
+            painter = painterResource(R.drawable.ic_trait),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.outline,
             modifier = Modifier.size(96.dp),
@@ -290,7 +294,7 @@ private fun TaskRow(
         return
     }
     val toggleLabel = stringResource(if (task.isDone) R.string.item_uncheck else R.string.item_check)
-    val actionsLabel = stringResource(R.string.item_actions)
+    val actionsLabel = stringResource(KitR.string.kit_plus_d_options)
     val upLabel = stringResource(R.string.item_move_up)
     val downLabel = stringResource(R.string.item_move_down)
     val rowModifier = Modifier
@@ -309,7 +313,9 @@ private fun TaskRow(
                     .semantics {
                         onClick(toggleLabel) { callbacks.onSetDone(task, !task.isDone); true }
                         onLongClick(actionsLabel) { callbacks.onLongPress(task); true }
+                        // Le panneau des choix s'ouvre aussi sans appui long, par le menu d'actions du lecteur d'écran.
                         customActions = listOfNotNull(
+                            CustomAccessibilityAction(actionsLabel) { callbacks.onLongPress(task); true },
                             moveUp?.let { CustomAccessibilityAction(upLabel) { it(); true } },
                             moveDown?.let { CustomAccessibilityAction(downLabel) { it(); true } },
                         )
@@ -388,10 +394,11 @@ private fun EditRow(task: Task, callbacks: ItemCallbacks) {
 @Preview(showBackground = true)
 @Composable
 private fun ListPagePreview() {
-    val list = TaskList(1, "Courses perso", 0xFFC62828.toInt(), visible = true, accountName = "")
+    // Couleur fictive de la liste (dans l'appli, elle vient de Nextcloud).
+    val list = TaskList(1, "Courses perso", couleurAccent(Accent.BLEU, sombre = false).toArgb(), visible = true, accountName = "")
     fun task(id: Long, title: String, done: Boolean = false) =
         Task(id, 1, title, done, sorting = id, parentId = null, isRecurring = false)
-    TaskNorrisTheme(dynamicColor = false) {
+    KitTheme(accent = Accent.SARCELLE) {
         ListPage(
             tab = ListTab(
                 list = list,

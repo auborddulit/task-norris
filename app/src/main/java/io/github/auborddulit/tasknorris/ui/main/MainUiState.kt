@@ -60,7 +60,15 @@ sealed interface UserMessage {
     data class Error(val kind: ErrorKind) : UserMessage
 
     /**
-     * Un élément masqué, supprimé à la fin de la barre « Annuler ».
+     * Un élément vient d'être coché : le bandeau propose de le décocher.
+     * [serial] distingue deux fois le même élément.
+     */
+    data class Checked(val title: String, val taskId: Long, val listId: Long, val serial: Long) : UserMessage
+
+    /**
+     * Des éléments masqués, supprimés à la fin du bandeau « Annuler ».
+     * [rootIds] : ceux qu'on supprime ; [hiddenIds] : eux et leurs sous-tâches.
+     * [cleared] : « Vider les cochés » ; sinon un seul élément, nommé par [title].
      * [serial] distingue deux suppressions d'un même texte.
      */
     data class Deleted(
@@ -69,7 +77,11 @@ sealed interface UserMessage {
         val hiddenIds: Set<Long>,
         val uncheckOnUndo: Boolean,
         val serial: Long,
-    ) : UserMessage
+        val cleared: Boolean = false,
+    ) : UserMessage {
+        /** Sous-tâches supprimées avec les éléments. */
+        val subtaskCount: Int get() = (hiddenIds - rootIds).size
+    }
 }
 
 enum class ErrorKind {
@@ -86,11 +98,10 @@ enum class ErrorKind {
     WriteFailed,
 }
 
-/** Une action qui demande confirmation avant d'écrire. */
+/**
+ * Une action qui demande confirmation avant d'écrire. Ce qui se défait (cocher,
+ * supprimer, vider les cochés) n'en demande pas : un bandeau propose « Annuler ».
+ */
 sealed interface Confirmation {
-    data class DeleteWithSubtasks(val task: Task, val subtaskCount: Int) : Confirmation
-
     data class MoveWithSubtasks(val task: Task, val target: TaskList, val subtaskCount: Int) : Confirmation
-
-    data class ClearChecked(val list: TaskList, val taskIds: Set<Long>, val removesSubtasks: Boolean) : Confirmation
 }

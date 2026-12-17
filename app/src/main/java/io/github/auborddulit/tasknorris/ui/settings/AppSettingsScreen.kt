@@ -1,22 +1,21 @@
 package io.github.auborddulit.tasknorris.ui.settings
 
-import android.content.pm.PackageManager
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -25,22 +24,11 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,10 +37,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -62,26 +50,40 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
+import io.github.auborddulit.kit.Accent
+import io.github.auborddulit.kit.Aide
+import io.github.auborddulit.kit.Carte
+import io.github.auborddulit.kit.EnTeteSecondaire
+import io.github.auborddulit.kit.Kit
+import io.github.auborddulit.kit.LigneInterrupteur
+import io.github.auborddulit.kit.LigneReglage
+import io.github.auborddulit.kit.ModeTheme
+import io.github.auborddulit.kit.PiedDeVersion
+import io.github.auborddulit.kit.SectionApparence
+import io.github.auborddulit.kit.Selecteur
+import io.github.auborddulit.kit.Separateur
+import io.github.auborddulit.kit.TitreSection
 import io.github.auborddulit.tasknorris.R
 import io.github.auborddulit.tasknorris.domain.AddMode
 import io.github.auborddulit.tasknorris.domain.DisplayPreferences
 import io.github.auborddulit.tasknorris.domain.ListChoice
 import io.github.auborddulit.tasknorris.domain.RowDensity
-import io.github.auborddulit.tasknorris.domain.ThemeMode
+import io.github.auborddulit.tasknorris.ui.about.appVersion
 import io.github.auborddulit.tasknorris.ui.list.displayColor
 import io.github.auborddulit.tasknorris.ui.main.WelcomeProblem
 import io.github.auborddulit.tasknorris.ui.welcome.titleRes
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import io.github.auborddulit.kit.base.R as KitR
 
 /** État d'Agendula tel que le montrent les réglages. [problem] nul : connecté. */
 data class AgendulaSummary(val problem: WelcomeProblem?, val accounts: List<String>)
 
 /**
- * Réglages de l'appli : listes affichées et leur ordre, affichage, langue,
- * suggestions, état d'Agendula, licence. Tout reste sur le téléphone.
+ * Réglages de l'appli, dans l'ordre du guide de style (§ 7) : ce qui est propre à
+ * Task Norris (listes affichées, affichage, Agendula), puis Apparence, Langue,
+ * L'appli (À propos), et la version tout en bas. Un changement s'applique tout de suite.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppSettingsScreen(
     choices: List<ListChoice>,
@@ -91,6 +93,8 @@ fun AppSettingsScreen(
     onListShown: (listId: Long, shown: Boolean) -> Unit,
     onOrderChanged: (List<Long>) -> Unit,
     onDisplayChange: ((DisplayPreferences) -> DisplayPreferences) -> Unit,
+    onThemeChange: (ModeTheme) -> Unit,
+    onAccentChange: (Accent) -> Unit,
     onAbout: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -112,119 +116,141 @@ fun AppSettingsScreen(
 
     fun saveOrder(order: List<ListChoice>) = onOrderChanged(order.map { it.list.id })
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
-                    }
-                },
-                title = { Text(stringResource(R.string.settings_title)) },
-            )
-        },
-    ) { innerPadding ->
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Kit.couleurs.fond)
+            .statusBarsPadding(),
+    ) {
+        EnTeteSecondaire(titre = stringResource(KitR.string.kit_reglages), onRetour = onBack)
         LazyColumn(
             state = listState,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .navigationBarsPadding(),
         ) {
+            // 1. Réglages propres à Task Norris.
             if (ordered.isNotEmpty()) {
-                item(key = "lists-title") {
-                    SectionTitle(R.string.settings_lists_section)
-                    Text(
-                        stringResource(R.string.settings_lists_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
+                item(key = "lists-title") { TitreSection(stringResource(R.string.settings_lists_section)) }
                 itemsIndexed(ordered, key = { _, choice -> listKey(choice) }) { index, choice ->
                     ReorderableItem(reorderState, key = listKey(choice)) { isDragging ->
                         val elevation by animateDpAsState(if (isDragging) 6.dp else 0.dp, label = "élévation")
-                        Surface(shadowElevation = elevation, tonalElevation = elevation) {
-                            ListChoiceRow(
-                                choice = choice,
-                                // La dernière liste cochée reste cochée : il faut au moins un onglet.
-                                canToggle = !choice.shown || shownCount > 1,
-                                onToggle = { onListShown(choice.list.id, !choice.shown) },
-                                moveUp = if (index > 0) {
-                                    { saveOrder(ordered.toMutableList().apply { add(index - 1, removeAt(index)) }) }
-                                } else {
-                                    null
-                                },
-                                moveDown = if (index < ordered.lastIndex) {
-                                    { saveOrder(ordered.toMutableList().apply { add(index + 1, removeAt(index)) }) }
-                                } else {
-                                    null
-                                },
-                                handle = {
-                                    DragHandle(
-                                        Modifier.draggableHandle(
-                                            onDragStarted = {
-                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                localOrder = ordered
-                                                dragging = true
-                                            },
-                                            onDragStopped = {
-                                                dragging = false
-                                                localOrder?.let(::saveOrder)
-                                            },
-                                        ),
-                                    )
-                                },
-                            )
+                        Surface(
+                            shadowElevation = elevation,
+                            color = Kit.couleurs.carte,
+                            shape = cardRowShape(first = index == 0, last = index == ordered.lastIndex),
+                        ) {
+                            Column {
+                                ListChoiceRow(
+                                    choice = choice,
+                                    // La dernière liste cochée reste cochée : il faut au moins un onglet.
+                                    canToggle = !choice.shown || shownCount > 1,
+                                    onToggle = { onListShown(choice.list.id, !choice.shown) },
+                                    moveUp = if (index > 0) {
+                                        { saveOrder(ordered.toMutableList().apply { add(index - 1, removeAt(index)) }) }
+                                    } else {
+                                        null
+                                    },
+                                    moveDown = if (index < ordered.lastIndex) {
+                                        { saveOrder(ordered.toMutableList().apply { add(index + 1, removeAt(index)) }) }
+                                    } else {
+                                        null
+                                    },
+                                    handle = {
+                                        DragHandle(
+                                            Modifier.draggableHandle(
+                                                onDragStarted = {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    localOrder = ordered
+                                                    dragging = true
+                                                },
+                                                onDragStopped = {
+                                                    dragging = false
+                                                    localOrder?.let(::saveOrder)
+                                                },
+                                            ),
+                                        )
+                                    },
+                                )
+                                if (index < ordered.lastIndex && !isDragging) Separateur()
+                            }
                         }
                     }
+                }
+                item(key = "lists-hint") {
+                    Aide(
+                        stringResource(R.string.settings_lists_hint),
+                        Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp),
+                    )
                 }
             }
 
             item(key = "display") {
-                SectionTitle(R.string.settings_display_section)
-                SegmentedSetting(
-                    label = R.string.settings_add,
-                    options = listOf(AddMode.Field to R.string.settings_add_field, AddMode.Button to R.string.settings_add_button),
-                    selected = display.addMode,
-                    onSelect = { mode -> onDisplayChange { it.copy(addMode = mode) } },
-                )
-                SegmentedSetting(
-                    label = R.string.settings_rows,
-                    options = listOf(
-                        RowDensity.Comfortable to R.string.settings_rows_comfortable,
-                        RowDensity.Compact to R.string.settings_rows_compact,
-                    ),
-                    selected = display.rowDensity,
-                    onSelect = { density -> onDisplayChange { it.copy(rowDensity = density) } },
-                )
-                SegmentedSetting(
-                    label = R.string.settings_theme,
-                    options = listOf(
-                        ThemeMode.Auto to R.string.settings_theme_auto,
-                        ThemeMode.Light to R.string.settings_theme_light,
-                        ThemeMode.Dark to R.string.settings_theme_dark,
-                    ),
-                    selected = display.theme,
-                    onSelect = { theme -> onDisplayChange { it.copy(theme = theme) } },
-                )
-                LanguageSetting()
-                SettingRow(
-                    label = R.string.settings_suggestions,
-                    modifier = Modifier.toggleable(
-                        value = display.suggestionsEnabled,
-                        role = Role.Switch,
-                        onValueChange = { enabled -> onDisplayChange { it.copy(suggestionsEnabled = enabled) } },
-                    ),
-                ) {
-                    Switch(checked = display.suggestionsEnabled, onCheckedChange = null)
+                TitreSection(stringResource(R.string.settings_display_section))
+                Carte {
+                    ChoiceSetting(
+                        title = R.string.settings_add,
+                        options = listOf(AddMode.Field to R.string.settings_add_field, AddMode.Button to R.string.settings_add_button),
+                        selected = display.addMode,
+                        onSelect = { mode -> onDisplayChange { it.copy(addMode = mode) } },
+                        help = R.string.settings_add_help,
+                    )
+                    ChoiceSetting(
+                        title = R.string.settings_rows,
+                        options = listOf(
+                            RowDensity.Comfortable to R.string.settings_rows_comfortable,
+                            RowDensity.Compact to R.string.settings_rows_compact,
+                        ),
+                        selected = display.rowDensity,
+                        onSelect = { density -> onDisplayChange { it.copy(rowDensity = density) } },
+                        help = R.string.settings_rows_help,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                Carte(Modifier.padding(top = 12.dp), interieur = PaddingValues(0.dp), espacement = 0.dp) {
+                    LigneInterrupteur(
+                        titre = stringResource(R.string.settings_suggestions),
+                        sousTitre = stringResource(R.string.settings_suggestions_help),
+                        coche = display.suggestionsEnabled,
+                        onChange = { enabled -> onDisplayChange { it.copy(suggestionsEnabled = enabled) } },
+                    )
                 }
             }
 
             item(key = "sync") {
-                SectionTitle(R.string.settings_sync_section)
-                AgendulaRow(agendula)
-                HorizontalDivider(Modifier.padding(top = 8.dp))
-                Footer(onAbout)
+                TitreSection(stringResource(R.string.settings_sync_section))
+                Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) { AgendulaRow(agendula) }
+            }
+
+            // 2. Apparence : thème, puis couleur d'accent.
+            item(key = "appearance") {
+                SectionApparence(
+                    mode = ModeTheme.depuisCle(display.theme),
+                    onMode = onThemeChange,
+                    accent = Accent.depuisCle(display.accent),
+                    onAccent = onAccentChange,
+                )
+            }
+
+            // 3. Langue.
+            item(key = "language") {
+                TitreSection(stringResource(KitR.string.kit_section_langue))
+                Carte { LanguageSetting() }
+            }
+
+            // 4. L'appli.
+            item(key = "app") {
+                TitreSection(stringResource(KitR.string.kit_section_l_appli))
+                Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
+                    LigneReglage(titre = stringResource(KitR.string.kit_a_propos), onClick = onAbout)
+                }
+            }
+
+            // 5. Version et licence, tout en bas.
+            item(key = "version") {
+                val version = appVersion(LocalContext.current)
+                PiedDeVersion(stringResource(R.string.settings_footer, version))
             }
         }
     }
@@ -232,15 +258,16 @@ fun AppSettingsScreen(
 
 private fun listKey(choice: ListChoice) = "list-${choice.list.id}"
 
-@Composable
-private fun SectionTitle(@StringRes text: Int) {
-    Text(
-        stringResource(text),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
-    )
-}
+/**
+ * Forme d'une ligne de la carte « Listes affichées ». La carte du kit est un seul bloc ;
+ * ici chaque ligne doit pouvoir se glisser, donc chacune porte son morceau de carte.
+ */
+private fun cardRowShape(first: Boolean, last: Boolean) = RoundedCornerShape(
+    topStart = if (first) 16.dp else 0.dp,
+    topEnd = if (first) 16.dp else 0.dp,
+    bottomStart = if (last) 16.dp else 0.dp,
+    bottomEnd = if (last) 16.dp else 0.dp,
+)
 
 @Composable
 private fun ListChoiceRow(
@@ -254,6 +281,7 @@ private fun ListChoiceRow(
     val upLabel = stringResource(R.string.item_move_up)
     val downLabel = stringResource(R.string.item_move_down)
     val list = choice.list
+    val colors = Kit.couleurs
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -272,19 +300,21 @@ private fun ListChoiceRow(
             checked = choice.shown,
             onCheckedChange = null,
             enabled = canToggle,
+            colors = CheckboxDefaults.colors(checkedColor = colors.accent, checkmarkColor = colors.surAccent),
             modifier = Modifier.padding(horizontal = 12.dp),
         )
         Box(
             Modifier
                 .size(10.dp)
-                .background(displayColor(list), CircleShape),
+                .clip(CircleShape)
+                .background(displayColor(list)),
         )
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 list.name,
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (choice.shown) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (choice.shown) colors.texte else colors.texteSecondaire,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -292,7 +322,7 @@ private fun ListChoiceRow(
                 Text(
                     list.accountName,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.texteSecondaire,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -309,50 +339,27 @@ private fun DragHandle(modifier: Modifier) {
         Icon(
             painterResource(R.drawable.ic_drag_handle),
             contentDescription = stringResource(R.string.item_drag_handle),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = Kit.couleurs.texteSecondaire,
         )
     }
 }
 
-/** Une ligne de réglage : le libellé à gauche, la commande à droite. */
+/** Un réglage à 2 ou 3 choix : son nom, le sélecteur à cases du kit, et une phrase d'aide. */
 @Composable
-private fun SettingRow(@StringRes label: Int, modifier: Modifier = Modifier, control: @Composable () -> Unit) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        // Le libellé garde sa place sur une ligne ; la commande prend le reste.
-        Text(
-            stringResource(label),
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = 1,
-            modifier = Modifier.padding(end = 16.dp),
-        )
-        Box(Modifier.weight(1f, fill = false)) { control() }
-    }
-}
-
-@Composable
-private fun <T> SegmentedSetting(
-    @StringRes label: Int,
+private fun <T> ChoiceSetting(
+    @StringRes title: Int,
     options: List<Pair<T, Int>>,
     selected: T,
     onSelect: (T) -> Unit,
+    @StringRes help: Int,
+    modifier: Modifier = Modifier,
 ) {
-    SettingRow(label) {
-        SingleChoiceSegmentedButtonRow {
-            options.forEachIndexed { index, (value, text) ->
-                SegmentedButton(
-                    selected = value == selected,
-                    onClick = { onSelect(value) },
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                ) { Text(stringResource(text), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            }
-        }
+    Column(modifier) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = Kit.couleurs.texte)
+        Spacer(Modifier.size(12.dp))
+        Selecteur(options.map { (value, text) -> value to stringResource(text) }, selected, onSelect)
+        Spacer(Modifier.size(12.dp))
+        Aide(stringResource(help))
     }
 }
 
@@ -363,107 +370,40 @@ private fun <T> SegmentedSetting(
 @Composable
 private fun LanguageSetting() {
     val options = listOf(
-        "" to stringResource(R.string.settings_language_system),
+        "" to stringResource(KitR.string.kit_langue_systeme),
         "fr" to stringResource(R.string.language_french),
         "en" to stringResource(R.string.language_english),
     )
     val current = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-').substringBefore(',')
-    var expanded by remember { mutableStateOf(false) }
-    SettingRow(R.string.settings_language) {
-        Box {
-            TextButton(onClick = { expanded = true }) {
-                Text(options.firstOrNull { it.first == current }?.second ?: options.first().second)
-                Spacer(Modifier.width(4.dp))
-                Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null)
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                options.forEach { (tag, name) ->
-                    DropdownMenuItem(
-                        text = { Text(name) },
-                        onClick = {
-                            expanded = false
-                            if (tag != current) {
-                                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
-                            }
-                        },
-                    )
-                }
-            }
-        }
-    }
+    val selected = options.firstOrNull { it.first == current }?.first ?: ""
+    Selecteur(
+        options = options,
+        choisi = selected,
+        onChoix = { tag ->
+            if (tag != selected) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+        },
+    )
 }
 
+/** L'état d'Agendula, en mots : « connecté » ou ce qui manque, puis le compte Nextcloud. */
 @Composable
 private fun AgendulaRow(agendula: AgendulaSummary) {
     val connected = agendula.problem == null
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painterResource(if (connected) R.drawable.ic_check else R.drawable.ic_warning),
-            contentDescription = null,
-            tint = if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+    val details = buildList {
+        add(
+            if (agendula.problem == null) {
+                stringResource(R.string.settings_agendula_connected_body)
+            } else {
+                stringResource(agendula.problem.titleRes())
+            },
         )
-        Spacer(Modifier.width(16.dp))
-        Column {
-            Text(
-                stringResource(if (connected) R.string.settings_agendula_connected else R.string.settings_agendula_not_connected),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                if (agendula.problem == null) {
-                    stringResource(R.string.settings_agendula_connected_body)
-                } else {
-                    stringResource(agendula.problem.titleRes())
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (connected && agendula.accounts.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.settings_agendula_accounts, agendula.accounts.joinToString(", ")),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        if (connected && agendula.accounts.isNotEmpty()) {
+            add(stringResource(R.string.settings_agendula_accounts, agendula.accounts.joinToString(", ")))
         }
     }
+    LigneReglage(
+        titre = stringResource(if (connected) R.string.settings_agendula_connected else R.string.settings_agendula_not_connected),
+        sousTitre = details.joinToString("\n"),
+        couleurTitre = if (connected) Kit.couleurs.texte else Kit.couleurs.erreur,
+    )
 }
-
-/** L'icône de l'appli, sa version et sa licence. Toucher ouvre « À propos ». */
-@Composable
-private fun Footer(onAbout: () -> Unit) {
-    val context = LocalContext.current
-    val version = remember(context) {
-        try {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        } catch (_: PackageManager.NameNotFoundException) {
-            null
-        }.orEmpty()
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onAbout)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_launcher_foreground),
-            contentDescription = null,
-            modifier = Modifier
-                .size(36.dp)
-                .background(colorResource(R.color.ic_launcher_background), RoundedCornerShape(8.dp)),
-        )
-        Spacer(Modifier.width(16.dp))
-        Text(
-            stringResource(R.string.settings_footer, version),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-

@@ -8,12 +8,13 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import io.github.auborddulit.tasknorris.domain.AppSettings
-import io.github.auborddulit.tasknorris.domain.AddMode
 import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.DisplayPreferences
-import io.github.auborddulit.tasknorris.domain.RowDensity
 import io.github.auborddulit.tasknorris.domain.TabPreferences
-import io.github.auborddulit.tasknorris.domain.ThemeMode
+import io.github.auborddulit.tasknorris.domain.APPEARANCE_SYSTEM
+import io.github.auborddulit.tasknorris.domain.isLegacyThemeKey
+import io.github.auborddulit.tasknorris.domain.migrateThemeKey
+import androidx.datastore.core.DataMigration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -34,15 +35,7 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
         TabPreferences(order = prefs[TAB_ORDER].toOrder(), choices = prefs[TAB_CHOICES].toChoices())
     }.distinctUntilChanged()
 
-    override val display: Flow<DisplayPreferences> = dataStore.data.map { prefs ->
-        val defaults = DisplayPreferences()
-        DisplayPreferences(
-            addMode = enumOrDefault(prefs[ADD_MODE], defaults.addMode),
-            rowDensity = enumOrDefault(prefs[ROW_DENSITY], defaults.rowDensity),
-            theme = enumOrDefault(prefs[THEME], defaults.theme),
-            suggestionsEnabled = prefs[SUGGESTIONS] ?: defaults.suggestionsEnabled,
-        )
-    }.distinctUntilChanged()
+    override val display: Flow<DisplayPreferences> = dataStore.data.map(::readDisplay).distinctUntilChanged()
 
     override suspend fun setTabOrder(order: List<Long>) {
         dataStore.edit { it[TAB_ORDER] = order.joinToString(",") }
@@ -56,16 +49,11 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
 
     override suspend fun updateDisplay(transform: (DisplayPreferences) -> DisplayPreferences) {
         dataStore.edit { prefs ->
-            val current = DisplayPreferences(
-                addMode = enumOrDefault(prefs[ADD_MODE], AddMode.Field),
-                rowDensity = enumOrDefault(prefs[ROW_DENSITY], RowDensity.Comfortable),
-                theme = enumOrDefault(prefs[THEME], ThemeMode.Auto),
-                suggestionsEnabled = prefs[SUGGESTIONS] ?: true,
-            )
-            val updated = transform(current)
+            val updated = transform(readDisplay(prefs))
             prefs[ADD_MODE] = updated.addMode.name
             prefs[ROW_DENSITY] = updated.rowDensity.name
-            prefs[THEME] = updated.theme.name
+            prefs[THEME] = updated.theme
+            prefs[ACCENT] = updated.accent
             prefs[SUGGESTIONS] = updated.suggestionsEnabled
         }
     }
@@ -106,6 +94,19 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
         }
     }
 
+    private fun readDisplay(prefs: Preferences): DisplayPreferences {
+        val defaults = DisplayPreferences()
+        return DisplayPreferences(
+            addMode = enumOrDefault(prefs[ADD_MODE], defaults.addMode),
+            rowDensity = enumOrDefault(prefs[ROW_DENSITY], defaults.rowDensity),
+            // Un thème de Task Norris 0.1 encore là (conversion pas encore faite) est lu converti.
+            theme = migrateThemeKey(prefs[THEME]),
+            // Un accent absent (Task Norris 0.1 n'en avait pas) donne « Système ».
+            accent = prefs[ACCENT] ?: APPEARANCE_SYSTEM,
+            suggestionsEnabled = prefs[SUGGESTIONS] ?: defaults.suggestionsEnabled,
+        )
+    }
+
     private fun Set<String>?.toIds(): Set<Long> = orEmpty().mapNotNull(String::toLongOrNull).toSet()
 
     /** Entrées « id=Mode » ; une entrée illisible (version future) est ignorée. */
@@ -137,6 +138,19 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
 
     private fun Map<Long, CheckedMode>.toEntries(): Set<String> = map { (id, mode) -> "$id=${mode.name}" }.toSet()
 
+    /**
+     * Conversion faite au premier lancement de la version avec le kit graphisme :
+     * le thème « Auto », « Light » ou « Dark » devient « systeme », « clair » ou « sombre ».
+     */
+    object LegacyThemeMigration : DataMigration<Preferences> {
+        override suspend fun shouldMigrate(currentData: Preferences): Boolean = isLegacyThemeKey(currentData[THEME])
+
+        override suspend fun migrate(currentData: Preferences): Preferences =
+            currentData.toMutablePreferences().apply { this[THEME] = migrateThemeKey(this[THEME]) }.toPreferences()
+
+        override suspend fun cleanUp() = Unit
+    }
+
     private companion object {
         val LAST_LIST_ID = longPreferencesKey("last_list_id")
         val READ_ONLY_LISTS = stringSetPreferencesKey("read_only_lists")
@@ -146,6 +160,7 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
         val ADD_MODE = stringPreferencesKey("add_mode")
         val ROW_DENSITY = stringPreferencesKey("row_density")
         val THEME = stringPreferencesKey("theme")
+        val ACCENT = stringPreferencesKey("accent")
         val SUGGESTIONS = booleanPreferencesKey("suggestions")
     }
 }
