@@ -1,8 +1,12 @@
 # Task Norris — règles du projet
 
-Appli Android de listes simples, surcouche d'Agendula. Agendula synchronise avec
-Nextcloud par CalDAV ; Task Norris lit et écrit les tâches par le fournisseur de
-contenu d'Agendula et n'a **aucun accès réseau**.
+Appli Android de listes simples, synchronisées avec Nextcloud par CalDAV. Deux
+modes, au choix de l'utilisateur :
+
+- **Synchro intégrée** : Task Norris garde les listes dans une base locale et
+  parle lui-même au serveur, avec le code de synchro repris d'Agendula.
+- **Passer par Agendula** : Agendula synchronise ; Task Norris lit et écrit les
+  tâches par le fournisseur de contenu d'Agendula et n'envoie rien sur Internet.
 
 La référence complète est `docs/CAHIER-DES-CHARGES.md`. Les captures d'écran des
 maquettes sont dans `docs/maquettes/`. Le contrat du fournisseur d'Agendula est
@@ -22,8 +26,17 @@ fichiers font foi : relis-les avant de décider.
 - Langues : français et anglais (`values/strings.xml` en anglais,
   `values-fr/strings.xml` en français). Aucun texte d'interface en dur dans le code.
 - Licence AGPL-3.0-or-later. Toute dépendance doit avoir une licence compatible.
-- Pas de permission `INTERNET`, pas de statistiques, pas de publicité, pas de
-  services Google.
+- Permission `INTERNET` : **uniquement** pour parler au serveur que l'utilisateur
+  configure (synchro intégrée). Pas de statistiques, pas de publicité, pas de
+  services Google, aucun autre serveur contacté. En mode Agendula, aucune requête.
+- Les permissions du manifeste fusionné sont une liste fermée : `allowedPermissions`
+  dans `app/build.gradle.kts`. La compilation échoue si une bibliothèque en ajoute
+  une autre (tâche `check<Variante>Permissions`). N'allonge cette liste qu'avec
+  l'accord de l'utilisateur.
+- Les identifiants sont chiffrés avec le Keystore Android (`KeystoreSecretCipher`)
+  et n'apparaissent jamais dans les journaux, ni dans un `toString()`.
+- Une mise à jour depuis une version d'avant les deux modes reste en mode
+  Agendula sans rien demander (`SyncModeMigration`). Une installation neuve choisit.
 - Réglages et historique des suggestions dans Jetpack DataStore.
 - Barre du haut : `EnTeteAccueil` du kit (icône trait, « Task Norris », menu ⋮ de la
   liste ouverte, roue ⚙), onglets dessous. Le menu ⋮ ne contient ni Réglages ni À propos.
@@ -45,16 +58,42 @@ fichiers font foi : relis-les avant de décider.
   « stockage externe » d'Agendula (`IllegalStateException`), liste en lecture seule
   (`UnsupportedOperationException`). Chacun a un message clair, jamais un plantage.
 
+## Synchro intégrée (résumé)
+
+- Le code vient d'Agendula (MIT) et de floret-core (Apache-2.0, avec dav4jvm en
+  MPL-2.0). Les fichiers repris gardent leur en-tête ; les mentions sont dans
+  `NOTICE.md`. `third_party/floret-core/` est une copie **non modifiée** : pour la
+  mettre à jour, suivre `third_party/floret-core/ORIGINE.md`.
+- Une ligne de la base locale par ressource CalDAV, avec le texte iCalendar
+  d'origine : seuls le titre, l'état coché et la tâche mère sont réécrits, tout
+  le reste (dates, rappels, propriétés inconnues) est renvoyé tel quel.
+- Conflit : **le serveur gagne**, la modification locale est abandonnée et
+  signalée à l'utilisateur. L'ordre (`sorting`) reste sur le téléphone.
+- Mot de passe refusé : le compte s'arrête (`needsSignIn`) et n'envoie plus rien
+  jusqu'à une reconnexion.
+- Planification par WorkManager, seulement quand il y a du réseau.
+- Les identifiants de liste des deux modes ne se chevauchent pas
+  (`SyncMode.listIds`) : les réglages par liste d'un mode ne touchent pas l'autre.
+- Les tests de synchro tournent contre un faux serveur local
+  (`FakeCalDavServer`, `FakeRemoteCalendar`), **jamais Internet**.
+
 ## Architecture attendue
 
-- Une couche `data` qui seule parle au `ContentResolver` (un `TasksRepository`
-  derrière une interface, pour pouvoir le remplacer par un faux dans les tests).
+- Une couche `data` qui seule parle au `ContentResolver`, à la base locale et au
+  réseau. L'interface `TasksRepository` a deux implémentations :
+  `ContentProviderTasksRepository` (mode Agendula) et `LocalTasksRepository`
+  (synchro intégrée, dans `data/sync/` avec le moteur, les comptes et la
+  planification). Les tests la remplacent par un faux.
 - Une couche `domain` en Kotlin pur, sans import Android : modèles, ordre et
   renumérotation de `sorting`, modes des éléments cochés, suggestions, format du
-  partage en texte. Toute cette logique a des tests unitaires.
+  partage en texte, et pour la synchro : lecture et écriture des VTODO
+  (`domain/ical`, `domain/sync/TodoCodec`), déroulement et conflits
+  (`domain/sync/CollectionSyncer`), choix du mode (`SyncMode`). Toute cette
+  logique a des tests unitaires.
 - Une couche `ui` en Compose, avec des `ViewModel` et des `StateFlow`.
 - Pas d'injection de dépendances lourde : une construction manuelle suffit, sauf
-  si le projet grossit.
+  si le projet grossit (`TaskNorrisApplication`, `BuiltInSync`).
+- Le kit n'a pas de champ de saisie : `ui/sync/SyncParts.kt` en garde un, local.
 
 ## Commandes
 
