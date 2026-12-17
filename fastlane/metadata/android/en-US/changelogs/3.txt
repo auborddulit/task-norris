@@ -1,0 +1,1 @@
+Built-in sync: Task Norris can connect to your Nextcloud or CalDAV server by itself, without Agendula. On first launch you choose between "Built-in sync" and "Go through Agendula"; an update stays on Agendula. You can change it in Settings, Sync. Lists are kept on the phone and work offline. The Internet is only used to talk to your server: no statistics, no ads.

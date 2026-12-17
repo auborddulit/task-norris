@@ -1,6 +1,12 @@
 <p>Task Norris est une appli de listes simples : courses, mémos, choses à ne pas oublier. Tu coches, tu ajoutes, tu réordonnes en glissant, et chaque liste a sa couleur. Pas de dates, pas de rappels, pas de sous-tâches : juste des listes.</p>
 
-<p><b>Task Norris ne se connecte jamais à Internet.</b> Il affiche et modifie les tâches d'<a href="https://codeberg.org/jlmakiola/agendula">Agendula</a> (version 1.2.0 ou plus), qui les synchronise avec Nextcloud par CalDAV. Il faut donc installer Agendula et y configurer un compte Nextcloud.</p>
+<p>Deux façons de synchroniser, au choix :</p>
+<ul>
+<li><b>Synchro intégrée</b> : Task Norris se connecte lui-même à ton serveur Nextcloud ou CalDAV. Tes listes restent sur le téléphone et marchent sans réseau.</li>
+<li><b>Passer par Agendula</b> : <a href="https://codeberg.org/jlmakiola/agendula">Agendula</a> (version 1.2.0 ou plus) synchronise, et Task Norris affiche ses listes sans jamais utiliser Internet.</li>
+</ul>
+
+<p>En synchro intégrée, Task Norris ne parle qu'au serveur que tu as configuré. Le mot de passe est chiffré sur le téléphone.</p>
 
 <p>Fonctions :</p>
 <ul>

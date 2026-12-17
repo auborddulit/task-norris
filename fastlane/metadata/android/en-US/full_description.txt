@@ -1,6 +1,12 @@
 <p>Task Norris is an app for simple lists: groceries, notes, things not to forget. Check items off, add them, drag them into order, and give each list its own colour. No due dates, no reminders, no subtasks: just lists.</p>
 
-<p><b>Task Norris never connects to the Internet.</b> It shows and edits the tasks of <a href="https://codeberg.org/jlmakiola/agendula">Agendula</a> (version 1.2.0 or later), which syncs them with Nextcloud over CalDAV. You need to install Agendula and set up a Nextcloud account in it.</p>
+<p>Two ways to sync, your choice:</p>
+<ul>
+<li><b>Built-in sync</b>: Task Norris connects to your Nextcloud or CalDAV server by itself. Your lists are kept on the phone and work offline.</li>
+<li><b>Go through Agendula</b>: <a href="https://codeberg.org/jlmakiola/agendula">Agendula</a> (version 1.2.0 or later) syncs, and Task Norris shows its lists without ever using the Internet.</li>
+</ul>
+
+<p>With built-in sync, Task Norris only talks to the server you set up. The password is encrypted on the phone.</p>
 
 <p>Features:</p>
 <ul>
