@@ -64,6 +64,10 @@ import io.github.auborddulit.kit.Selecteur
 import io.github.auborddulit.kit.Separateur
 import io.github.auborddulit.kit.TitreSection
 import io.github.auborddulit.tasknorris.R
+import io.github.auborddulit.tasknorris.domain.SyncMode
+import io.github.auborddulit.tasknorris.ui.sync.BuiltInSyncSettings
+import io.github.auborddulit.tasknorris.ui.sync.SyncModeSetting
+import io.github.auborddulit.tasknorris.ui.sync.SyncSettingsViewModel
 import io.github.auborddulit.tasknorris.domain.AddMode
 import io.github.auborddulit.tasknorris.domain.DisplayPreferences
 import io.github.auborddulit.tasknorris.domain.ListChoice
@@ -81,7 +85,7 @@ data class AgendulaSummary(val problem: WelcomeProblem?, val accounts: List<Stri
 
 /**
  * Réglages de l'appli, dans l'ordre du guide de style (§ 7) : ce qui est propre à
- * Task Norris (listes affichées, affichage, Agendula), puis Apparence, Langue,
+ * Task Norris (listes affichées, affichage, synchronisation), puis Apparence, Langue,
  * L'appli (À propos), et la version tout en bas. Un changement s'applique tout de suite.
  */
 @Composable
@@ -89,6 +93,11 @@ fun AppSettingsScreen(
     choices: List<ListChoice>,
     display: DisplayPreferences,
     agendula: AgendulaSummary,
+    syncMode: SyncMode?,
+    syncSettings: SyncSettingsViewModel,
+    onSyncMode: (SyncMode) -> Unit,
+    onAccount: (Long) -> Unit,
+    onAddAccount: () -> Unit,
     onBack: () -> Unit,
     onListShown: (listId: Long, shown: Boolean) -> Unit,
     onOrderChanged: (List<Long>) -> Unit,
@@ -218,9 +227,17 @@ fun AppSettingsScreen(
                 }
             }
 
+            // Synchronisation : le mode, puis les comptes de la synchro intégrée ou l'état d'Agendula.
             item(key = "sync") {
                 TitreSection(stringResource(R.string.settings_sync_section))
-                Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) { AgendulaRow(agendula) }
+                SyncModeSetting(syncMode, onSyncMode)
+                if (syncMode == SyncMode.BuiltIn) {
+                    BuiltInSyncSettings(syncSettings, onAccount = onAccount, onAddAccount = onAddAccount)
+                } else {
+                    Carte(Modifier.padding(top = 12.dp), interieur = PaddingValues(0.dp), espacement = 0.dp) {
+                        AgendulaRow(agendula)
+                    }
+                }
             }
 
             // 2. Apparence : thème, puis couleur d'accent.

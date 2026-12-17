@@ -28,6 +28,8 @@ fun MainMenu(
     onShare: () -> Unit,
     onClearChecked: () -> Unit,
     onListSettings: () -> Unit,
+    /** « Synchroniser maintenant », en synchro intégrée seulement ; nul en mode Agendula. */
+    onSyncNow: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     fun choose(action: () -> Unit) {
@@ -69,6 +71,13 @@ fun MainMenu(
                 leadingIcon = { Icon(painterResource(R.drawable.ic_tune), contentDescription = null) },
                 onClick = { choose(onListSettings) },
             )
+            if (onSyncNow != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.menu_sync_now)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_sync), contentDescription = null) },
+                    onClick = { choose(onSyncNow) },
+                )
+            }
         }
     }
 }

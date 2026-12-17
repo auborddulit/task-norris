@@ -1,6 +1,7 @@
 package io.github.auborddulit.tasknorris.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.github.auborddulit.tasknorris.domain.SyncMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -49,5 +50,18 @@ class DataStoreSuggestionHistoryTest {
         history.forgetListsExcept(setOf(2))
 
         assertEquals(mapOf(2L to listOf("Stylos")), history.histories.first())
+    }
+
+    @Test
+    fun forgettingListsOfOneModeLeavesTheOtherModeAlone() = runTest(UnconfinedTestDispatcher()) {
+        val history = history()
+        val builtIn = SyncMode.FIRST_BUILT_IN_LIST_ID
+        history.record(1, listOf("Lait"))
+        history.record(builtIn, listOf("Stylos"))
+        history.record(builtIn + 1, listOf("Vis"))
+
+        history.forgetListsExcept(setOf(builtIn), SyncMode.BuiltIn.listIds)
+
+        assertEquals(mapOf(1L to listOf("Lait"), builtIn to listOf("Stylos")), history.histories.first())
     }
 }

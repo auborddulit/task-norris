@@ -10,6 +10,9 @@ import io.github.auborddulit.tasknorris.domain.AgendulaBuild
 import io.github.auborddulit.tasknorris.domain.AgendulaLocator
 import io.github.auborddulit.tasknorris.domain.AgendulaStatus
 import io.github.auborddulit.tasknorris.domain.AppSettings
+import io.github.auborddulit.tasknorris.domain.BuiltInLists
+import io.github.auborddulit.tasknorris.domain.SyncAlert
+import io.github.auborddulit.tasknorris.domain.SyncMode
 import io.github.auborddulit.tasknorris.domain.Suggestion
 import io.github.auborddulit.tasknorris.domain.SuggestionHistory
 import io.github.auborddulit.tasknorris.domain.CheckAction
@@ -41,6 +44,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -50,12 +55,17 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Vérifie l'état d'Agendula, affiche les listes en onglets, et porte toutes les
- * actions sur les éléments : cocher, ajouter, modifier, déplacer, supprimer.
+ * Affiche les listes en onglets, et porte toutes les actions sur les éléments :
+ * cocher, ajouter, modifier, déplacer, supprimer. Les listes viennent d'Agendula
+ * ou de la synchro intégrée, selon le mode choisi ([SyncMode]) ; le reste de
+ * l'écran ne voit pas la différence.
  *
- * L'état d'Agendula est relu à chaque [refresh] (appelé quand l'appli revient au
- * premier plan) : il suffit d'installer Agendula ou d'accorder la permission puis
- * de revenir dans Task Norris.
+ * En mode Agendula, son état est relu à chaque [refresh] (appelé quand l'appli
+ * revient au premier plan) : il suffit d'installer Agendula ou d'accorder la
+ * permission puis de revenir dans Task Norris. En synchro intégrée, [refresh]
+ * lance une synchro.
+ *
+ * [builtIn] : la synchro intégrée, créée seulement quand on s'en sert.
  *
  * [appScope] survit à l'écran : une suppression en attente y va au bout même si
  * l'utilisateur quitte l'appli.
@@ -68,13 +78,19 @@ class MainViewModel(
     private val history: SuggestionHistory,
     private val appScope: CoroutineScope,
     private val retryDelayMillis: Long = 1_000,
+    private val builtIn: (() -> BuiltInLists)? = null,
+    private val nowMillis: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
     private val refreshRequests = MutableStateFlow(0)
     private val retryRequests = MutableStateFlow(0)
     private val permissionPermanentlyDenied = MutableStateFlow(false)
 
-    /** Dépôt d'Agendula en cours d'utilisation, et dernières lectures. */
+    /** Mode en cours, et moment de la dernière synchro lancée par l'ouverture de l'appli. */
+    private var currentMode: SyncMode? = null
+    private var lastOpenSyncAt: Long? = null
+
+    /** Dépôt en cours d'utilisation (Agendula ou base locale), et dernières lectures. */
     private var repository: TasksRepository? = null
     private var latestTasks: List<Task> = emptyList()
     private var latestLists: List<TaskList> = emptyList()
@@ -106,16 +122,88 @@ class MainViewModel(
     private val status: Flow<AgendulaStatus> =
         refreshRequests.map { locator.status() }.distinctUntilChanged()
 
-    val uiState: StateFlow<MainUiState> =
+    /** Par où passent les listes ; nul tant que rien n'est choisi (ou pas encore lu). */
+    val syncMode: StateFlow<SyncMode?> =
+        settings.syncMode.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** En synchro intégrée : ce qui demande l'attention de l'utilisateur (reconnexion, modifications abandonnées). */
+    val syncAlert: StateFlow<SyncAlert?> =
+        settings.syncMode
+            .flatMapLatest { mode ->
+                val source = builtIn?.takeIf { mode == SyncMode.BuiltIn }?.invoke()
+                source?.status?.map { it.alert } ?: flowOf(null)
+            }
+            .catch { emit(null) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val agendulaState: Flow<MainUiState> =
         combine(status, retryRequests, permissionPermanentlyDenied) { status, _, denied -> status to denied }
             .flatMapLatest { (status, denied) -> stateFor(status, denied) }
+
+    val uiState: StateFlow<MainUiState> =
+        settings.syncMode
+            .flatMapLatest { mode ->
+                enterMode(mode)
+                when (mode) {
+                    null -> flowOf(MainUiState.ChooseMode)
+                    SyncMode.Agendula -> agendulaState
+                    SyncMode.BuiltIn -> builtInState()
+                }
+            }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState.Loading)
 
-    // --- État d'Agendula ---
+    // --- Mode et état de la source ---
 
-    /** Relit l'état d'Agendula (installé, version, permissions). */
+    /**
+     * Choisit par où passent les listes : au premier lancement, puis dans les
+     * réglages. Les comptes de la synchro intégrée restent sur le téléphone quand
+     * on passe par Agendula ; leur synchro est seulement arrêtée.
+     */
+    fun setSyncMode(mode: SyncMode) {
+        if (currentMode == mode) return
+        // Une suppression en attente a lieu dans le mode où elle a été demandée.
+        commitPendingDeletions()
+        viewModelScope.launch {
+            if (mode == SyncMode.Agendula) builtIn?.invoke()?.stop()
+            settings.setSyncMode(mode)
+        }
+    }
+
+    /** « Synchroniser maintenant » : part dès qu'il y a du réseau. Sans effet en mode Agendula. */
+    fun syncNow() {
+        if (currentMode != SyncMode.BuiltIn) return
+        lastOpenSyncAt = nowMillis()
+        builtIn?.invoke()?.syncNow()
+    }
+
+    /**
+     * L'appli revient au premier plan : relit l'état d'Agendula (installé, version,
+     * permissions) ou, en synchro intégrée, synchronise.
+     */
     fun refresh() {
         refreshRequests.update { it + 1 }
+        syncOnOpen()
+    }
+
+    /** Pas plus d'une synchro par minute pour de simples allers-retours dans l'appli. */
+    private fun syncOnOpen() {
+        if (currentMode != SyncMode.BuiltIn) return
+        val now = nowMillis()
+        val last = lastOpenSyncAt
+        if (last != null && now - last in 0 until OPEN_SYNC_MIN_INTERVAL_MILLIS) return
+        lastOpenSyncAt = now
+        builtIn?.invoke()?.syncNow()
+    }
+
+    /** Les identifiants de tâche des deux modes n'ont rien à voir : on repart de zéro. */
+    private fun enterMode(mode: SyncMode?) {
+        currentMode = mode
+        repository = null
+        latestTasks = emptyList()
+        latestLists = emptyList()
+        hiddenTaskIds.value = emptySet()
+        _listChoices.value = emptyList()
+        _confirmation.value = null
     }
 
     /** Relance la lecture après une erreur du fournisseur. */
@@ -397,20 +485,42 @@ class MainViewModel(
             is AgendulaStatus.TooOld -> flowOf(welcome(WelcomeProblem.TooOld(status.installedVersion)))
             is AgendulaStatus.PermissionMissing ->
                 flowOf(welcome(WelcomeProblem.PermissionMissing(status.build, denied)))
-            is AgendulaStatus.Ready -> listsState(status.build)
+            is AgendulaStatus.Ready -> listsState(status.build, repositoryFor(status.build), SyncMode.Agendula)
         }
     }
 
-    private fun listsState(build: AgendulaBuild): Flow<MainUiState> {
-        val repository = repositoryFor(build).also { this.repository = it }
+    /** Synchro intégrée : sans compte, l'accueil propose d'en ajouter un ; sinon les listes de la base locale. */
+    private fun builtInState(): Flow<MainUiState> {
+        val source = builtIn?.invoke() ?: return flowOf(welcome(WelcomeProblem.NoAccount))
+        return flow {
+            source.start()
+            syncOnOpen()
+            emitAll(
+                combine(source.status.map { it.hasAccounts }.distinctUntilChanged(), retryRequests) { has, _ -> has }
+                    .flatMapLatest { hasAccounts ->
+                        if (hasAccounts) {
+                            listsState(build = null, source.repository, SyncMode.BuiltIn)
+                        } else {
+                            _listChoices.value = emptyList()
+                            flowOf(welcome(WelcomeProblem.NoAccount))
+                        }
+                    },
+            )
+        }.catch { emit(welcome(WelcomeProblem.StorageError)) }
+    }
+
+    /** [build] : l'Agendula qui fournit les listes ; nul en synchro intégrée. */
+    private fun listsState(build: AgendulaBuild?, repository: TasksRepository, mode: SyncMode): Flow<MainUiState> {
+        this.repository = repository
         return repository.observeLists()
             .onEach { lists ->
                 // Une liste vide peut venir d'un changement de stockage d'Agendula :
-                // on ne perd pas les réglages pour autant.
-                if (lists.isNotEmpty()) {
+                // on ne perd pas les réglages pour autant. La base locale, elle, dit vrai.
+                if (lists.isNotEmpty() || mode == SyncMode.BuiltIn) {
                     val ids = lists.map(TaskList::id).toSet()
-                    settings.forgetListsExcept(ids)
-                    history.forgetListsExcept(ids)
+                    // Seulement les listes de ce mode : celles de l'autre gardent leurs réglages.
+                    settings.forgetListsExcept(ids, mode.listIds)
+                    history.forgetListsExcept(ids, mode.listIds)
                 }
             }
             .combine(settings.tabPreferences) { lists, prefs -> arrangeLists(lists, prefs) }
@@ -420,7 +530,7 @@ class MainViewModel(
             .onEach { latestLists = it }
             .flatMapLatest { lists ->
                 if (lists.isEmpty()) {
-                    flowOf(welcome(WelcomeProblem.NoLists(build)))
+                    flowOf(welcome(build?.let { WelcomeProblem.NoLists(it) } ?: WelcomeProblem.NoSyncedLists))
                 } else {
                     tabsState(build, repository, lists)
                 }
@@ -428,10 +538,10 @@ class MainViewModel(
             .catch { error ->
                 emit(
                     welcome(
-                        if (error is SecurityException) {
-                            WelcomeProblem.PermissionMissing(build, permanentlyDenied = false)
-                        } else {
-                            WelcomeProblem.ProviderError(build)
+                        when {
+                            build == null -> WelcomeProblem.StorageError
+                            error is SecurityException -> WelcomeProblem.PermissionMissing(build, permanentlyDenied = false)
+                            else -> WelcomeProblem.ProviderError(build)
                         },
                     ),
                 )
@@ -439,7 +549,7 @@ class MainViewModel(
     }
 
     private fun tabsState(
-        build: AgendulaBuild,
+        build: AgendulaBuild?,
         repository: TasksRepository,
         lists: List<TaskList>,
     ): Flow<MainUiState> = combine(
@@ -459,7 +569,8 @@ class MainViewModel(
                     ListTab(
                         list = list,
                         view = viewFor(buildListContent(tasks), mode),
-                        readOnly = list.id in inputs.readOnly,
+                        // La base locale sait ce que le serveur permet ; Agendula ne le dit qu'au premier refus.
+                        readOnly = list.readOnly || list.id in inputs.readOnly,
                         checkedMode = mode,
                         tasks = tasks,
                         history = histories[list.id].orEmpty(),
@@ -508,10 +619,12 @@ class MainViewModel(
     private suspend fun onWriteFailed(listId: Long?, error: Exception) {
         val kind = when (error) {
             is UnsupportedOperationException -> {
-                listId?.let { settings.markReadOnly(it) }
+                // En synchro intégrée, la base locale tient déjà la liste pour verrouillée.
+                if (currentMode != SyncMode.BuiltIn) listId?.let { settings.markReadOnly(it) }
                 ErrorKind.ReadOnlyList
             }
-            is IllegalStateException -> ErrorKind.ExternalStorage
+            is IllegalStateException ->
+                if (currentMode == SyncMode.BuiltIn) ErrorKind.WriteFailed else ErrorKind.ExternalStorage
             is SecurityException -> {
                 refresh()
                 ErrorKind.WritePermissionLost
@@ -524,10 +637,19 @@ class MainViewModel(
     private fun welcome(problem: WelcomeProblem) = MainUiState.Welcome(problem)
 
     companion object {
+        const val OPEN_SYNC_MIN_INTERVAL_MILLIS = 60_000L
+
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as TaskNorrisApplication
-                MainViewModel(app.agendulaLocator, app::tasksRepository, app.settings, app.suggestionHistory, app.appScope)
+                MainViewModel(
+                    app.agendulaLocator,
+                    app::tasksRepository,
+                    app.settings,
+                    app.suggestionHistory,
+                    app.appScope,
+                    builtIn = { app.sync },
+                )
             }
         }
     }

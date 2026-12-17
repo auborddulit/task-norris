@@ -1,6 +1,6 @@
 package io.github.auborddulit.tasknorris.domain
 
-/** Une liste de tâches d'Agendula (table `tasklists`). */
+/** Une liste de tâches : une liste d'Agendula (table `tasklists`) ou une collection de la synchro intégrée. */
 data class TaskList(
     val id: Long,
     val name: String,
@@ -9,9 +9,11 @@ data class TaskList(
     /** Liste visible dans Agendula (colonne `visible`). */
     val visible: Boolean,
     val accountName: String,
+    /** Liste que le serveur dit en lecture seule (connu d'avance avec la synchro intégrée). */
+    val readOnly: Boolean = false,
 )
 
-/** Une tâche d'Agendula (table `tasks`), réduite à ce qu'affiche Task Norris. */
+/** Une tâche, réduite à ce qu'affiche Task Norris. */
 data class Task(
     val id: Long,
     val listId: Long,

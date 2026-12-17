@@ -114,6 +114,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.reorderable)
+    // Synchro intégrée : couche CalDAV reprise de floret-core (third_party/),
+    // et WorkManager pour synchroniser en arrière-plan dès que le réseau revient.
+    implementation(project(":caldav"))
+    implementation(libs.androidx.work.runtime)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
@@ -127,31 +131,59 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)
+    testImplementation(libs.androidx.work.testing)
+    // Faux serveur CalDAV local pour les tests de synchro : rien ne sort sur Internet.
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.truth)
 }
 
-// Garde-fou : Task Norris n'a aucun accès réseau. La compilation échoue si une
-// dépendance ajoute la permission INTERNET (ou une permission réseau) au manifeste fusionné.
-abstract class CheckNoNetworkPermissionTask : DefaultTask() {
+// Garde-fou : la liste complète des permissions que l'APK a le droit de demander.
+// La compilation échoue si le manifeste fusionné en contient une autre, par
+// exemple parce qu'une dépendance en ajoute une. Pour en permettre une nouvelle,
+// il faut l'écrire ici, avec sa raison.
+val allowedPermissions = listOf(
+    // Mode « Passer par Agendula » : lire et écrire ses tâches (version normale et « offline »).
+    "de.jeanlucmakiola.agendula.permission.READ_TASKS",
+    "de.jeanlucmakiola.agendula.permission.WRITE_TASKS",
+    "de.jeanlucmakiola.agendula.offline.permission.READ_TASKS",
+    "de.jeanlucmakiola.agendula.offline.permission.WRITE_TASKS",
+    // Synchro intégrée : parler au serveur CalDAV que l'utilisateur configure.
+    "android.permission.INTERNET",
+    // WorkManager (synchro en arrière-plan) : attendre le réseau, finir une synchro
+    // écran éteint, reprendre le planning après un redémarrage du téléphone.
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.WAKE_LOCK",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    // AndroidX : permission interne à l'appli, sans effet hors d'elle.
+    "\${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+)
+
+abstract class CheckAllowedPermissionsTask : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val mergedManifest: RegularFileProperty
+
+    @get:Input
+    abstract val allowed: SetProperty<String>
 
     @get:OutputFile
     abstract val report: RegularFileProperty
 
     @TaskAction
     fun check() {
-        val forbidden = listOf(
-            "android.permission.INTERNET",
-            "android.permission.ACCESS_NETWORK_STATE",
-            "android.permission.ACCESS_WIFI_STATE",
-        )
         val text = mergedManifest.get().asFile.readText()
-        val found = forbidden.filter { "\"$it\"" in text }
-        if (found.isNotEmpty()) {
-            throw GradleException("Permission réseau interdite dans le manifeste fusionné : ${found.joinToString()}")
+        val declared = Regex("""<uses-permission(?:-sdk-23)?\b[^>]*?android:name="([^"]+)"""")
+            .findAll(text)
+            .map { it.groupValues[1] }
+            .toSortedSet()
+        val unexpected = declared - allowed.get()
+        if (unexpected.isNotEmpty()) {
+            throw GradleException(
+                "Permission non prévue dans le manifeste fusionné : ${unexpected.joinToString()}. " +
+                    "Les permissions permises sont listées dans app/build.gradle.kts (allowedPermissions).",
+            )
         }
-        report.get().asFile.writeText("OK\n")
+        report.get().asFile.writeText(declared.joinToString("\n", postfix = "\n"))
     }
 }
 
@@ -175,9 +207,12 @@ abstract class CopyChangelogTask : DefaultTask() {
 androidComponents {
     onVariants { variant ->
         val name = variant.name.replaceFirstChar { it.uppercase() }
-        val checkTask = tasks.register<CheckNoNetworkPermissionTask>("check${name}NoNetworkPermission") {
+        val checkTask = tasks.register<CheckAllowedPermissionsTask>("check${name}Permissions") {
             mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
-            report.set(layout.buildDirectory.file("reports/no-network-permission/${variant.name}.txt"))
+            allowed.set(
+                variant.applicationId.map { id -> allowedPermissions.map { it.replace("\${applicationId}", id) }.toSet() },
+            )
+            report.set(layout.buildDirectory.file("reports/permissions/${variant.name}.txt"))
         }
         tasks.matching { it.name == "assemble$name" }.configureEach { dependsOn(checkTask) }
 

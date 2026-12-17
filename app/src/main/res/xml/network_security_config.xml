@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Réglages réseau de la synchro intégrée, repris d'Agendula pour offrir les
+    mêmes façons de se connecter.
+
+    Certificats « user » : un serveur auto-hébergé signé par une autorité privée,
+    installée dans les réglages d'Android, est accepté. Sans cette ligne, Android
+    l'ignore pour les applis.
+
+    http autorisé ici, mais verrouillé dans le code, compte par compte : la couche
+    CalDAV (third_party/floret-core, CalDavHttp) refuse toute adresse en http
+    tant que l'utilisateur ne l'a pas acceptée pour ce compte, après un
+    avertissement. Ce fichier ne sait décrire qu'un choix par nom de serveur, et
+    les serveurs sont ceux de l'utilisateur : inconnus à la compilation.
+
+    Compromis connu, le même que dans Agendula : une autorité installée par
+    l'utilisateur (ou par un profil d'entreprise) peut lire la connexion.
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates
+                src="user"
+                tools:ignore="AcceptsUserCertificates" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
