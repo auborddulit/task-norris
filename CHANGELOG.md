@@ -6,6 +6,8 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 
 ## [Non publié]
 
+## [0.2.0] - 2026-12-17
+
 ### Modifié
 - Nouvelle apparence, commune aux applis d'auborddulit (kit graphisme) :
   - en-tête avec l'icône trait et « Task **Norris** », la roue ⚙ des réglages
@@ -96,5 +98,6 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
   versions Arcticons.
 - Licence AGPL-3.0-or-later.
 
-[Non publié]: https://github.com/auborddulit/task-norris/compare/v0.1.0...HEAD
+[Non publié]: https://github.com/auborddulit/task-norris/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/auborddulit/task-norris/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/auborddulit/task-norris/releases/tag/v0.1.0
