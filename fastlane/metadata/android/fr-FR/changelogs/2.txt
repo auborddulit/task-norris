@@ -1,0 +1,1 @@
+Nouvelle apparence commune aux applis d'auborddulit : en-tête avec la roue des réglages, thème système, clair ou sombre et sept couleurs d'accent, réglages en cartes, écran À propos avec les nouveautés. Cocher, supprimer ou vider les cochés se défait avec « Annuler », sans question. Choix de la langue dans les réglages. Le thème choisi avant la mise à jour est gardé.

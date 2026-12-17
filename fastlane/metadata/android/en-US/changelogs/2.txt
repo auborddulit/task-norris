@@ -1,0 +1,1 @@
+New look shared by auborddulit's apps: header with a settings button, system, light or dark theme and seven accent colours, settings in cards, an About screen with what's new. Checking, deleting or clearing checked items can be undone, with no question asked. Language choice in the settings. The theme chosen before the update is kept.
