@@ -20,6 +20,9 @@ val releaseKeystore = providers.environmentVariable("TN_RELEASE_KEYSTORE").orNul
     ?.let { file(it) }
     ?.takeIf { it.isFile }
 
+// Version commune à toutes les apps (guide du kit, § 13) : X.Y décidé ici, N = numéro de fabrication.
+val numeroFabrication = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+
 android {
     namespace = "io.github.auborddulit.tasknorris"
     compileSdk {
@@ -32,8 +35,8 @@ android {
         applicationId = "io.github.auborddulit.tasknorris"
         minSdk = 29
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = numeroFabrication
+        versionName = "0.3.$numeroFabrication"
     }
 
     signingConfigs {

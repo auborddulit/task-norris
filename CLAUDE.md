@@ -101,33 +101,27 @@ fichiers font foi : relis-les avant de décider.
 - Tests unitaires seuls : `./gradlew test`
 - APK de debug : `app/build/outputs/apk/debug/app-debug.apk`
 - Versions des dépendances : `gradle/libs.versions.toml` (suivies par Dependabot).
-- La CI (`.github/workflows/build.yml`) signe l'APK de debug avec la clé du
-  secret `DEBUG_KEYSTORE_BASE64` si elle existe.
+- La CI (`.github/workflows/build.yml`) fabrique l'APK de debug sans clé fixe :
+  un APK d'essai ne s'installe pas par-dessus le précédent.
 
 ## Publier une version
 
-Le workflow `.github/workflows/release.yml` publie une release GitHub à chaque
-tag `vX.Y.Z`, avec `task-norris-X.Y.Z.apk` signé et sa somme SHA-256. Il signe
-avec les secrets `RELEASE_KEYSTORE_BASE64` et `RELEASE_KEYSTORE_PASSWORD`
-(alias `task-norris`), et échoue si l'empreinte du certificat n'est pas celle
-inscrite dans le workflow. Avant 1.0.0, les releases sont des pré-versions.
+`.github/workflows/build.yml` appelle la fabrication commune du kit graphisme
+(guide du kit, § 13) :
 
-1. Dans `app/build.gradle.kts`, mettre `versionName` à X.Y.Z et augmenter
-   `versionCode` de 1.
-2. Dans `CHANGELOG.md`, renommer `## [Non publié]` en `## [X.Y.Z] - AAAA-MM-JJ`
-   et ouvrir une nouvelle section `## [Non publié]` vide au-dessus.
-3. Écrire `fastlane/metadata/android/fr-FR/changelogs/<versionCode>.txt` et
-   `en-US/…`, 500 caractères au plus.
-4. Fusionner dans `main`, puis poser le tag `vX.Y.Z` sur ce commit, au choix :
-   - en ligne de commande : `git tag vX.Y.Z && git push origin vX.Y.Z` ;
-   - sur le site GitHub : Releases, « Draft a new release », créer le tag `vX.Y.Z`
-     sur `main`, puis « Publish release ». Titre et texte importent peu : le
-     workflow les remplace par ceux du CHANGELOG, ajoute l'APK et sa somme et
-     coche « pré-version » avant 1.0.0. L'APK arrive quelques minutes après.
-   Si le workflow échoue, supprimer la release et le tag, corriger, recommencer.
+- à chaque demande de fusion : `test lint`, puis l'APK de debug en artefact
+  (`apk-essai`, appli `….tasknorris.debug`) ;
+- à chaque fusion dans `main` : APK de release signé, publié en version
+  `v0.3.N` et sous `latest`, avec `TaskNorris.apk` et sa somme SHA-256.
 
-Pour vérifier la signature sans rien publier : onglet Actions, workflow
-« Release », « Run workflow ». L'APK signé sort en artefact.
+La version est `0.3.N` : `0.3` se change à la main dans `app/build.gradle.kts`
+quand le propriétaire le décide, N est le numéro de fabrication. La signature
+utilise les secrets `RELEASE_KEYSTORE_BASE64` et `RELEASE_KEYSTORE_PASSWORD`
+(alias `task-norris`). Rien n'est publié si l'empreinte du certificat n'est pas
+celle inscrite dans `build.yml` (`empreinte-certificat`).
+
+Avant chaque fusion qui change l'appli, compléter `## [Non publié]` dans
+`CHANGELOG.md` : c'est la première partie des notes de version.
 
 ## Façon de travailler
 
@@ -138,7 +132,7 @@ Pour vérifier la signature sans rien publier : onglet Actions, workflow
   4. onglets, cocher, ajouter ;
   5. modes des éléments cochés, appui long, menu ⋮, partage ;
   6. glisser-déposer, suggestions, réglages ;
-  7. release signée sur tag `vX.Y.Z`.
+  7. release signée à chaque fusion (fabrication commune du kit).
 - Avant chaque commit : `./gradlew test lint assembleDebug` doit passer.
 - Messages de commit courts, en français, à l'impératif.
 - Ne jamais mettre de clé de signature, de mot de passe ou de jeton dans le dépôt :
