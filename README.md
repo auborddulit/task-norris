@@ -79,8 +79,8 @@ texte, vider ses éléments cochés, ses réglages (mode des éléments cochés)
 ### Installer
 
 Les versions signées sont sur la page
-[Releases](https://github.com/auborddulit/task-norris/releases) : télécharge
-`task-norris-X.Y.Z.apk` et ouvre-le sur le téléphone. Chaque nouvelle version
+[dernière version](https://github.com/auborddulit/task-norris/releases/latest) : télécharge
+`TaskNorris.apk` et ouvre-le sur le téléphone. Chaque nouvelle version
 s'installe par-dessus la précédente. Un gestionnaire comme Obtainium peut suivre
 les releases pour toi. Si tu choisis de passer par Agendula, installe d'abord
 Agendula, puis Task Norris.
@@ -169,8 +169,8 @@ the Outfit font (SIL OFL).
 ### Install
 
 Signed releases are on the
-[Releases](https://github.com/auborddulit/task-norris/releases) page: download
-`task-norris-X.Y.Z.apk` and open it on your phone. Each new release installs
+[latest release](https://github.com/auborddulit/task-norris/releases/latest) page: download
+`TaskNorris.apk` and open it on your phone. Each new release installs
 over the previous one. An app such as Obtainium can track releases for you.
 If you choose to go through Agendula, install Agendula first, then Task Norris.
 
