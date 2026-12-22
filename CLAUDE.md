@@ -77,6 +77,18 @@ fichiers font foi : relis-les avant de décider.
 - Les tests de synchro tournent contre un faux serveur local
   (`FakeCalDavServer`, `FakeRemoteCalendar`), **jamais Internet**.
 
+## Partage avec d'autres applis
+
+- `data/share/SharedTasksProvider` : fournisseur exporté, **en lecture seule**, des
+  listes de la synchro intégrée (autorité `<paquet>.tasks`), protégé par la
+  permission `dangerous` `<paquet>.permission.READ_TASKS`. Rien en mode Agendula.
+  Contrat : `docs/reference/fournisseur-task-norris.md`.
+- Jamais de `selection` ni de `sortOrder` venus d'ailleurs vers la base (elle garde
+  les comptes) ; jamais d'écriture.
+- `SyncDatabase` prévient les autres applis à chaque écriture (`onChanged`).
+- Extra `io.github.auborddulit.tasknorris.extra.LIST_ID` sur `MainActivity` :
+  ouvre cette liste.
+
 ## Architecture attendue
 
 - Une couche `data` qui seule parle au `ContentResolver`, à la base locale et au

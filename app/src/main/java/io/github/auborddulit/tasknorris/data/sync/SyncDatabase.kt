@@ -69,15 +69,22 @@ data class NoticeRecord(
  * Ce fichier n'est pas sauvegardé par Android (voir `backup_rules.xml`) : il se
  * reconstruit depuis le serveur, et les mots de passe chiffrés ne se restaurent pas.
  */
-class SyncDatabase(context: Context, name: String? = NAME) :
-    SQLiteOpenHelper(context, name, null, VERSION) {
+class SyncDatabase(
+    context: Context,
+    name: String? = NAME,
+    /** Appelé après chaque écriture, en plus de [changes] : prévient les autres applis (voir SharedTasks). */
+    private val onChanged: () -> Unit = {},
+) : SQLiteOpenHelper(context, name, null, VERSION) {
 
     private val _changes = MutableStateFlow(0L)
 
     /** Change à chaque écriture. */
     val changes: StateFlow<Long> = _changes
 
-    fun notifyChanged() = _changes.update { it + 1 }
+    fun notifyChanged() {
+        _changes.update { it + 1 }
+        onChanged()
+    }
 
     override fun onConfigure(db: SQLiteDatabase) {
         db.setForeignKeyConstraintsEnabled(true)

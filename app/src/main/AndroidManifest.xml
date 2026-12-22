@@ -22,6 +22,17 @@
     <uses-permission android:name="de.jeanlucmakiola.agendula.offline.permission.READ_TASKS" />
     <uses-permission android:name="de.jeanlucmakiola.agendula.offline.permission.WRITE_TASKS" />
 
+    <!--
+        Lecture des listes de la synchro intégrée par d'autres applis (un widget
+        d'agenda, par exemple) : l'utilisateur l'accorde à chaque appli, comme
+        Android le demande pour les données personnelles. Lecture seule.
+    -->
+    <permission
+        android:name="${applicationId}.permission.READ_TASKS"
+        android:description="@string/permission_read_tasks_description"
+        android:label="@string/permission_read_tasks_label"
+        android:protectionLevel="dangerous" />
+
     <!-- Rend Agendula visible : version installée, fournisseur, lancement de l'appli. -->
     <queries>
         <package android:name="de.jeanlucmakiola.agendula" />
@@ -50,6 +61,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Listes de la synchro intégrée, en lecture seule (voir docs/reference/fournisseur-task-norris.md). -->
+        <provider
+            android:name=".data.share.SharedTasksProvider"
+            android:authorities="${applicationId}.tasks"
+            android:exported="true"
+            android:permission="${applicationId}.permission.READ_TASKS" />
 
         <!-- Langue par appli sur Android 10 à 12 : AppCompat la garde sur le téléphone. -->
         <service

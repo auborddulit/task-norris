@@ -17,6 +17,9 @@ interface BuiltInLists {
 
     /** Arrête toute synchro : on passe par Agendula. Les comptes restent sur le téléphone. */
     fun stop()
+
+    /** Le mode vient d'être enregistré : les applis qui lisent les listes partagées sont prévenues. */
+    fun modeChanged() = Unit
 }
 
 /** [hasAccounts] : au moins un compte est configuré. [alert] : ce qui demande l'attention de l'utilisateur. */

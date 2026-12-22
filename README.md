@@ -50,6 +50,17 @@ La roue ⚙ en haut à droite ouvre les réglages, dans cet ordre :
 6. **À propos** : version, nouveautés, ce que l'appli envoie sur Internet,
    licence, code source, bibliothèques.
 
+### Afficher tes listes ailleurs
+
+En synchro intégrée, Task Norris partage ses listes **en lecture seule** avec les
+applis que tu autorises. Par exemple, le widget
+[The Fridge Door](https://github.com/auborddulit/the-fridge-door) peut les montrer
+sur l'écran d'accueil. L'appli te demande d'abord l'autorisation « lire tes listes
+Task Norris ». Elle ne peut rien modifier, et elle ne voit jamais tes comptes ni
+tes mots de passe. En mode « Passer par Agendula », ces applis lisent Agendula.
+Les détails techniques sont dans
+[`docs/reference/fournisseur-task-norris.md`](docs/reference/fournisseur-task-norris.md).
+
 ### Se connecter en synchro intégrée
 
 « Ajouter un compte » propose les mêmes possibilités qu'Agendula :
@@ -146,6 +157,9 @@ Nextcloud (approved in the browser), Fastmail, iCloud, mailbox.org, Posteo, Zoho
 and Yandex by e-mail address, any other CalDAV server by address, plain `http`
 after a warning and self-signed certificates after checking the fingerprint.
 Passwords are encrypted with the Android Keystore.
+
+With built-in sync, other apps you allow can read your lists (read-only), for
+example The Fridge Door widget. They never see your accounts or passwords.
 
 *"Lists don't get finished. They give up."*
 
