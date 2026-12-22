@@ -6,6 +6,11 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 
 ## [Non publié]
 
+### Modifié
+- L'icône en trait (en-tête, À propos, liste vide et fichiers pour Arcticons)
+  est agrandie d'environ 18 % et recentrée, à la taille des autres icônes
+  Arcticons.
+
 ## [0.3.0] - 2026-12-17
 
 ### Ajouté
