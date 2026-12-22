@@ -373,4 +373,7 @@
         <item>Under App Passwords, create one and give it CalDAV access.</item>
         <item>Come back here and use that password with your Fastmail address.</item>
     </string-array>
+    <!-- Permission que d'autres applis demandent pour lire les listes de la synchro intégrée -->
+    <string name="permission_read_tasks_label">read your Task Norris lists</string>
+    <string name="permission_read_tasks_description">Lets the app read the lists and items that Task Norris keeps with its built-in sync. It cannot change them.</string>
 </resources>

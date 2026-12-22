@@ -166,6 +166,7 @@ class MainViewModel(
         viewModelScope.launch {
             if (mode == SyncMode.Agendula) builtIn?.invoke()?.stop()
             settings.setSyncMode(mode)
+            builtIn?.invoke()?.modeChanged()
         }
     }
 

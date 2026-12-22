@@ -6,6 +6,15 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 
 ## [Non publié]
 
+### Ajouté
+- **Partage en lecture seule** : en synchro intégrée, d'autres applis peuvent
+  lire tes listes, par exemple le widget The Fridge Door. Chacune doit d'abord te
+  demander l'autorisation « lire tes listes Task Norris ». Elles ne peuvent rien
+  modifier. En mode « Passer par Agendula », rien n'est partagé par Task Norris :
+  ces applis lisent déjà Agendula.
+- Une autre appli peut ouvrir Task Norris directement sur une liste (en touchant
+  un élément dans le widget, par exemple).
+
 ### Modifié
 - L'icône en trait (en-tête, À propos, liste vide et fichiers pour Arcticons)
   est agrandie d'environ 18 % et recentrée, à la taille des autres icônes
