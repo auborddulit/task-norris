@@ -54,7 +54,7 @@ La roue ⚙ en haut à droite ouvre les réglages, dans cet ordre :
 
 En synchro intégrée, Task Norris partage ses listes **en lecture seule** avec les
 applis que tu autorises. Par exemple, le widget
-[The Fridge Door](https://github.com/auborddulit/the-fridge-door) peut les montrer
+[Inspector Widget](https://github.com/auborddulit/inspector-widget) peut les montrer
 sur l'écran d'accueil. L'appli te demande d'abord l'autorisation « lire tes listes
 Task Norris ». Elle ne peut rien modifier, et elle ne voit jamais tes comptes ni
 tes mots de passe. En mode « Passer par Agendula », ces applis lisent Agendula.
@@ -159,7 +159,7 @@ after a warning and self-signed certificates after checking the fingerprint.
 Passwords are encrypted with the Android Keystore.
 
 With built-in sync, other apps you allow can read your lists (read-only), for
-example The Fridge Door widget. They never see your accounts or passwords.
+example the Inspector Widget app. They never see your accounts or passwords.
 
 *"Lists don't get finished. They give up."*
 

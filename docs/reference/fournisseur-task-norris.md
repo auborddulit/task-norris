@@ -1,7 +1,7 @@
 # Fournisseur de listes de Task Norris
 
 Task Norris montre aux autres applis, **en lecture seule**, les listes de la
-synchro intégrée. Un widget d'agenda (The Fridge Door, par exemple) peut ainsi
+synchro intégrée. Un widget d'agenda (Inspector Widget, par exemple) peut ainsi
 afficher leurs éléments.
 
 En mode « Passer par Agendula », le fournisseur ne renvoie rien : ces listes se
