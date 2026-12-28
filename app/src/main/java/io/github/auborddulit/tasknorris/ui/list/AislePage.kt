@@ -97,7 +97,8 @@ internal fun AislePage(
         if (dragged == null) localOrder = null
     }
     val byAisle = sections.associateBy { it.aisle }
-    val shown = localOrder?.mapNotNull(byAisle::get) ?: sections
+    // Si un rayon est apparu ou a disparu depuis, l'ordre local ne vaut plus.
+    val shown = localOrder?.takeIf { it.toSet() == saved.toSet() }?.mapNotNull(byAisle::get) ?: sections
 
     fun save(order: List<Aisle>) = callbacks.onReorderAisles(tab.list.id, order)
 

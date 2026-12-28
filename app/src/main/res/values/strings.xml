@@ -300,6 +300,7 @@
     <string name="about_internet_builtin_title">Only your tasks, to your own server.</string>
     <string name="about_internet_builtin_detail">Task Norris talks only to the server you set up: it sends and receives your lists, and signs in with your account. Finding that server may ask the Internet’s directory (DNS) for its address. Nothing else leaves the phone: no statistics, no ads, no Google services. Your password is kept encrypted on this phone.</string>
     <string name="about_credits_sync">Sync adapted from Agendula and floret-core, by Jean-Luc Makiola (MIT, Apache-2.0), with dav4jvm (MPL-2.0).</string>
+    <string name="about_credits_aisles">Aisle words from Shopping List for Nextcloud (AGPL-3.0). Ingredient reading from Harry Popote, by Lukas Neugebauer (MIT).</string>
 
     <plurals name="list_recurring_note">
         <item quantity="one">%1$d recurring task, not shown here</item>

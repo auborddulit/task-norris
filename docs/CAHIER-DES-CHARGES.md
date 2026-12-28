@@ -1,6 +1,6 @@
 # Task Norris — cahier des charges
 
-16 décembre 2026, mis à jour le 28 décembre 2026 (retrait du mode Agendula)
+16 décembre 2026, mis à jour le 28 décembre 2026 (retrait du mode Agendula, rangement par rayon)
 
 ## Objet et principe
 
@@ -47,7 +47,7 @@ Les dépendances restent au strict minimum. Chaque bibliothèque ajoutée doit a
 - Cocher = terminé (`STATUS:COMPLETED`). L'ordre des éléments (`sorting`) reste sur le téléphone et n'est pas envoyé à Nextcloud. Un élément coché garde le sien, donc il revient à sa place quand on le décoche.
 - Une liste que le serveur met en lecture seule s'affiche sans case à cocher ni champ d'ajout.
 - Sous-tâches créées ailleurs : affichées à plat. Supprimer une tâche mère supprime ses sous-tâches, et la barre « Annuler » les ramène toutes.
-- Tout ce que Task Norris ne montre pas (dates, rappels, notes, propriétés d'autres applis) est conservé tel quel sur le serveur.
+- Tout ce que Task Norris ne montre pas (dates, rappels, notes, étiquettes, propriétés d'autres applis) est conservé tel quel sur le serveur. Seule l'étiquette de rayon est écrite, quand on corrige un rayon (voir « Rangement par rayon »).
 - Conflit : si une tâche a changé à la fois sur le téléphone et sur le serveur, la version du serveur gagne. La modification abandonnée est signalée par un bandeau et listée dans les réglages du compte.
 - Mot de passe refusé : le compte s'arrête et demande de se reconnecter ; les modifications en attente sont gardées.
 - Synchro à l'ouverture de l'appli, peu après chaque modification, à la demande (« Synchroniser maintenant », dans le menu ⋮ et les réglages) et en arrière-plan à la fréquence choisie (15 min, 30 min, 1 h, 2 h, 4 h par défaut, 12 h, 1 jour, ou jamais).
@@ -76,7 +76,7 @@ Chaque liste s'affiche dans un onglet. On y coche, ajoute, modifie, déplace et 
 - L'historique garde au maximum 200 textes par liste, sans doublons et sans tenir compte des majuscules.
 - Toucher une suggestion ajoute l'élément tout de suite.
 
-**Réordonner**
+**Réordonner** (listes non rangées par rayon)
 
 - Une poignée ≡ à droite de chaque élément à faire, à attraper pour le glisser. L'ordre est enregistré sur le téléphone.
 - Les éléments cochés n'ont pas de poignée.
@@ -93,7 +93,7 @@ En mode Supprimer, la suppression a lieu quand la barre disparaît, ou plus tôt
 
 Cocher un élément affiche aussi une barre « Annuler » de quelques secondes, qui le décoche. Ce qui se défait par « Annuler » ne pose jamais de question de confirmation.
 
-**Appui long sur un élément** : une feuille s'ouvre en bas de l'écran avec trois actions. Avec TalkBack, la même feuille s'ouvre par les actions de l'élément, sans appui long.
+**Appui long sur un élément** : une feuille s'ouvre en bas de l'écran avec trois actions (quatre dans une liste rangée par rayon : « Changer de rayon »). Avec TalkBack, la même feuille s'ouvre par les actions de l'élément, sans appui long.
 
 1. Modifier le texte, sur place.
 2. Déplacer vers une autre liste, qu'on choisit parmi les autres listes affichées.
@@ -119,6 +119,35 @@ Cocher un élément affiche aussi une barre « Annuler » de quelques secondes, 
 
 Les textes ne nomment jamais l'acteur : le clin d'œil passe par le nom de l'appli et le ton.
 
+## Rangement par rayon
+
+Pour les listes de courses : les éléments sont groupés par rayon du magasin. Un interrupteur « Ranger par rayon » dans les réglages de chaque liste l'active ; il est éteint par défaut, et une liste non rangée se comporte comme avant. Maquettes : [`08-rayons-liste.png`](maquettes/08-rayons-liste.png) et [`09-rayons-menu-et-reglages.png`](maquettes/09-rayons-menu-et-reglages.png).
+
+**Affichage**
+
+- Une carte par rayon, avec son nom et le nombre d'éléments à faire. Un rayon sans rien à afficher n'a pas de carte.
+- Les éléments sont par ordre alphabétique sans compter les quantités (« 1,2 kg de pommes de terre » se classe à « pommes de terre »), sans poignée. Le texte affiché ne change jamais.
+- Les éléments cochés restent barrés en bas de la carte de leur rayon (pas de section « Cochés · N ») et reprennent leur place quand on les décoche. En mode Masquer ou Supprimer, la carte disparaît avec son dernier élément.
+- La poignée de l'en-tête déplace un rayon, pour suivre l'ordre du magasin ; pendant le glisser, les cartes se replient sur leur en-tête. « Autres » reste en dernier, sans poignée. L'ordre est gardé par liste, sur le téléphone ; un rayon vide, donc masqué, garde sa place. Avec TalkBack : « Monter le rayon » et « Descendre le rayon » sur l'en-tête.
+- Le partage en texte suit l'ordre affiché.
+
+**Les rayons**, dans l'ordre par défaut : Fruits et légumes, Boulangerie, Viandes et poissons, Charcuterie et traiteur, Crèmerie et œufs, Entretien et maison, Hygiène et bébé, Animaux, Épicerie salée, Épicerie sucrée, Boissons, Surgelés, Autres.
+
+**Trouver le rayon d'un article** : la première réponse gagne.
+
+1. L'étiquette de rayon de la tâche.
+2. La dernière correction faite pour le même article, gardée sur le téléphone.
+3. La liste de mots (`domain/aisle/AisleKeywords.kt`, en français et en anglais) : mots entiers, sans majuscules ni accents, « œ » lu « oe », pluriel en s ou x ; le groupe de mots le plus long gagne ; « surgelé » l'emporte.
+4. « Autres ».
+
+**Corriger** : « Changer de rayon », dans le menu d'appui long. Absent d'une liste en lecture seule.
+
+**Dans Nextcloud** : la correction écrit le nom du rayon, dans la langue de l'appli, comme étiquette de la tâche (`CATEGORIES`). Rien n'est écrit pour un rayon trouvé automatiquement. La correction remplace l'ancienne étiquette de rayon et garde toutes les autres. À la lecture, les noms français et anglais sont reconnus ; la première étiquette de rayon gagne. En cas de conflit, le serveur gagne.
+
+**Mémoire** : l'étiquette disparaît avec la tâche, donc le téléphone retient, liste par liste, le dernier rayon de chaque article, d'après les corrections faites ici et les étiquettes reçues d'autres appareils.
+
+Limite connue : une étiquette personnelle qui porte le nom d'un rayon (« Animaux », « Boissons »…) est prise pour le rayon, et remplacée quand on corrige.
+
 ## Écrans
 
 Les maquettes sont sur [Task Norris — maquettes](https://claude.ai/artifact/RH9Y3VM2jZvz5NYSLsf2HB), et des captures de chaque écran sont dans [`docs/maquettes/`](maquettes/). Depuis l'adoption du kit graphisme, la barre du haut est l'en-tête d'accueil du kit (icône, nom, menu ⋮, roue ⚙), avec les onglets dessous. Les écrans secondaires ont une seule ligne d'en-tête : retour et titre, sans le nom de l'appli. Le guide de style du kit (`kit-graphisme-app/GUIDE-DE-STYLE.md`) s'applique, sauf là où ce cahier des charges dit autre chose.
@@ -126,11 +155,11 @@ Les maquettes sont sur [Task Norris — maquettes](https://claude.ai/artifact/RH
 | Écran | Contenu |
 | --- | --- |
 | Liste (principal) | En-tête (icône, nom, menu ⋮, roue ⚙), onglets, éléments à faire avec poignée, section « Cochés · N », champ d'ajout ou bouton flottant « Ajouter » |
-| Appui long | Feuille du bas : Modifier le texte, Déplacer vers une autre liste (les autres listes en boutons de couleur), Supprimer en rouge |
+| Appui long | Feuille du bas : Modifier le texte, Changer de rayon (liste rangée par rayon), Déplacer vers une autre liste (les autres listes en boutons de couleur), Supprimer en rouge |
 | Menu ⋮ | Partager la liste, Vider les cochés (N), Réglages de la liste , « Synchroniser maintenant » |
 | Saisie | Jusqu'à 3 suggestions au-dessus du champ, sous le titre « Déjà saisis » |
 | Liste vide | Icône grise, phrase au hasard, barre « Annuler » après une suppression |
-| Réglages d'une liste | Choix pour les éléments cochés (masquer, barrer en bas, supprimer), et un rappel que la couleur et le nom se changent sur le serveur |
+| Réglages d'une liste | Interrupteur « Ranger par rayon », choix pour les éléments cochés (masquer, barrer en bas, supprimer), et un rappel que la couleur et le nom se changent sur le serveur |
 | Réglages de l'appli | En cartes, dans l'ordre : listes affichées et leur ordre, affichage (ajout, lignes, suggestions), synchronisation (comptes, fréquence et « Synchroniser maintenant »), apparence (thème, accent), langue, « À propos », puis la version et la licence en pied de page |
 | Ajouter un compte (sans maquette) | Assistant en étapes numérotées : service, adresse, connexion (navigateur ou mot de passe), listes à synchroniser, résumé |
 | Compte (sans maquette) | État de la dernière synchro, se reconnecter, listes synchronisées, modifications abandonnées et tâches mises de côté, retirer le compte (avec confirmation) |
@@ -164,6 +193,9 @@ Tous les réglages restent sur le téléphone, dans Jetpack DataStore. Rien n'es
 | Suggestions à la saisie | Activées / désactivées | Activées | Appli |
 | Éléments cochés | Masquer / barrer en bas / supprimer | Barrer en bas | Par liste |
 | Dernière liste ouverte | Identifiant de liste | La première | Appli |
+| Ranger par rayon | Oui / non | Non | Par liste |
+| Ordre des rayons | Glisser-déposer dans la liste | Ordre ci-dessus | Par liste |
+| Rayons retenus | Dernier rayon de chaque article corrigé ou étiqueté | Vide | Par liste |
 
 Les réglages par liste utilisent l'identifiant de la liste dans la base locale (à partir d'un milliard). Une liste qui disparaît disparaît des onglets, et ses réglages sont effacés. La langue passe par l'API de langue par appli d'Android 13, avec AppCompat pour Android 10 à 12. L'historique des suggestions suit les mêmes règles que les réglages par liste. Le thème et l'accent sont enregistrés avec les clés du kit (`systeme`, `clair`, `sombre`) ; les valeurs des versions précédentes (`Auto`, `Light`, `Dark`) sont converties au premier lancement.
 

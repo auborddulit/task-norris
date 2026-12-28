@@ -277,6 +277,7 @@
     <string name="about_internet_builtin_title">Seulement tes tâches, vers ton serveur.</string>
     <string name="about_internet_builtin_detail">Task Norris ne parle qu\'au serveur que tu as configuré\u00A0: il envoie et reçoit tes listes, et s\'y connecte avec ton compte. Trouver ce serveur peut demander son adresse à l\'annuaire d\'Internet (DNS). Rien d\'autre ne quitte le téléphone\u00A0: ni statistiques, ni publicité, ni services Google. Ton mot de passe est gardé chiffré sur ce téléphone.</string>
     <string name="about_credits_sync">Synchro reprise d\'Agendula et de floret-core, de Jean-Luc Makiola (MIT, Apache-2.0), avec dav4jvm (MPL-2.0).</string>
+    <string name="about_credits_aisles">Mots des rayons repris de Shopping List pour Nextcloud (AGPL-3.0). Lecture des ingrédients reprise de Harry Popote, de Lukas Neugebauer (MIT).</string>
 
     <plurals name="list_recurring_note">
         <item quantity="one">%1$d tâche récurrente, non affichée ici</item>
