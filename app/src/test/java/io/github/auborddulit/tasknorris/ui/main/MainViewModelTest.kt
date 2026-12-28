@@ -1,5 +1,6 @@
 package io.github.auborddulit.tasknorris.ui.main
 
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 import io.github.auborddulit.tasknorris.domain.AddMode
 import io.github.auborddulit.tasknorris.domain.BuiltInStatus
 import io.github.auborddulit.tasknorris.domain.SyncAlert
@@ -813,5 +814,70 @@ class MainViewModelTest {
     fun settingsShowNoListsWithoutAnAccount() = runTest {
         collect()
         assertTrue(viewModel.listChoices.value.isEmpty())
+    }
+
+    // --- Rangement par rayon ---
+
+    private fun groceries(vararg titles: String) {
+        repository.tasks.value = titles.mapIndexed { index, title -> task(index + 1L).copy(title = title) }
+    }
+
+    private fun aisles(listId: Long = 7) = lists.tab(listId)!!.aisles?.map { it.aisle }
+
+    @Test
+    fun aListIsSortedByAisleOnlyOnceAskedTo() = runTest {
+        groceries("lait", "bananes")
+        readyWithLists(shopping, memo)
+        assertNull(aisles())
+
+        viewModel.setAisleSorting(7, true)
+
+        assertEquals(listOf(Aisle.PRODUCE, Aisle.DAIRY), aisles())
+        assertNull(aisles(8))
+        // La liste se lit, et se partage, dans l'ordre des cartes.
+        assertEquals(listOf(2L, 1L), shown())
+
+        viewModel.setAisleSorting(7, false)
+
+        assertNull(aisles())
+        assertEquals(listOf(1L, 2L), shown())
+    }
+
+    @Test
+    fun aMovedAisleKeepsItsPlaceAndAHiddenOneToo() = runTest {
+        groceries("bananes", "lait", "farine")
+        readyWithLists(shopping)
+        viewModel.setAisleSorting(7, true)
+
+        viewModel.reorderAisles(7, listOf(Aisle.SWEET, Aisle.PRODUCE, Aisle.DAIRY))
+
+        assertEquals(listOf(Aisle.SWEET, Aisle.PRODUCE, Aisle.DAIRY), aisles())
+        val saved = settings.aisles.value.orders.getValue(7)
+        // Boulangerie, sans élément, est restée en deuxième position.
+        assertEquals(Aisle.BAKERY, saved[1])
+    }
+
+    @Test
+    fun inHideModeACardGoesWithItsLastItem() = runTest {
+        groceries("bananes", "lait")
+        readyWithLists(shopping)
+        viewModel.setAisleSorting(7, true)
+        viewModel.setCheckedMode(7, CheckedMode.Hide)
+
+        viewModel.setDone(repoTask(1), true)
+
+        assertEquals(listOf(Aisle.DAIRY), aisles())
+    }
+
+    @Test
+    fun inStrikeModeACardKeepsItsCheckedItems() = runTest {
+        groceries("bananes", "lait")
+        readyWithLists(shopping)
+        viewModel.setAisleSorting(7, true)
+
+        viewModel.setDone(repoTask(1), true)
+
+        assertEquals(listOf(Aisle.PRODUCE, Aisle.DAIRY), aisles())
+        assertEquals(listOf(1L), lists.tab(7)!!.aisles!!.first().done.map { it.id })
     }
 }

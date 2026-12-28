@@ -173,6 +173,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
             tab = settingsTab,
             onBack = { listSettingsFor = null },
             onModeSelected = { mode -> viewModel.setCheckedMode(settingsTab.list.id, mode) },
+            onAisleSorting = { sorted -> viewModel.setAisleSorting(settingsTab.list.id, sorted) },
         )
         return
     }
@@ -238,6 +239,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
                 onDelete = viewModel::requestDelete,
                 onMove = viewModel::requestMove,
                 onReorder = viewModel::reorder,
+                onReorderAisles = viewModel::reorderAisles,
                 onSuggestion = viewModel::applySuggestion,
                 modifier = Modifier.fillMaxSize(),
                 display = display,

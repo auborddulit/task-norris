@@ -58,6 +58,7 @@
     <string name="checked_mode_hide_description">They disappear from the list.</string>
     <string name="checked_mode_strike">Cross out</string>
     <string name="checked_mode_strike_description">They stay crossed out at the bottom of the list, and go back to their place if you uncheck them.</string>
+    <string name="checked_mode_strike_description_aisle">They stay crossed out at the bottom of their aisle, and go back to their place if you uncheck them.</string>
     <string name="checked_mode_delete">Delete</string>
     <string name="checked_mode_delete_description">They are deleted right away, with a few seconds to undo.</string>
     <string name="list_settings_color_section">Colour and name</string>
@@ -329,4 +330,26 @@
     <!-- Permission que d'autres applis demandent pour lire les listes -->
     <string name="permission_read_tasks_label">read your Task Norris lists</string>
     <string name="permission_read_tasks_description">Lets the app read the lists and items that Task Norris keeps. It cannot change them.</string>
+
+    <!-- ===== Rayons ===== -->
+    <string name="list_settings_sorting_section">Arrangement</string>
+    <string name="aisle_sorting">Sort by aisle</string>
+    <string name="aisle_sorting_help">Groups items by shop aisle. Drag an aisle by its handle to follow the order of your shop.</string>
+    <string name="aisle_drag_handle">Drag to move the aisle</string>
+    <string name="aisle_move_up">Move aisle up</string>
+    <string name="aisle_move_down">Move aisle down</string>
+    <!-- Les mêmes noms que domain/aisle/Aisle.kt : ils sont écrits dans Nextcloud. -->
+    <string name="aisle_produce">Fruit and vegetables</string>
+    <string name="aisle_bakery">Bakery</string>
+    <string name="aisle_meat_fish">Meat and fish</string>
+    <string name="aisle_deli">Deli</string>
+    <string name="aisle_dairy">Dairy and eggs</string>
+    <string name="aisle_household">Household</string>
+    <string name="aisle_hygiene">Health and baby</string>
+    <string name="aisle_pets">Pets</string>
+    <string name="aisle_savoury">Savoury groceries</string>
+    <string name="aisle_sweet">Sweet groceries</string>
+    <string name="aisle_drinks">Drinks</string>
+    <string name="aisle_frozen">Frozen</string>
+    <string name="aisle_other">Other</string>
 </resources>

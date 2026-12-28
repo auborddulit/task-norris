@@ -1,5 +1,7 @@
 package io.github.auborddulit.tasknorris.domain
 
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
+
 /** Une liste de tâches : une collection du serveur, gardée sur le téléphone. */
 data class TaskList(
     val id: Long,
@@ -25,4 +27,6 @@ data class Task(
     val parentId: Long?,
     /** Tâche récurrente, ou occurrence modifiée d'une série : non modifiable ici. */
     val isRecurring: Boolean,
+    /** Rayon écrit sur la tâche (`CATEGORIES`), s'il y en a un. */
+    val aisle: Aisle? = null,
 )

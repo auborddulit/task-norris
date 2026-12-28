@@ -7,7 +7,9 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import io.github.auborddulit.tasknorris.domain.AisleSettings
 import io.github.auborddulit.tasknorris.domain.AppSettings
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.DisplayPreferences
 import io.github.auborddulit.tasknorris.domain.SyncIntervals
@@ -41,6 +43,24 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
 
     override suspend fun setSyncIntervalMinutes(minutes: Int) {
         dataStore.edit { it[SYNC_INTERVAL] = SyncIntervals.sanitize(minutes) }
+    }
+
+    override val aisles: Flow<AisleSettings> = dataStore.data.map { prefs ->
+        AisleSettings(sortedLists = prefs[AISLE_LISTS].toIds(), orders = prefs[AISLE_ORDERS].toAisleOrders())
+    }.distinctUntilChanged()
+
+    override suspend fun setAisleSorting(listId: Long, sorted: Boolean) {
+        dataStore.edit { prefs ->
+            val ids = prefs[AISLE_LISTS].toIds()
+            val updated = if (sorted) ids + listId else ids - listId
+            prefs[AISLE_LISTS] = updated.map(Long::toString).toSet()
+        }
+    }
+
+    override suspend fun setAisleOrder(listId: Long, order: List<Aisle>) {
+        dataStore.edit { prefs ->
+            prefs[AISLE_ORDERS] = (prefs[AISLE_ORDERS].toAisleOrders() + (listId to order)).toOrderEntries()
+        }
     }
 
     override suspend fun setTabOrder(order: List<Long>) {
@@ -86,6 +106,14 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
             prefs[LAST_LIST_ID]?.let { if (!keep(it)) prefs.remove(LAST_LIST_ID) }
             val order = prefs[TAB_ORDER].toOrder()
             if (!order.all(::keep)) prefs[TAB_ORDER] = order.filter(::keep).joinToString(",")
+            val sorted = prefs[AISLE_LISTS].toIds()
+            if (!sorted.all(::keep)) {
+                prefs[AISLE_LISTS] = sorted.filter(::keep).map(Long::toString).toSet()
+            }
+            val aisleOrders = prefs[AISLE_ORDERS].toAisleOrders()
+            if (!aisleOrders.keys.all(::keep)) {
+                prefs[AISLE_ORDERS] = aisleOrders.filterKeys(::keep).toOrderEntries()
+            }
             val choices = prefs[TAB_CHOICES].toChoices()
             if (!choices.keys.all(::keep)) {
                 prefs[TAB_CHOICES] = choices.filterKeys(::keep).toChoiceEntries()
@@ -112,6 +140,19 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
         val mode = CheckedMode.entries.firstOrNull { it.name == entry.substringAfter('=') }
         if (id != null && mode != null) id to mode else null
     }.toMap()
+
+    private fun Set<String>?.toIds(): Set<Long> = orEmpty().mapNotNull(String::toLongOrNull).toSet()
+
+    /** Entrées « id=RAYON,RAYON » ; un rayon inconnu (version future) est ignoré. */
+    private fun Set<String>?.toAisleOrders(): Map<Long, List<Aisle>> = orEmpty().mapNotNull { entry ->
+        val id = entry.substringBefore('=').toLongOrNull() ?: return@mapNotNull null
+        id to entry.substringAfter('=').split(',').mapNotNull(::aisleNamed)
+    }.toMap()
+
+    private fun Map<Long, List<Aisle>>.toOrderEntries(): Set<String> =
+        map { (id, order) -> "$id=${order.joinToString(",") { it.name }}" }.toSet()
+
+    private fun aisleNamed(name: String): Aisle? = Aisle.entries.firstOrNull { it.name == name }
 
     private fun String?.toOrder(): List<Long> = orEmpty().split(',').mapNotNull(String::toLongOrNull)
 
@@ -155,6 +196,8 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
         val CHECKED_MODES = stringSetPreferencesKey("checked_modes")
         val TAB_ORDER = stringPreferencesKey("tab_order")
         val TAB_CHOICES = stringSetPreferencesKey("tab_choices")
+        val AISLE_LISTS = stringSetPreferencesKey("aisle_lists")
+        val AISLE_ORDERS = stringSetPreferencesKey("aisle_orders")
         val ADD_MODE = stringPreferencesKey("add_mode")
         val ROW_DENSITY = stringPreferencesKey("row_density")
         val THEME = stringPreferencesKey("theme")

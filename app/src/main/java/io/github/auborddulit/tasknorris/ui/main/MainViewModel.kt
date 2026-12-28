@@ -6,7 +6,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.auborddulit.tasknorris.TaskNorrisApplication
+import io.github.auborddulit.tasknorris.domain.AisleSettings
 import io.github.auborddulit.tasknorris.domain.AppSettings
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
+import io.github.auborddulit.tasknorris.domain.aisle.aisleSections
 import io.github.auborddulit.tasknorris.domain.BuiltInLists
 import io.github.auborddulit.tasknorris.domain.SyncAlert
 import io.github.auborddulit.tasknorris.domain.Suggestion
@@ -77,6 +80,7 @@ class MainViewModel(
     private var latestTasks: List<Task> = emptyList()
     private var latestLists: List<TaskList> = emptyList()
     private var latestModes: Map<Long, CheckedMode> = emptyMap()
+    private var latestAisles = AisleSettings()
 
     /** Tâches masquées en attendant leur suppression, ou déjà supprimées. */
     private val hiddenTaskIds = MutableStateFlow<Set<Long>>(emptySet())
@@ -148,6 +152,16 @@ class MainViewModel(
 
     fun setCheckedMode(listId: Long, mode: CheckedMode) {
         viewModelScope.launch { settings.setCheckedMode(listId, mode) }
+    }
+
+    fun setAisleSorting(listId: Long, sorted: Boolean) {
+        viewModelScope.launch { settings.setAisleSorting(listId, sorted) }
+    }
+
+    /** Une carte de rayon déplacée. [shown] : les rayons affichés, dans leur nouvel ordre. */
+    fun reorderAisles(listId: Long, shown: List<Aisle>) {
+        val order = Aisle.reorder(latestAisles.orders[listId].orEmpty(), shown)
+        viewModelScope.launch { settings.setAisleOrder(listId, order) }
     }
 
     // --- Réglages de l'appli ---
@@ -438,15 +452,27 @@ class MainViewModel(
         settings.checkedModes.onEach { latestModes = it },
         hiddenTaskIds,
     ) { tasks, lastListId, modes, hidden -> TabInputs(tasks, lastListId, modes, hidden) }
-        .combine(history.histories) { inputs, histories ->
+        .combine(settings.aisles.onEach { latestAisles = it }) { inputs, aisles -> inputs to aisles }
+        .combine(history.histories) { (inputs, aisles), histories ->
             val byList = inputs.tasks.filter { it.id !in inputs.hidden }.groupBy(Task::listId)
             MainUiState.Lists(
                 tabs = lists.map { list ->
                     val mode = inputs.modes[list.id] ?: CheckedMode.DEFAULT
                     val tasks = byList[list.id].orEmpty()
+                    var view = viewFor(buildListContent(tasks), mode)
+                    val sections = if (list.id in aisles.sortedLists) {
+                        aisleSections(view, aisles.orders[list.id].orEmpty(), memory = emptyMap())
+                    } else {
+                        null
+                    }
+                    // Rangée par rayon, la liste se lit (et se partage) dans l'ordre des cartes.
+                    if (sections != null) {
+                        view = view.copy(todo = sections.flatMap { it.todo }, shownDone = sections.flatMap { it.done })
+                    }
                     ListTab(
                         list = list,
-                        view = viewFor(buildListContent(tasks), mode),
+                        view = view,
+                        aisles = sections,
                         readOnly = list.readOnly,
                         checkedMode = mode,
                         tasks = tasks,

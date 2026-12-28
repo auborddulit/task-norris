@@ -1,6 +1,8 @@
 package io.github.auborddulit.tasknorris.fakes
 
+import io.github.auborddulit.tasknorris.domain.AisleSettings
 import io.github.auborddulit.tasknorris.domain.AppSettings
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.DisplayPreferences
 import io.github.auborddulit.tasknorris.domain.SyncIntervals
@@ -19,6 +21,17 @@ class FakeAppSettings : AppSettings {
     override val checkedModes = MutableStateFlow<Map<Long, CheckedMode>>(emptyMap())
     override val tabPreferences = MutableStateFlow(TabPreferences())
     override val display = MutableStateFlow(DisplayPreferences())
+
+    override val aisles = MutableStateFlow(AisleSettings())
+
+    override suspend fun setAisleSorting(listId: Long, sorted: Boolean) {
+        val ids = aisles.value.sortedLists
+        aisles.value = aisles.value.copy(sortedLists = if (sorted) ids + listId else ids - listId)
+    }
+
+    override suspend fun setAisleOrder(listId: Long, order: List<Aisle>) {
+        aisles.value = aisles.value.copy(orders = aisles.value.orders + (listId to order))
+    }
 
     override suspend fun setTabOrder(order: List<Long>) {
         tabPreferences.value = tabPreferences.value.copy(order = order)
@@ -52,5 +65,9 @@ class FakeAppSettings : AppSettings {
             choices = tabPreferences.value.choices.filterKeys(::keep),
         )
         lastListId.value?.let { if (!keep(it)) lastListId.value = null }
+        aisles.value = AisleSettings(
+            sortedLists = aisles.value.sortedLists.filter(::keep).toSet(),
+            orders = aisles.value.orders.filterKeys(::keep),
+        )
     }
 }
