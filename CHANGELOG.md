@@ -6,6 +6,8 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 
 ## [Non publié]
 
+## [0.3.31] - 2026-12-22
+
 ### Ajouté
 - **Partage en lecture seule** : en synchro intégrée, d'autres applis peuvent
   lire tes listes, par exemple Inspector Widget. Chacune doit d'abord te
@@ -15,11 +17,17 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 - Une autre appli peut ouvrir Task Norris directement sur une liste (en touchant
   un élément dans le widget, par exemple).
 
+## [0.3.29] - 2026-12-22
+
+### Modifié
+- La variante « contour » pour Arcticons est agrandie d'environ 9 % et recentrée.
+
+## [0.3.27] - 2026-12-22
+
 ### Modifié
 - L'icône en trait (en-tête, À propos, liste vide et fichiers pour Arcticons)
   est agrandie d'environ 18 % et recentrée, à la taille des autres icônes
   Arcticons.
-- La variante « contour » pour Arcticons est agrandie d'environ 9 % et recentrée.
 
 ## [0.3.0] - 2026-12-17
 
@@ -145,7 +153,10 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
   versions Arcticons.
 - Licence AGPL-3.0-or-later.
 
-[Non publié]: https://github.com/auborddulit/task-norris/compare/v0.3.0...HEAD
+[Non publié]: https://github.com/auborddulit/task-norris/compare/v0.3.31...HEAD
+[0.3.31]: https://github.com/auborddulit/task-norris/compare/v0.3.29...v0.3.31
+[0.3.29]: https://github.com/auborddulit/task-norris/compare/v0.3.27...v0.3.29
+[0.3.27]: https://github.com/auborddulit/task-norris/compare/v0.3.25...v0.3.27
 [0.3.0]: https://github.com/auborddulit/task-norris/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/auborddulit/task-norris/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/auborddulit/task-norris/releases/tag/v0.1.0
