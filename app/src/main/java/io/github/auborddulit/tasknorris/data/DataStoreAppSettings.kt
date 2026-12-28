@@ -11,8 +11,6 @@ import io.github.auborddulit.tasknorris.domain.AppSettings
 import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.DisplayPreferences
 import io.github.auborddulit.tasknorris.domain.SyncIntervals
-import io.github.auborddulit.tasknorris.domain.SyncMode
-import io.github.auborddulit.tasknorris.domain.initialSyncMode
 import androidx.datastore.preferences.core.intPreferencesKey
 import io.github.auborddulit.tasknorris.domain.TabPreferences
 import io.github.auborddulit.tasknorris.domain.APPEARANCE_SYSTEM
@@ -29,9 +27,6 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
     override val lastListId: Flow<Long?> =
         dataStore.data.map { it[LAST_LIST_ID] }.distinctUntilChanged()
 
-    override val readOnlyListIds: Flow<Set<Long>> =
-        dataStore.data.map { prefs -> prefs[READ_ONLY_LISTS].toIds() }.distinctUntilChanged()
-
     override val checkedModes: Flow<Map<Long, CheckedMode>> =
         dataStore.data.map { prefs -> prefs[CHECKED_MODES].toModes() }.distinctUntilChanged()
 
@@ -41,15 +36,8 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
 
     override val display: Flow<DisplayPreferences> = dataStore.data.map(::readDisplay).distinctUntilChanged()
 
-    override val syncMode: Flow<SyncMode?> =
-        dataStore.data.map { prefs -> readMode(prefs[SYNC_MODE]) }.distinctUntilChanged()
-
     override val syncIntervalMinutes: Flow<Int> =
         dataStore.data.map { prefs -> SyncIntervals.sanitize(prefs[SYNC_INTERVAL]) }.distinctUntilChanged()
-
-    override suspend fun setSyncMode(mode: SyncMode) {
-        dataStore.edit { it[SYNC_MODE] = mode.name }
-    }
 
     override suspend fun setSyncIntervalMinutes(minutes: Int) {
         dataStore.edit { it[SYNC_INTERVAL] = SyncIntervals.sanitize(minutes) }
@@ -88,17 +76,9 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
         dataStore.edit { it[LAST_LIST_ID] = listId }
     }
 
-    override suspend fun markReadOnly(listId: Long) {
-        dataStore.edit { it[READ_ONLY_LISTS] = it[READ_ONLY_LISTS].orEmpty() + listId.toString() }
-    }
-
-    override suspend fun forgetListsExcept(listIds: Set<Long>, within: LongRange) {
-        fun keep(id: Long) = id in listIds || id !in within
+    override suspend fun forgetListsExcept(listIds: Set<Long>) {
+        fun keep(id: Long) = id in listIds
         dataStore.edit { prefs ->
-            val readOnly = prefs[READ_ONLY_LISTS].toIds()
-            if (!readOnly.all(::keep)) {
-                prefs[READ_ONLY_LISTS] = readOnly.filter(::keep).map(Long::toString).toSet()
-            }
             val modes = prefs[CHECKED_MODES].toModes()
             if (!modes.keys.all(::keep)) {
                 prefs[CHECKED_MODES] = modes.filterKeys(::keep).toEntries()
@@ -125,8 +105,6 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
             suggestionsEnabled = prefs[SUGGESTIONS] ?: defaults.suggestionsEnabled,
         )
     }
-
-    private fun Set<String>?.toIds(): Set<Long> = orEmpty().mapNotNull(String::toLongOrNull).toSet()
 
     /** Entrées « id=Mode » ; une entrée illisible (version future) est ignorée. */
     private fun Set<String>?.toModes(): Map<Long, CheckedMode> = orEmpty().mapNotNull { entry ->
@@ -170,39 +148,10 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
         override suspend fun cleanUp() = Unit
     }
 
-    /**
-     * Faite une seule fois, au premier lancement d'une version qui connaît les deux
-     * modes : une installation qui existait déjà (Task Norris 0.2.0 ou avant) reste
-     * sur Agendula sans rien demander. Une installation neuve ne reçoit aucun mode,
-     * et l'appli pose la question.
-     *
-     * [installedBeforeThisVersion] : Android dit que l'appli a été mise à jour. Il
-     * complète les réglages déjà présents, qu'une 0.2.0 jamais ouverte n'a pas.
-     */
-    class SyncModeMigration(private val installedBeforeThisVersion: () -> Boolean) : DataMigration<Preferences> {
-        override suspend fun shouldMigrate(currentData: Preferences): Boolean = currentData[SYNC_MODE_DECIDED] != true
-
-        override suspend fun migrate(currentData: Preferences): Preferences =
-            currentData.toMutablePreferences().apply {
-                if (this[SYNC_MODE] == null) {
-                    val hasSettings = currentData.asMap().isNotEmpty()
-                    initialSyncMode(hasSettings, installedBeforeThisVersion())?.let { this[SYNC_MODE] = it.name }
-                }
-                this[SYNC_MODE_DECIDED] = true
-            }.toPreferences()
-
-        override suspend fun cleanUp() = Unit
-    }
-
     private companion object {
-        val SYNC_MODE = stringPreferencesKey("sync_mode")
-        val SYNC_MODE_DECIDED = booleanPreferencesKey("sync_mode_decided")
         val SYNC_INTERVAL = intPreferencesKey("sync_interval_minutes")
 
-        fun readMode(name: String?): SyncMode? = SyncMode.entries.firstOrNull { it.name == name }
-
         val LAST_LIST_ID = longPreferencesKey("last_list_id")
-        val READ_ONLY_LISTS = stringSetPreferencesKey("read_only_lists")
         val CHECKED_MODES = stringSetPreferencesKey("checked_modes")
         val TAB_ORDER = stringPreferencesKey("tab_order")
         val TAB_CHOICES = stringSetPreferencesKey("tab_choices")

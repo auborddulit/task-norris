@@ -5,7 +5,6 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import io.github.auborddulit.tasknorris.domain.SyncMode
 import io.github.auborddulit.tasknorris.domain.sync.Quarantine
 import io.github.auborddulit.tasknorris.domain.sync.SyncList
 import io.github.auborddulit.tasknorris.domain.sync.SyncRow
@@ -62,7 +61,7 @@ data class NoticeRecord(
 }
 
 /**
- * La base de la synchro intégrée : comptes, listes, tâches, et l'état de la synchro.
+ * La base locale : comptes, listes, tâches, et l'état de la synchro.
  *
  * SQLite sans surcouche : quatre tables simples ne justifient pas une bibliothèque
  * de plus. Chaque écriture augmente [changes], que les écrans observent.
@@ -150,9 +149,8 @@ class SyncDatabase(
                 at INTEGER NOT NULL
             )""",
         )
-        // Les numéros de liste partent très haut : les réglages par liste (onglets,
-        // mode des éléments cochés) ne se mélangent jamais avec ceux des listes
-        // d'Agendula, numérotées à partir de 1.
+        // Les numéros de liste partent très haut, depuis le temps où l'appli lisait
+        // aussi les listes d'Agendula (numérotées à partir de 1) : ils ne changent pas.
         db.execSQL("INSERT INTO sqlite_sequence (name, seq) VALUES ('lists', $FIRST_LIST_ID - 1)")
     }
 
@@ -446,8 +444,8 @@ class SyncDatabase(
         const val NAME = "task_norris_sync.db"
         private const val VERSION = 1
 
-        /** Premier numéro de liste de la synchro intégrée. Agendula numérote ses listes à partir de 1. */
-        const val FIRST_LIST_ID = SyncMode.FIRST_BUILT_IN_LIST_ID
+        /** Premier numéro de liste. Il ne change pas : les réglages par liste et les autres applis s'y fient. */
+        const val FIRST_LIST_ID = 1_000_000_000L
 
         const val MAX_NOTICES = 50
     }

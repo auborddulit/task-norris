@@ -5,8 +5,6 @@ import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -37,7 +35,6 @@ import io.github.auborddulit.tasknorris.data.sync.SyncAccounts
 import io.github.auborddulit.tasknorris.data.sync.SyncDatabase
 import io.github.auborddulit.tasknorris.domain.DisplayPreferences
 import io.github.auborddulit.tasknorris.domain.ListChoice
-import io.github.auborddulit.tasknorris.domain.SyncMode
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.fakes.FakeAppSettings
 import io.github.auborddulit.tasknorris.fakes.FakeCalDavGateway
@@ -45,7 +42,6 @@ import io.github.auborddulit.tasknorris.fakes.FakeSecretCipher
 import io.github.auborddulit.tasknorris.fakes.FakeSyncScheduler
 import io.github.auborddulit.tasknorris.ui.about.AboutScreen
 import io.github.auborddulit.tasknorris.ui.main.WelcomeProblem
-import io.github.auborddulit.tasknorris.ui.settings.AgendulaSummary
 import io.github.auborddulit.tasknorris.ui.settings.AppSettingsScreen
 import io.github.auborddulit.tasknorris.ui.welcome.WelcomeAction
 import io.github.auborddulit.tasknorris.ui.welcome.WelcomeScreen
@@ -98,7 +94,7 @@ class SyncScreensRenderTest {
     private val accounts = SyncAccounts(db, cipher, gateway, scheduler, Dispatchers.Unconfined)
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val wizard by lazy { AddAccountViewModel(accounts, gateway, appScope) }
-    private val settings = FakeAppSettings(SyncMode.BuiltIn)
+    private val settings = FakeAppSettings()
     private val syncSettings by lazy { SyncSettingsViewModel(settings, { accounts }, { scheduler }, appScope) }
 
     private val server = "https://cloud.exemple.fr".toHttpUrl()
@@ -167,22 +163,6 @@ class SyncScreensRenderTest {
     private fun account(): Long = runBlocking {
         val outcome = accounts.create("chuck", "s3cret", found(courses, partagee), listOf(courses), ServerTrust.DEFAULT)
         (outcome as SyncAccounts.Outcome.Created).accountId
-    }
-
-    // --- Choix du mode ---
-
-    @Test
-    fun theModeChooserOffersBothModes() {
-        var chosen: SyncMode? = null
-        // Comme dans l'appli : l'écran défile si le téléphone est petit ou le texte grand.
-        show { ModeChoiceScreen(onChosen = { chosen = it }, modifier = Modifier.verticalScroll(rememberScrollState())) }
-
-        shown(R.string.mode_choose_title)
-        shown(R.string.mode_agendula)
-        shown(R.string.mode_agendula_body)
-        tap(R.string.mode_builtin)
-
-        assertEquals(SyncMode.BuiltIn, chosen)
     }
 
     // --- Assistant « Ajouter un compte » ---
@@ -296,26 +276,16 @@ class SyncScreensRenderTest {
     // --- Accueil ---
 
     @Test
-    fun theWelcomeScreenExplainsEachBuiltInSituation() {
+    fun theWelcomeScreenOffersToAddAnAccount() {
         val actions = mutableListOf<WelcomeAction>()
-        var problem: WelcomeProblem = WelcomeProblem.NoAccount
-        show { WelcomeScreen(problem, onAction = { actions += it }) }
+        show { WelcomeScreen(WelcomeProblem.NoAccount, onAction = { actions += it }) }
         shown(R.string.welcome_no_account_title)
         tap(R.string.settings_sync_add_account)
-        tap(R.string.mode_agendula)
-        assertEquals(listOf(WelcomeAction.AddAccount, WelcomeAction.SwitchMode(SyncMode.Agendula)), actions)
+        assertEquals(listOf<WelcomeAction>(WelcomeAction.AddAccount), actions)
     }
 
     @Test
-    fun theWelcomeScreenOffersBuiltInSyncWhenAgendulaIsMissing() {
-        val actions = mutableListOf<WelcomeAction>()
-        show { WelcomeScreen(WelcomeProblem.NotInstalled, onAction = { actions += it }) }
-        tap(R.string.welcome_use_builtin_button)
-        assertEquals(listOf<WelcomeAction>(WelcomeAction.SwitchMode(SyncMode.BuiltIn)), actions)
-    }
-
-    @Test
-    fun theOtherBuiltInWelcomeScreensAreDisplayed() {
+    fun theOtherWelcomeScreensAreDisplayed() {
         show {
             Column {
                 WelcomeScreen(WelcomeProblem.NoSyncedLists, onAction = {}, modifier = Modifier.weight(1f))
@@ -329,19 +299,15 @@ class SyncScreensRenderTest {
     // --- Réglages ---
 
     @Test
-    fun theSettingsShowTheSyncSectionForBuiltInSync() {
+    fun theSettingsShowTheSyncSection() {
         account()
-        var mode: SyncMode? = null
         var addAccount = false
-        val list = TaskList(SyncMode.FIRST_BUILT_IN_LIST_ID, "Courses", 0, visible = true, accountName = "chuck@cloud.exemple.fr")
+        val list = TaskList(SyncDatabase.FIRST_LIST_ID, "Courses", 0, visible = true, accountName = "chuck@cloud.exemple.fr")
         show {
             AppSettingsScreen(
                 choices = listOf(ListChoice(list, shown = true)),
                 display = DisplayPreferences(),
-                agendula = AgendulaSummary(problem = null, accounts = emptyList()),
-                syncMode = SyncMode.BuiltIn,
                 syncSettings = syncSettings,
-                onSyncMode = { mode = it },
                 onAccount = {},
                 onAddAccount = { addAccount = true },
                 onBack = {},
@@ -358,11 +324,9 @@ class SyncScreensRenderTest {
         compose.onNodeWithText(text(R.string.settings_sync_add_account)).performScrollTo().performClick()
         compose.onNodeWithText(text(R.string.settings_sync_frequency)).performScrollTo().assertExists()
         compose.onNodeWithText(text(R.string.menu_sync_now)).performScrollTo().performClick()
-        compose.onNodeWithText(text(R.string.mode_agendula_short)).performScrollTo().performClick()
 
         assertTrue(addAccount)
         assertEquals(1 + 1, scheduler.syncNowCount)
-        assertEquals(SyncMode.Agendula, mode)
     }
 
     @Test
@@ -417,19 +381,11 @@ class SyncScreensRenderTest {
     // --- À propos ---
 
     @Test
-    fun aboutSaysWhatLeavesThePhoneInEachMode() {
-        show {
-            Column {
-                Column(Modifier.weight(1f)) { AboutScreen(builtInSync = true, onBack = {}, onChangelog = {}, onOpenUrl = {}) }
-                Column(Modifier.weight(1f)) { AboutScreen(builtInSync = false, onBack = {}, onChangelog = {}, onOpenUrl = {}) }
-            }
-        }
+    fun aboutSaysWhatLeavesThePhone() {
+        show { AboutScreen(onBack = {}, onChangelog = {}, onOpenUrl = {}) }
         compose.waitForIdle()
         compose.onAllNodesWithText(text(R.string.about_internet_builtin_title)).assertCountEquals(1)
         compose.onAllNodesWithText(text(R.string.about_internet_builtin_detail)).assertCountEquals(1)
-        compose.onAllNodesWithText(text(R.string.about_internet_agendula_title)).assertCountEquals(1)
-        // Le code repris est crédité dans les deux modes ; Agendula comme source des listes, seulement dans le sien.
-        compose.onAllNodesWithText(text(R.string.about_credits_sync)).assertCountEquals(2)
-        compose.onAllNodesWithText(text(R.string.about_credits_agendula)).assertCountEquals(1)
+        compose.onAllNodesWithText(text(R.string.about_credits_sync)).assertCountEquals(1)
     }
 }

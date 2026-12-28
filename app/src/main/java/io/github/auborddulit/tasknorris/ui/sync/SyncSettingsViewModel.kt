@@ -14,7 +14,6 @@ import io.github.auborddulit.tasknorris.data.sync.SyncAccounts
 import io.github.auborddulit.tasknorris.data.sync.SyncScheduler
 import io.github.auborddulit.tasknorris.domain.AppSettings
 import io.github.auborddulit.tasknorris.domain.SyncIntervals
-import io.github.auborddulit.tasknorris.domain.SyncMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -23,7 +22,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -48,10 +49,10 @@ sealed interface AccountListsState {
 data class DropListsWarning(val pending: Int)
 
 /**
- * La section « Synchronisation » des réglages, en synchro intégrée : comptes,
+ * La section « Synchronisation » des réglages : comptes,
  * fréquence, listes synchronisées, messages de la synchro.
  *
- * Rien n'est lu (ni base, ni réseau) tant que le mode est Agendula.
+ * Rien n'est lu (ni base, ni réseau) tant que l'écran ne s'ouvre pas.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SyncSettingsViewModel(
@@ -64,16 +65,14 @@ class SyncSettingsViewModel(
     private val accounts by lazy(accountsProvider)
     private val scheduler by lazy(schedulerProvider)
 
-    private val builtIn = settings.syncMode
-
     val summaries: StateFlow<List<AccountSummary>> =
-        builtIn.flatMapLatest { mode -> if (mode == SyncMode.BuiltIn) accounts.observe() else flowOf(emptyList()) }
+        flow { emitAll(accounts.observe()) }
             .catch { emit(emptyList()) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Vrai pendant qu'une synchro tourne. */
     val syncing: StateFlow<Boolean> =
-        builtIn.flatMapLatest { mode -> if (mode == SyncMode.BuiltIn) scheduler.running else flowOf(false) }
+        flow { emitAll(scheduler.running) }
             .catch { emit(false) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 

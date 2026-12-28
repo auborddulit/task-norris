@@ -81,16 +81,4 @@ class WorkManagerSyncSchedulerTest {
         assertTrue(waiting("caldav-sync-periodic").isEmpty())
     }
 
-    @Test
-    fun stoppingCancelsEverything() {
-        scheduler.syncNow()
-        scheduler.pushSoon()
-        scheduler.setPeriodic(60)
-
-        scheduler.cancelAll()
-
-        listOf("caldav-sync", "caldav-sync-push", "caldav-sync-periodic").forEach { name ->
-            assertTrue(name, waiting(name).isEmpty())
-        }
-    }
 }

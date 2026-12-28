@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
 /**
- * Faux dépôt en mémoire qui applique les écritures comme Agendula.
+ * Faux dépôt en mémoire qui applique les écritures comme la base locale.
  * [failure] fait échouer les lectures ; [writeFailures] fait échouer les écritures suivantes, une par une.
  */
 class FakeTasksRepository(
@@ -51,7 +51,7 @@ class FakeTasksRepository(
         tasks.value = tasks.value.map { if (it.id == taskId) it.copy(title = title) else it }
     }
 
-    /** Comme Agendula : les sous-tâches suivent leur mère. */
+    /** Les sous-tâches suivent leur mère. */
     override suspend fun move(taskId: Long, targetListId: Long, plan: AppendPlan, detachFromParent: Boolean) {
         attempt()
         val followers = descendantsOf(taskId, tasks.value).map(Task::id).toSet()
@@ -74,7 +74,7 @@ class FakeTasksRepository(
         tasks.value = tasks.value.map { task -> sortings[task.id]?.let { task.copy(sorting = it) } ?: task }
     }
 
-    /** Comme Agendula : supprimer une tâche supprime ses sous-tâches. */
+    /** Supprimer une tâche supprime ses sous-tâches. */
     override suspend fun delete(taskIds: Set<Long>) {
         attempt()
         deleted += taskIds

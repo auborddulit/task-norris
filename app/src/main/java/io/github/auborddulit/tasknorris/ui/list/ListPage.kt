@@ -69,7 +69,6 @@ import androidx.compose.ui.unit.dp
 import io.github.auborddulit.tasknorris.R
 import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.ListView
-import io.github.auborddulit.tasknorris.domain.SyncMode
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.ui.main.ListTab
@@ -109,7 +108,7 @@ fun ListPage(
     val haptics = LocalHapticFeedback.current
     val listState = rememberLazyListState()
 
-    // Pendant un glisser, l'ordre affiché est local ; il est écrit dans Agendula au lâcher.
+    // Pendant un glisser, l'ordre affiché est local ; il est enregistré au lâcher.
     var localOrder by remember(tab.list.id) { mutableStateOf<List<Task>?>(null) }
     var draggedId by remember(tab.list.id) { mutableStateOf<Long?>(null) }
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
@@ -120,7 +119,7 @@ fun ListPage(
             localOrder = current.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
         }
     }
-    // Une nouvelle version de la liste arrive d'Agendula : elle remplace l'ordre local, sauf pendant un glisser.
+    // Une nouvelle version de la liste arrive de la base : elle remplace l'ordre local, sauf pendant un glisser.
     LaunchedEffect(view.todo) {
         if (draggedId == null) localOrder = null
     }
@@ -201,13 +200,8 @@ fun ListPage(
         }
         if (view.recurringCount > 0) {
             item(key = "recurring") {
-                // Les tâches récurrentes se gèrent dans Agendula ; la synchro intégrée les garde sans les montrer.
-                val note = if (tab.list.id in SyncMode.BuiltIn.listIds) {
-                    R.plurals.list_recurring_note_builtin
-                } else {
-                    R.plurals.list_recurring_note
-                }
-                FooterNote(pluralStringResource(note, view.recurringCount, view.recurringCount))
+                // Les tâches récurrentes sont gardées et renvoyées telles quelles, sans être montrées.
+                FooterNote(pluralStringResource(R.plurals.list_recurring_note, view.recurringCount, view.recurringCount))
             }
         }
         if (tab.readOnly) {

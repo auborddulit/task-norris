@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Réglages réseau de la synchro intégrée, repris d'Agendula pour offrir les
+    Réglages réseau de la synchro, repris d'Agendula pour offrir les
     mêmes façons de se connecter.
 
     Certificats « user » : un serveur auto-hébergé signé par une autorité privée,

@@ -1,43 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Écran d'accueil : Agendula absent, trop ancien, sans permission ou sans liste -->
-    <string name="welcome_not_installed_title">Agendula est nécessaire</string>
-    <string name="welcome_not_installed_body">Task Norris affiche les listes d\'Agendula, qui les synchronise avec Nextcloud. Installe Agendula (version 1.2.0 ou plus), configure-y ton compte Nextcloud, puis reviens ici.</string>
-    <string name="welcome_not_installed_button">Installer Agendula</string>
-
-    <string name="welcome_too_old_title">Agendula doit être mis à jour</string>
-    <string name="welcome_too_old_body">La version installée (%1$s) ne partage pas encore ses tâches avec les autres applis. Mets Agendula à jour vers la version 1.2.0 ou plus, puis reviens ici.</string>
-    <string name="welcome_too_old_button">Mettre à jour Agendula</string>
-
-    <string name="welcome_permission_title">Autorise l\'accès à tes tâches</string>
-    <string name="welcome_permission_body">Task Norris a besoin de lire et de modifier les tâches d\'Agendula. Rien ne quitte ton téléphone\u00A0: c\'est Agendula seul qui synchronise avec Nextcloud.</string>
-    <string name="welcome_permission_button">Autoriser</string>
-    <string name="welcome_permission_denied_body">L\'accès a été refusé, et Android ne posera plus la question. Ouvre les réglages de l\'appli, va dans Autorisations, et autorise l\'accès aux tâches d\'Agendula.</string>
-    <string name="welcome_permission_denied_button">Ouvrir les réglages</string>
-
-    <string name="welcome_no_lists_title">Aucune liste trouvée</string>
-    <string name="welcome_no_lists_body">Agendula ne partage aucune liste. Vérifie qu\'un compte Nextcloud y est configuré. Si Agendula fonctionne par-dessus Tasks.org ou OpenTasks, passe-le sur son propre stockage dans ses réglages.</string>
-    <string name="welcome_open_agendula_button">Ouvrir Agendula</string>
-
-    <string name="welcome_provider_error_title">Agendula ne répond pas comme prévu</string>
-    <string name="welcome_provider_error_body">Agendula est peut-être encore en train de démarrer. Réessaie dans un instant. Si le problème continue, mets à jour Agendula et Task Norris.</string>
     <string name="welcome_retry_button">Réessayer</string>
 
     <!-- Écran de liste -->
     <string name="list_done_section">Cochés · %1$d</string>
-    <plurals name="list_recurring_note">
-        <item quantity="one">%1$d tâche récurrente, gérée dans Agendula</item>
-        <item quantity="many">%1$d tâches récurrentes, gérées dans Agendula</item>
-        <item quantity="other">%1$d tâches récurrentes, gérées dans Agendula</item>
-    </plurals>
     <string name="list_read_only_note">Le serveur met cette liste en lecture seule. Ses éléments ne se modifient pas ici.</string>
     <string name="add_placeholder">Ajouter à %1$s</string>
     <string name="add_button">Ajouter</string>
 
     <!-- Messages après une modification refusée -->
     <string name="message_read_only_list">Cette liste est en lecture seule sur le serveur.</string>
-    <string name="message_external_storage">Agendula a refusé la modification. S\'il fonctionne par-dessus Tasks.org ou OpenTasks, passe-le sur son propre stockage.</string>
-    <string name="message_write_permission_lost">Task Norris n\'a plus le droit de modifier les tâches.</string>
     <string name="message_write_failed">La modification n\'a pas pu être enregistrée.</string>
 
     <!-- Liste vide : une phrase au hasard à chaque affichage. Ne jamais nommer l'acteur. -->
@@ -88,7 +60,6 @@
     <string name="checked_mode_delete">Supprimer</string>
     <string name="checked_mode_delete_description">Ils sont supprimés tout de suite, avec quelques secondes pour annuler.</string>
     <string name="list_settings_color_section">Couleur et nom</string>
-    <string name="list_settings_color_note">Ils viennent de Nextcloud. Change-les dans Agendula ou sur le site Nextcloud.</string>
 
     <!-- À propos -->
     <string name="item_check">Cocher</string>
@@ -113,10 +84,6 @@
     <string name="settings_rows_compact">Compact</string>
     <string name="settings_suggestions">Suggestions à la saisie</string>
     <string name="settings_sync_section">Synchronisation</string>
-    <string name="settings_agendula_connected">Agendula · connecté</string>
-    <string name="settings_agendula_connected_body">Agendula synchronise avec Nextcloud.</string>
-    <string name="settings_agendula_accounts">Compte\u00A0: %1$s</string>
-    <string name="settings_agendula_not_connected">Agendula · non connecté</string>
 
     <string name="signature">Une liste ne se termine pas. Elle abandonne.</string>
 
@@ -139,26 +106,15 @@
     <string name="settings_suggestions_help">Pendant la saisie, propose ce que tu as déjà saisi dans cette liste.</string>
 
     <!-- À propos -->
-    <string name="about_internet_detail">Tes listes passent par Agendula, qui seul se connecte à ton serveur Nextcloud.</string>
     <string name="about_libraries_open">Déplié</string>
     <string name="about_libraries_closed">Replié</string>
-    <string name="about_credits_agendula">Listes fournies par Agendula, de Jean-Luc Makiola (MIT).</string>
     <string name="about_credits_outfit">Nom de l\'appli en Outfit, sous licence SIL Open Font License.</string>
     <string name="changelog_missing">Le journal des changements n\'est pas disponible dans cette version.</string>
     <string name="changelog_language_note"></string>
 
-    <!-- ===== Synchro intégrée ===== -->
-    <!-- Premier lancement : choix entre la synchro intégrée et Agendula -->
-    <string name="mode_choose_title">Comment synchroniser tes listes\u00A0?</string>
-    <string name="mode_choose_body">Task Norris peut parler lui-même à ton serveur Nextcloud ou CalDAV, ou passer par l\'appli Agendula. Tu pourras changer plus tard dans les réglages.</string>
-    <string name="mode_builtin">Synchro intégrée</string>
-    <string name="mode_builtin_body">Task Norris se connecte lui-même à ton serveur. Aucune autre appli n\'est nécessaire.</string>
-    <string name="mode_agendula">Passer par Agendula</string>
-    <string name="mode_agendula_body">Agendula synchronise. Task Norris affiche ses listes et n\'utilise jamais Internet.</string>
-    <string name="mode_builtin_short">Intégrée</string>
-    <string name="mode_agendula_short">Agendula</string>
+    <!-- ===== Synchro ===== -->
 
-    <!-- Écran d'accueil, synchro intégrée -->
+    <!-- Écran d'accueil : pas de compte, pas de liste, base illisible -->
     <string name="welcome_no_account_title">Connecte ton compte</string>
     <string name="welcome_no_account_body">Ajoute ton compte Nextcloud ou CalDAV. Tes listes sont gardées sur ce téléphone et synchronisées avec ton serveur.</string>
     <string name="welcome_no_synced_lists_title">Aucune liste synchronisée</string>
@@ -166,18 +122,15 @@
     <string name="welcome_open_sync_settings_button">Ouvrir les réglages</string>
     <string name="welcome_storage_error_title">Tes listes ne se lisent pas</string>
     <string name="welcome_storage_error_body">Les listes gardées sur ce téléphone n\'ont pas pu être ouvertes. Réessaie. Si ça continue, retire le compte dans les réglages puis ajoute-le de nouveau\u00A0: rien n\'est supprimé sur le serveur.</string>
-    <string name="welcome_use_builtin_button">Utiliser la synchro intégrée</string>
 
-    <!-- Écran de liste, synchro intégrée -->
+    <!-- Écran de liste -->
     <string name="sync_alert_sign_in">La synchro est arrêtée\u00A0: reconnecte-toi.</string>
     <string name="sync_alert_notices">Des modifications n\'ont pas pu être synchronisées.</string>
     <string name="sync_alert_action">Voir</string>
     <string name="menu_sync_now">Synchroniser maintenant</string>
-    <string name="list_settings_color_note_builtin">Ils viennent de ton serveur. Change-les sur le site de ton serveur.</string>
+    <string name="list_settings_color_note">Ils viennent de ton serveur. Change-les sur le site de ton serveur.</string>
 
     <!-- Réglages : section Synchronisation -->
-    <string name="settings_sync_mode_help_builtin">Task Norris synchronise lui-même avec ton serveur.</string>
-    <string name="settings_sync_mode_help_agendula">Agendula synchronise. Task Norris n\'utilise pas Internet. Les comptes de la synchro intégrée restent sur ce téléphone, en pause.</string>
     <string name="settings_sync_add_account">Ajouter un compte</string>
     <string name="settings_sync_frequency">Synchro en arrière-plan</string>
     <string name="settings_sync_frequency_help">Task Norris synchronise aussi à l\'ouverture et peu après chaque modification. Ce que tu changes sans connexion part au retour du réseau.</string>
@@ -192,7 +145,7 @@
     <string name="sync_interval_manual">Seulement à la main</string>
     <string name="sync_interval_selected">Choisi</string>
 
-    <!-- Un compte de la synchro intégrée -->
+    <!-- Un compte -->
     <string name="account_status_never">Pas encore synchronisé</string>
     <string name="account_status_synced">Dernière synchro\u00A0: %1$s</string>
     <string name="account_status_sign_in">Reconnexion nécessaire</string>
@@ -317,13 +270,12 @@
     <string name="add_account_certificate_trust">Faire confiance à ce certificat</string>
     <string name="add_account_certificate_decline">Ne pas faire confiance</string>
 
-    <!-- À propos : ce que l'appli envoie sur Internet, selon le mode -->
-    <string name="about_internet_agendula_title">Rien dans ce mode.</string>
+    <!-- À propos : ce que l'appli envoie sur Internet -->
     <string name="about_internet_builtin_title">Seulement tes tâches, vers ton serveur.</string>
-    <string name="about_internet_builtin_detail">En synchro intégrée, Task Norris ne parle qu\'au serveur que tu as configuré\u00A0: il envoie et reçoit tes listes, et s\'y connecte avec ton compte. Trouver ce serveur peut demander son adresse à l\'annuaire d\'Internet (DNS). Rien d\'autre ne quitte le téléphone\u00A0: ni statistiques, ni publicité, ni services Google. Ton mot de passe est gardé chiffré sur ce téléphone.</string>
-    <string name="about_credits_sync">Synchro intégrée reprise d\'Agendula et de floret-core, de Jean-Luc Makiola (MIT, Apache-2.0), avec dav4jvm (MPL-2.0).</string>
+    <string name="about_internet_builtin_detail">Task Norris ne parle qu\'au serveur que tu as configuré\u00A0: il envoie et reçoit tes listes, et s\'y connecte avec ton compte. Trouver ce serveur peut demander son adresse à l\'annuaire d\'Internet (DNS). Rien d\'autre ne quitte le téléphone\u00A0: ni statistiques, ni publicité, ni services Google. Ton mot de passe est gardé chiffré sur ce téléphone.</string>
+    <string name="about_credits_sync">Synchro reprise d\'Agendula et de floret-core, de Jean-Luc Makiola (MIT, Apache-2.0), avec dav4jvm (MPL-2.0).</string>
 
-    <plurals name="list_recurring_note_builtin">
+    <plurals name="list_recurring_note">
         <item quantity="one">%1$d tâche récurrente, non affichée ici</item>
         <item quantity="many">%1$d tâches récurrentes, non affichées ici</item>
         <item quantity="other">%1$d tâches récurrentes, non affichées ici</item>
@@ -355,7 +307,7 @@
         <item>Dans App Passwords, crées-en un et donne-lui l\'accès CalDAV.</item>
         <item>Reviens ici et utilise ce mot de passe avec ton adresse Fastmail.</item>
     </string-array>
-    <!-- Permission que d'autres applis demandent pour lire les listes de la synchro intégrée -->
+    <!-- Permission que d'autres applis demandent pour lire les listes -->
     <string name="permission_read_tasks_label">lire tes listes Task Norris</string>
-    <string name="permission_read_tasks_description">Permet à l\'appli de lire les listes et les éléments que Task Norris garde avec sa synchro intégrée. Elle ne peut pas les modifier.</string>
+    <string name="permission_read_tasks_description">Permet à l\'appli de lire les listes et les éléments que Task Norris garde. Elle ne peut pas les modifier.</string>
 </resources>

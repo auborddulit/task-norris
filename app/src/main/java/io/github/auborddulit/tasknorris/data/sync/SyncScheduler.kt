@@ -42,9 +42,6 @@ interface SyncScheduler {
     /** Synchro régulière en arrière-plan toutes les [minutes] minutes ; 0 l'arrête. */
     fun setPeriodic(minutes: Int, intervalChanged: Boolean = false)
 
-    /** Arrête tout : on repasse par Agendula. */
-    fun cancelAll()
-
     /** Vrai pendant qu'une synchro tourne, pour le dire à l'écran. */
     val running: Flow<Boolean>
 }
@@ -95,12 +92,6 @@ class WorkManagerSyncScheduler(private val context: Context) : SyncScheduler {
         )
     }
 
-    override fun cancelAll() {
-        workManager.cancelUniqueWork(SYNC)
-        workManager.cancelUniqueWork(PUSH)
-        workManager.cancelUniqueWork(PERIODIC)
-    }
-
     override val running: Flow<Boolean>
         get() = combine(
             workManager.getWorkInfosForUniqueWorkFlow(SYNC),
@@ -126,7 +117,6 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     override suspend fun doWork(): Result {
         val sync = (applicationContext as? TaskNorrisApplication)?.sync ?: return Result.failure()
-        if (!sync.isBuiltInMode()) return Result.success()
         val results = sync.engine.syncAll()
         // Le réseau a lâché en route : WorkManager réessaie un peu plus tard.
         // Tout autre échec attend le prochain passage (il ne se répare pas seul).

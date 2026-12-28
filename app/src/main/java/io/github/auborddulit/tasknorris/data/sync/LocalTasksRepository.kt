@@ -18,14 +18,14 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /**
- * Les listes et les tâches de la synchro intégrée, gardées dans [SyncDatabase].
+ * Les listes et les tâches, gardées dans [SyncDatabase].
  *
  * Tout marche hors ligne : une écriture change la base tout de suite, marque la
  * tâche « à envoyer » et prévient [onLocalChange], qui programme une synchro.
  * L'ordre (`sorting`) reste sur le téléphone, comme dans Agendula : le changer
  * n'envoie rien.
  *
- * Mêmes exceptions que par Agendula : `UnsupportedOperationException` pour une
+ * Exceptions : `UnsupportedOperationException` pour une
  * liste en lecture seule, `IllegalArgumentException` pour une demande refusée.
  */
 class LocalTasksRepository(

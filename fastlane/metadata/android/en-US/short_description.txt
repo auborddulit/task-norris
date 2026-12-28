@@ -1,1 +1,1 @@
-Simple lists synced with Nextcloud, on its own or through Agendula
+Simple lists synced with Nextcloud or any CalDAV server

@@ -2,7 +2,7 @@ package io.github.auborddulit.tasknorris.domain
 
 import kotlinx.coroutines.flow.Flow
 
-/** Ce que l'écran principal attend de la synchro intégrée. Derrière une interface, pour les tests. */
+/** Ce que l'écran principal attend de la synchro. Derrière une interface, pour les tests. */
 interface BuiltInLists {
     /** Les listes gardées sur le téléphone. */
     val repository: TasksRepository
@@ -14,12 +14,6 @@ interface BuiltInLists {
 
     /** Met en route la synchro régulière en arrière-plan, à la fréquence choisie. */
     suspend fun start()
-
-    /** Arrête toute synchro : on passe par Agendula. Les comptes restent sur le téléphone. */
-    fun stop()
-
-    /** Le mode vient d'être enregistré : les applis qui lisent les listes partagées sont prévenues. */
-    fun modeChanged() = Unit
 }
 
 /** [hasAccounts] : au moins un compte est configuré. [alert] : ce qui demande l'attention de l'utilisateur. */

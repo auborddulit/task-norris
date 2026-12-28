@@ -9,14 +9,10 @@ import io.github.auborddulit.tasknorris.domain.syncAlertFor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import io.github.auborddulit.tasknorris.domain.SyncMode
 import io.github.auborddulit.tasknorris.domain.TasksRepository
 import kotlinx.coroutines.flow.first
 
-/**
- * Tout ce qui fait la synchro intégrée, construit à la main et seulement quand
- * on s'en sert : en mode Agendula, rien d'ici n'est créé (ni base, ni client réseau).
- */
+/** Tout ce qui fait la synchro, construit à la main et seulement quand on s'en sert. */
 class BuiltInSync(
     context: Context,
     private val settings: AppSettings,
@@ -47,12 +43,4 @@ class BuiltInSync(
     override fun syncNow() = scheduler.syncNow()
 
     override suspend fun start() = scheduler.setPeriodic(settings.syncIntervalMinutes.first())
-
-    override fun stop() = scheduler.cancelAll()
-
-    /** En mode Agendula, le fournisseur de listes ne montre plus rien ; en synchro intégrée, il les montre. */
-    override fun modeChanged() = SharedTasks.notifyChange(app)
-
-    /** Un travail de fond resté programmé ne synchronise rien si on est repassé par Agendula. */
-    suspend fun isBuiltInMode(): Boolean = settings.syncMode.first() == SyncMode.BuiltIn
 }

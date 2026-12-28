@@ -64,9 +64,7 @@ import io.github.auborddulit.kit.Selecteur
 import io.github.auborddulit.kit.Separateur
 import io.github.auborddulit.kit.TitreSection
 import io.github.auborddulit.tasknorris.R
-import io.github.auborddulit.tasknorris.domain.SyncMode
 import io.github.auborddulit.tasknorris.ui.sync.BuiltInSyncSettings
-import io.github.auborddulit.tasknorris.ui.sync.SyncModeSetting
 import io.github.auborddulit.tasknorris.ui.sync.SyncSettingsViewModel
 import io.github.auborddulit.tasknorris.domain.AddMode
 import io.github.auborddulit.tasknorris.domain.DisplayPreferences
@@ -74,14 +72,9 @@ import io.github.auborddulit.tasknorris.domain.ListChoice
 import io.github.auborddulit.tasknorris.domain.RowDensity
 import io.github.auborddulit.tasknorris.ui.about.appVersion
 import io.github.auborddulit.tasknorris.ui.list.displayColor
-import io.github.auborddulit.tasknorris.ui.main.WelcomeProblem
-import io.github.auborddulit.tasknorris.ui.welcome.titleRes
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import io.github.auborddulit.kit.base.R as KitR
-
-/** État d'Agendula tel que le montrent les réglages. [problem] nul : connecté. */
-data class AgendulaSummary(val problem: WelcomeProblem?, val accounts: List<String>)
 
 /**
  * Réglages de l'appli, dans l'ordre du guide de style (§ 7) : ce qui est propre à
@@ -92,10 +85,7 @@ data class AgendulaSummary(val problem: WelcomeProblem?, val accounts: List<Stri
 fun AppSettingsScreen(
     choices: List<ListChoice>,
     display: DisplayPreferences,
-    agendula: AgendulaSummary,
-    syncMode: SyncMode?,
     syncSettings: SyncSettingsViewModel,
-    onSyncMode: (SyncMode) -> Unit,
     onAccount: (Long) -> Unit,
     onAddAccount: () -> Unit,
     onBack: () -> Unit,
@@ -227,17 +217,10 @@ fun AppSettingsScreen(
                 }
             }
 
-            // Synchronisation : le mode, puis les comptes de la synchro intégrée ou l'état d'Agendula.
+            // Synchronisation : les comptes et la fréquence.
             item(key = "sync") {
                 TitreSection(stringResource(R.string.settings_sync_section))
-                SyncModeSetting(syncMode, onSyncMode)
-                if (syncMode == SyncMode.BuiltIn) {
-                    BuiltInSyncSettings(syncSettings, onAccount = onAccount, onAddAccount = onAddAccount)
-                } else {
-                    Carte(Modifier.padding(top = 12.dp), interieur = PaddingValues(0.dp), espacement = 0.dp) {
-                        AgendulaRow(agendula)
-                    }
-                }
+                BuiltInSyncSettings(syncSettings, onAccount = onAccount, onAddAccount = onAddAccount)
             }
 
             // 2. Apparence : thème, puis couleur d'accent.
@@ -399,28 +382,5 @@ private fun LanguageSetting() {
         onChoix = { tag ->
             if (tag != selected) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
         },
-    )
-}
-
-/** L'état d'Agendula, en mots : « connecté » ou ce qui manque, puis le compte Nextcloud. */
-@Composable
-private fun AgendulaRow(agendula: AgendulaSummary) {
-    val connected = agendula.problem == null
-    val details = buildList {
-        add(
-            if (agendula.problem == null) {
-                stringResource(R.string.settings_agendula_connected_body)
-            } else {
-                stringResource(agendula.problem.titleRes())
-            },
-        )
-        if (connected && agendula.accounts.isNotEmpty()) {
-            add(stringResource(R.string.settings_agendula_accounts, agendula.accounts.joinToString(", ")))
-        }
-    }
-    LigneReglage(
-        titre = stringResource(if (connected) R.string.settings_agendula_connected else R.string.settings_agendula_not_connected),
-        sousTitre = details.joinToString("\n"),
-        couleurTitre = if (connected) Kit.couleurs.texte else Kit.couleurs.erreur,
     )
 }

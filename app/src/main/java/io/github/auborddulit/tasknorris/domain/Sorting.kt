@@ -3,7 +3,7 @@ package io.github.auborddulit.tasknorris.domain
 /**
  * Écart entre deux valeurs de `sorting` successives. Il laisse de la place pour
  * glisser un élément entre deux autres sans renuméroter toute la liste : chaque
- * écriture marque la tâche pour la prochaine synchro d'Agendula.
+ * écriture marque la tâche pour la prochaine synchro.
  */
 const val SORTING_STEP = 1000L
 

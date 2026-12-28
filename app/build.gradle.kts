@@ -36,7 +36,7 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = numeroFabrication
-        versionName = "0.3.$numeroFabrication"
+        versionName = "0.4.$numeroFabrication"
     }
 
     signingConfigs {
@@ -148,12 +148,7 @@ dependencies {
 // exemple parce qu'une dépendance en ajoute une. Pour en permettre une nouvelle,
 // il faut l'écrire ici, avec sa raison.
 val allowedPermissions = listOf(
-    // Mode « Passer par Agendula » : lire et écrire ses tâches (version normale et « offline »).
-    "de.jeanlucmakiola.agendula.permission.READ_TASKS",
-    "de.jeanlucmakiola.agendula.permission.WRITE_TASKS",
-    "de.jeanlucmakiola.agendula.offline.permission.READ_TASKS",
-    "de.jeanlucmakiola.agendula.offline.permission.WRITE_TASKS",
-    // Synchro intégrée : parler au serveur CalDAV que l'utilisateur configure.
+    // Synchro : parler au serveur CalDAV que l'utilisateur configure.
     "android.permission.INTERNET",
     // WorkManager (synchro en arrière-plan) : attendre le réseau, finir une synchro
     // écran éteint, reprendre le planning après un redémarrage du téléphone.

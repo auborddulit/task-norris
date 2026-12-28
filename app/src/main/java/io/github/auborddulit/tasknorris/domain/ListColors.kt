@@ -3,7 +3,7 @@ package io.github.auborddulit.tasknorris.domain
 import kotlin.math.pow
 
 /**
- * Couleurs des listes : la couleur vient d'Agendula ou de Nextcloud et peut manquer
+ * Couleurs des listes : la couleur vient du serveur et peut manquer
  * de contraste avec le fond (un bleu foncé en thème sombre, un jaune en thème clair).
  * Couleurs en ARGB, sans dépendance à Android.
  */

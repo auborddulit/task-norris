@@ -5,8 +5,7 @@ import android.net.Uri
 
 /**
  * Ce que Task Norris montre aux autres applis (par exemple un widget d'agenda), en
- * lecture seule : les listes de la synchro intégrée et leurs éléments. En mode
- * « Passer par Agendula », il ne montre rien : ces listes se lisent déjà chez Agendula.
+ * lecture seule : ses listes et leurs éléments.
  *
  * Le contrat complet est décrit dans `docs/reference/fournisseur-task-norris.md`.
  */
@@ -28,7 +27,7 @@ object SharedTasks {
     /** `<paquet>.tasks` : la version de test (….debug) a son propre fournisseur. */
     fun authority(context: Context) = "${context.packageName}.tasks"
 
-    /** `<paquet>.permission.READ_TASKS`, à demander à l'utilisateur comme celle d'Agendula. */
+    /** `<paquet>.permission.READ_TASKS`, à demander à l'utilisateur. */
     fun permission(context: Context) = "${context.packageName}.permission.READ_TASKS"
 
     fun contentUri(context: Context): Uri = Uri.parse("content://${authority(context)}")

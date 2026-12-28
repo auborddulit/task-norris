@@ -34,14 +34,14 @@ class DataStoreSuggestionHistory(private val dataStore: DataStore<Preferences>) 
         }
     }
 
-    override suspend fun forgetListsExcept(listIds: Set<Long>, within: LongRange) {
+    override suspend fun forgetListsExcept(listIds: Set<Long>) {
         dataStore.edit { prefs ->
             prefs.asMap().keys
                 .filter { key ->
                     if (!key.name.startsWith(PREFIX)) return@filter false
                     // Une clé illisible n'appartient à aucune liste : elle part aussi.
                     val id = key.name.removePrefix(PREFIX).toLongOrNull() ?: return@filter true
-                    id in within && id !in listIds
+                    id !in listIds
                 }
                 .forEach { prefs.remove(it) }
         }

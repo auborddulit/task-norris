@@ -4,7 +4,7 @@ package io.github.auborddulit.tasknorris.domain
 data class ListContent(
     val todo: List<Task>,
     val done: List<Task>,
-    /** Tâches récurrentes masquées, gérées dans Agendula. */
+    /** Tâches récurrentes masquées. */
     val recurringCount: Int,
 ) {
     val isEmpty: Boolean get() = todo.isEmpty() && done.isEmpty()
@@ -37,9 +37,9 @@ fun buildListContent(tasks: List<Task>): ListContent {
 
 /**
  * Choix de l'utilisateur pour les onglets. [order] : ordre des listes (celles
- * qui n'y sont pas suivent, dans l'ordre d'Agendula). [choices] : listes
+ * qui n'y sont pas suivent, dans leur ordre d'origine). [choices] : listes
  * cochées (vrai) ou décochées (faux) ; sans choix, une liste est affichée si
- * elle est visible dans Agendula.
+ * elle est visible.
  */
 data class TabPreferences(
     val order: List<Long> = emptyList(),
@@ -49,7 +49,7 @@ data class TabPreferences(
 /** Une liste dans les réglages, et si elle est affichée en onglet. */
 data class ListChoice(val list: TaskList, val shown: Boolean)
 
-/** Toutes les listes d'Agendula, dans l'ordre choisi, avec leur choix d'affichage. */
+/** Toutes les listes, dans l'ordre choisi, avec leur choix d'affichage. */
 fun arrangeLists(lists: List<TaskList>, prefs: TabPreferences): List<ListChoice> {
     val position = prefs.order.withIndex().associate { (index, id) -> id to index }
     return lists.withIndex()

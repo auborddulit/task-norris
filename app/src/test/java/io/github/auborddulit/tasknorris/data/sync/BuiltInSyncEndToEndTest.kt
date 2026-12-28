@@ -5,7 +5,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.jeanlucmakiola.caldav.CalDavDiscovery
 import de.jeanlucmakiola.caldav.DnsResolver
 import de.jeanlucmakiola.caldav.ServerTrust
-import io.github.auborddulit.tasknorris.domain.SyncMode
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.domain.planAppend
@@ -99,7 +98,7 @@ class BuiltInSyncEndToEndTest {
         val lists = repository.observeLists().first()
         assertEquals(listOf("Courses", "Liste partagée"), lists.map(TaskList::name))
         assertEquals(listOf(false, true), lists.map(TaskList::readOnly))
-        assertTrue("les listes de la synchro intégrée ont leurs propres identifiants", lists.all { it.id in SyncMode.BuiltIn.listIds })
+        assertTrue("les listes ont des identifiants qui ne changent pas de plage", lists.all { it.id >= SyncDatabase.FIRST_LIST_ID })
     }
 
     @Test
