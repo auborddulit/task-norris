@@ -12,7 +12,6 @@ class FakeBuiltInLists(
 
     var syncRequests = 0
     var started = 0
-    var stopped = 0
 
     /** Fait échouer la mise en route, comme une base locale illisible. */
     var startFailure: Exception? = null
@@ -26,7 +25,4 @@ class FakeBuiltInLists(
         started++
     }
 
-    override fun stop() {
-        stopped++
-    }
 }

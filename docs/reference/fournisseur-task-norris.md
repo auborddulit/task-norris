@@ -1,11 +1,7 @@
 # Fournisseur de listes de Task Norris
 
-Task Norris montre aux autres applis, **en lecture seule**, les listes de la
-synchro intégrée. Un widget d'agenda (Inspector Widget, par exemple) peut ainsi
-afficher leurs éléments.
-
-En mode « Passer par Agendula », le fournisseur ne renvoie rien : ces listes se
-lisent déjà dans le fournisseur d'Agendula.
+Task Norris montre aux autres applis, **en lecture seule**, ses listes. Un widget
+d'agenda (Inspector Widget, par exemple) peut ainsi afficher leurs éléments.
 
 ## Accès
 
@@ -19,7 +15,7 @@ lisent déjà dans le fournisseur d'Agendula.
   `<queries><package android:name="io.github.auborddulit.tasknorris" /></queries>`.
 - Changements : observer `content://io.github.auborddulit.tasknorris.tasks` avec
   `notifyForDescendants = true`. Une notification part à chaque écriture dans la
-  base de la synchro intégrée, et quand l'utilisateur change de mode.
+  base de Task Norris.
 
 ## Tables
 

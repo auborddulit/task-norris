@@ -3,9 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-        Internet : seulement pour la synchro intégrée, et seulement vers le serveur
-        que l'utilisateur configure. En mode « Passer par Agendula », l'appli ne
-        s'en sert pas. Aucune statistique, aucune publicité, aucun service Google.
+        Internet : seulement pour la synchro, et seulement vers le serveur que
+        l'utilisateur configure. Aucune statistique, aucune publicité, aucun
+        service Google.
         La liste complète des permissions permises est dans app/build.gradle.kts :
         la compilation échoue si une autre apparaît.
     -->
@@ -16,14 +16,8 @@
         android:name="android.permission.FOREGROUND_SERVICE"
         tools:node="remove" />
 
-    <!-- Fournisseur de tâches d'Agendula, version normale et version « offline ». -->
-    <uses-permission android:name="de.jeanlucmakiola.agendula.permission.READ_TASKS" />
-    <uses-permission android:name="de.jeanlucmakiola.agendula.permission.WRITE_TASKS" />
-    <uses-permission android:name="de.jeanlucmakiola.agendula.offline.permission.READ_TASKS" />
-    <uses-permission android:name="de.jeanlucmakiola.agendula.offline.permission.WRITE_TASKS" />
-
     <!--
-        Lecture des listes de la synchro intégrée par d'autres applis (un widget
+        Lecture des listes par d'autres applis (un widget
         d'agenda, par exemple) : l'utilisateur l'accorde à chaque appli, comme
         Android le demande pour les données personnelles. Lecture seule.
     -->
@@ -32,14 +26,6 @@
         android:description="@string/permission_read_tasks_description"
         android:label="@string/permission_read_tasks_label"
         android:protectionLevel="dangerous" />
-
-    <!-- Rend Agendula visible : version installée, fournisseur, lancement de l'appli. -->
-    <queries>
-        <package android:name="de.jeanlucmakiola.agendula" />
-        <package android:name="de.jeanlucmakiola.agendula.offline" />
-        <provider android:authorities="de.jeanlucmakiola.agendula.tasks" />
-        <provider android:authorities="de.jeanlucmakiola.agendula.offline.tasks" />
-    </queries>
 
     <application
         android:name=".TaskNorrisApplication"
@@ -62,7 +48,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Listes de la synchro intégrée, en lecture seule (voir docs/reference/fournisseur-task-norris.md). -->
+        <!-- Les listes, en lecture seule (voir docs/reference/fournisseur-task-norris.md). -->
         <provider
             android:name=".data.share.SharedTasksProvider"
             android:authorities="${applicationId}.tasks"

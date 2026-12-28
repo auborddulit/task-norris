@@ -3,7 +3,6 @@ package io.github.auborddulit.tasknorris.data.sync
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.auborddulit.tasknorris.domain.AppendPlan
-import io.github.auborddulit.tasknorris.domain.SyncMode
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.domain.sync.SyncRow
@@ -82,7 +81,7 @@ class LocalTasksRepositoryTest {
         assertEquals(listOf("Courses", "Maison", "Partagée"), lists.map(TaskList::name))
         assertEquals(listOf(false, false, true), lists.map(TaskList::readOnly))
         assertTrue(lists.all { it.accountName == "chuck@cloud" && it.visible })
-        assertEquals(SyncMode.FIRST_BUILT_IN_LIST_ID, lists.minOf(TaskList::id))
+        assertEquals(SyncDatabase.FIRST_LIST_ID, lists.minOf(TaskList::id))
     }
 
     @Test

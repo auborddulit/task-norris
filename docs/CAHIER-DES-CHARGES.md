@@ -1,17 +1,16 @@
 # Task Norris — cahier des charges
 
-16 décembre 2026, mis à jour le 17 décembre 2026 (synchro intégrée)
+16 décembre 2026, mis à jour le 28 décembre 2026 (retrait du mode Agendula)
 
 ## Objet et principe
 
-Task Norris est une appli Android de listes simples, synchronisées avec Nextcloud. Il propose deux modes, au choix de l'utilisateur :
+Task Norris est une appli Android de listes simples, synchronisées avec Nextcloud. Il garde les listes sur le téléphone et parle lui-même au serveur CalDAV. Le code de synchro est repris d'Agendula.
 
-- **Synchro intégrée** : Task Norris garde les listes sur le téléphone et parle lui-même au serveur CalDAV. Le code de synchro est repris d'Agendula.
-- **Passer par Agendula** : Agendula fait la synchro CalDAV, Task Norris ne fait que l'affichage et n'envoie rien sur Internet. C'était le seul mode jusqu'à la version 0.2.0.
+Jusqu'à la version 0.3, un second mode, « Passer par Agendula », laissait la synchro à l'appli Agendula. Il a été retiré en 0.4.
 
 - **Usage visé** : une seule personne, surtout sur téléphone, avec quatre listes au départ : Courses perso, Courses pro, Mémo perso, Mémo pro.
 - **Ce que fait l'appli** : afficher des listes en onglets, cocher, ajouter, modifier, déplacer et réordonner des éléments.
-- **Ce qu'elle ne fait pas** : pas de dates, de rappels, de priorités ni de sous-tâches dans l'interface. Les listes se créent, se renomment et changent de couleur sur Nextcloud (ou dans Agendula).
+- **Ce qu'elle ne fait pas** : pas de dates, de rappels, de priorités ni de sous-tâches dans l'interface. Les listes se créent, se renomment et changent de couleur sur Nextcloud.
 - **Ton** : interface sobre, celle du [kit graphisme commun](https://github.com/auborddulit/kit-graphisme-app) des applis d'auborddulit. L'humour pince-sans-rire est réservé aux écrans vides.
 
 ## Décisions techniques
@@ -23,26 +22,21 @@ L'appli vise Android 10 et plus, en Kotlin et Jetpack Compose.
 | Nom affiché | Task Norris |
 | Identifiant Android (`applicationId`) | `io.github.auborddulit.tasknorris` |
 | Dépôt | [github.com/auborddulit/task-norris](https://github.com/auborddulit/task-norris) |
-| Android minimum | Android 10 (API 29), comme Agendula |
+| Android minimum | Android 10 (API 29) |
 | Android cible | La dernière API stable au moment du build |
 | Langage et interface | Kotlin, Jetpack Compose, Material 3, et le kit graphisme commun (sous-module Git `kit-graphisme-app/`, licence MIT) |
 | Langues | Français et anglais. Par défaut, l'appli suit la langue du système |
 | Licence | AGPL-3.0-or-later |
-| Réseau | Permission `INTERNET`, pour parler uniquement au serveur que l'utilisateur configure (synchro intégrée). En mode Agendula, aucune requête. Pas de statistiques, pas de publicité, pas de services Google |
-| Permissions | Liste fermée, vérifiée à chaque compilation : les quatre permissions d'Agendula, `INTERNET`, `ACCESS_NETWORK_STATE`, et celles de la synchro en arrière-plan (`WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`) |
+| Réseau | Permission `INTERNET`, pour parler uniquement au serveur que l'utilisateur configure. Pas de statistiques, pas de publicité, pas de services Google |
+| Permissions | Liste fermée, vérifiée à chaque compilation : `INTERNET`, `ACCESS_NETWORK_STATE`, et celles de la synchro en arrière-plan (`WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`) |
 | Identifiants | Chiffrés avec le Keystore Android, jamais écrits dans les journaux |
-| Synchro intégrée | Code repris d'Agendula (MIT) et de floret-core (Apache-2.0, avec dav4jvm en MPL-2.0), mentions dans `NOTICE.md` ; base locale SQLite ; planification par WorkManager |
-| Stockage propre | Jetpack DataStore pour les réglages et l'historique des suggestions. En synchro intégrée, une base locale pour les listes et les comptes |
+| Synchro | Code repris d'Agendula (MIT) et de floret-core (Apache-2.0, avec dav4jvm en MPL-2.0), mentions dans `NOTICE.md` ; base locale SQLite ; planification par WorkManager |
+| Stockage propre | Jetpack DataStore pour les réglages et l'historique des suggestions. Une base locale pour les listes et les comptes |
 | Glisser-déposer | Une bibliothèque de réordonnancement pour `LazyColumn` (par exemple *Reorderable* de Calvin-LL), ou une implémentation maison |
-| Version d'Agendula requise | En mode Agendula : 1.2.0 ou plus, la version qui a ouvert le fournisseur de tâches aux autres applis |
 
 Les dépendances restent au strict minimum. Chaque bibliothèque ajoutée doit avoir une licence compatible avec l'AGPL.
 
-## Les deux modes de synchronisation
-
-Le mode se choisit au premier lancement, sur un écran dédié, et se change dans les réglages, section « Synchronisation ». Une mise à jour depuis une version d'avant les deux modes reste en mode Agendula, sans rien demander.
-
-**Synchro intégrée**
+## Synchronisation
 
 - « Ajouter un compte » offre les mêmes possibilités qu'Agendula, en quatre étapes (service, adresse, connexion, listes) :
   - Nextcloud : adresse du serveur, puis connexion approuvée dans le navigateur (Login Flow v2). Le mot de passe n'est jamais saisi dans l'appli ; le serveur crée un mot de passe d'application, rendu au serveur s'il ne sert finalement pas. Repli possible sur un nom et un mot de passe ;
@@ -50,67 +44,14 @@ Le mode se choisit au premier lancement, sur un écran dédié, et se change dan
   - autre serveur CalDAV : adresse, nom d'utilisateur, mot de passe ;
   - adresse en `http` : acceptée après un avertissement explicite ; certificat auto-signé : accepté après affichage de son empreinte.
 - Les listes sont gardées sur le téléphone. Tout se fait sans réseau ; les changements partent dès qu'il revient.
-- Comportement à l'écran identique au mode Agendula : cocher = terminé, ordre gardé sur le téléphone, sous-tâches, listes en lecture seule.
+- Cocher = terminé (`STATUS:COMPLETED`). L'ordre des éléments (`sorting`) reste sur le téléphone et n'est pas envoyé à Nextcloud. Un élément coché garde le sien, donc il revient à sa place quand on le décoche.
+- Une liste que le serveur met en lecture seule s'affiche sans case à cocher ni champ d'ajout.
+- Sous-tâches créées ailleurs : affichées à plat. Supprimer une tâche mère supprime ses sous-tâches, et la barre « Annuler » les ramène toutes.
 - Tout ce que Task Norris ne montre pas (dates, rappels, notes, propriétés d'autres applis) est conservé tel quel sur le serveur.
 - Conflit : si une tâche a changé à la fois sur le téléphone et sur le serveur, la version du serveur gagne. La modification abandonnée est signalée par un bandeau et listée dans les réglages du compte.
 - Mot de passe refusé : le compte s'arrête et demande de se reconnecter ; les modifications en attente sont gardées.
 - Synchro à l'ouverture de l'appli, peu après chaque modification, à la demande (« Synchroniser maintenant », dans le menu ⋮ et les réglages) et en arrière-plan à la fréquence choisie (15 min, 30 min, 1 h, 2 h, 4 h par défaut, 12 h, 1 jour, ou jamais).
 - Retirer un compte ne supprime rien sur le serveur.
-
-**Passer d'un mode à l'autre**
-
-Les deux modes ont chacun leurs listes : rien n'est copié de l'un à l'autre. Les réglages par liste et les suggestions d'un mode sont gardés pendant qu'on utilise l'autre. Passer en mode Agendula arrête la synchro intégrée ; les comptes restent enregistrés.
-
-## Source des données en mode Agendula : le fournisseur de tâches d'Agendula
-
-Task Norris lit et écrit les tâches par le fournisseur de contenu (`ContentProvider`) d'Agendula. Celui-ci suit le contrat OpenTasks. Toute écriture passe par le même code que dans Agendula, donc la tâche est marquée pour la prochaine synchro CalDAV. Référence : `docs/CONTENT_PROVIDER.md` dans le dépôt d'Agendula, sur [codeberg.org/jlmakiola/agendula](https://codeberg.org/jlmakiola/agendula).
-
-**Task Norris ne parle jamais au réseau : Agendula fait la synchro.**
-
-```mermaid
-flowchart LR
-    NC["Nextcloud<br/>tâches sur le serveur"] <-->|CalDAV| AG["Agendula<br/>synchro + stockage"]
-    AG <-->|fournisseur de tâches| TN["Task Norris<br/>affichage seulement, aucun réseau"]
-    TN <-->|sur le téléphone| DS["DataStore<br/>réglages, suggestions"]
-```
-
-Nextcloud ne parle qu'à Agendula. Task Norris ne passe que par le fournisseur de tâches d'Agendula, et garde ses réglages sur le téléphone.
-
-**Accès**
-
-- Autorité : `de.jeanlucmakiola.agendula.tasks`
-- Permissions : `de.jeanlucmakiola.agendula.permission.READ_TASKS` et `…WRITE_TASKS`. Elles sont de niveau `dangerous`, donc demandées à l'exécution.
-- Visibilité du paquet : `<provider android:authorities="de.jeanlucmakiola.agendula.tasks" />` dans `<queries>` du manifeste.
-- Changements : un `ContentObserver` sur `content://de.jeanlucmakiola.agendula.tasks`, avec `notifyForDescendants = true`.
-
-**Tables utilisées**
-
-| Table | Accès | Colonnes utilisées |
-| --- | --- | --- |
-| `tasklists` | Lecture seule | `_id`, `list_name`, `list_color`, `visible`, `account_name` |
-| `tasks` | Lecture, ajout, modification, suppression | `_id`, `list_id`, `title`, `status`, `is_closed`, `sorting`, `parent_id`, `rrule`, `original_instance_id`, `_deleted` |
-
-**Opérations**
-
-| Action dans Task Norris | Écriture dans Agendula |
-| --- | --- |
-| Ajouter un élément | `insert` dans `tasks` : `list_id`, `title`, `sorting` = le plus grand de la liste + 1 |
-| Cocher | `update` : `status` = 2 (terminé). Agendula remplit l'heure de fin et le pourcentage |
-| Décocher | `update` : `status` = 0 (à faire) |
-| Modifier le texte | `update` : `title` |
-| Déplacer vers une autre liste | `update` : `list_id`, et `sorting` placé en bas de la liste cible |
-| Réordonner | `update` de `sorting` sur les éléments déplacés, en un seul `applyBatch` |
-| Supprimer | `delete` sur `tasks/<id>`. Dans une liste synchronisée, la tâche reste cachée jusqu'à ce que la synchro l'enlève du serveur |
-
-**Ordre des éléments.** Agendula garde `sorting` sur le téléphone et ne l'envoie pas à Nextcloud. C'est voulu : l'ordre ne se transmet pas au site Nextcloud. Un élément coché garde son `sorting`, donc il revient à sa place quand on le décoche.
-
-**Cas à gérer**
-
-- Agendula n'est pas installé, ou sa version est antérieure à 1.2.0 : un écran d'accueil explique quoi installer, avec un lien vers F-Droid.
-- Permission refusée : le même écran, avec un bouton pour la redemander.
-- Agendula fonctionne « par-dessus » Tasks.org ou OpenTasks : les tables sont vides et les écritures refusées (`IllegalStateException`). Un message demande de passer Agendula sur son propre stockage.
-- Liste en lecture seule côté serveur : l'écriture est refusée (`UnsupportedOperationException`). La liste est affichée sans case à cocher ni champ d'ajout.
-- Sous-tâches créées ailleurs : affichées à plat. Supprimer une tâche mère supprime ses sous-tâches : elles disparaissent avec elle, et la barre « Annuler » les ramène toutes.
 
 ## Fonctions
 
@@ -137,7 +78,7 @@ Chaque liste s'affiche dans un onglet. On y coche, ajoute, modifie, déplace et 
 
 **Réordonner**
 
-- Une poignée ≡ à droite de chaque élément à faire, à attraper pour le glisser. L'ordre est enregistré dans Agendula et reste sur le téléphone.
+- Une poignée ≡ à droite de chaque élément à faire, à attraper pour le glisser. L'ordre est enregistré sur le téléphone.
 - Les éléments cochés n'ont pas de poignée.
 
 **Éléments cochés**, réglable pour chaque liste :
@@ -186,16 +127,15 @@ Les maquettes sont sur [Task Norris — maquettes](https://claude.ai/artifact/RH
 | --- | --- |
 | Liste (principal) | En-tête (icône, nom, menu ⋮, roue ⚙), onglets, éléments à faire avec poignée, section « Cochés · N », champ d'ajout ou bouton flottant « Ajouter » |
 | Appui long | Feuille du bas : Modifier le texte, Déplacer vers une autre liste (les autres listes en boutons de couleur), Supprimer en rouge |
-| Menu ⋮ | Partager la liste, Vider les cochés (N), Réglages de la liste ; en synchro intégrée, aussi « Synchroniser maintenant » |
+| Menu ⋮ | Partager la liste, Vider les cochés (N), Réglages de la liste , « Synchroniser maintenant » |
 | Saisie | Jusqu'à 3 suggestions au-dessus du champ, sous le titre « Déjà saisis » |
 | Liste vide | Icône grise, phrase au hasard, barre « Annuler » après une suppression |
-| Réglages d'une liste | Choix pour les éléments cochés (masquer, barrer en bas, supprimer), et un rappel que la couleur et le nom se changent dans Agendula, avec un bouton pour l'ouvrir (en synchro intégrée : sur le serveur, sans bouton) |
-| Réglages de l'appli | En cartes, dans l'ordre : listes affichées et leur ordre, affichage (ajout, lignes, suggestions), synchronisation (mode ; puis comptes, fréquence et « Synchroniser maintenant », ou l'état d'Agendula), apparence (thème, accent), langue, « À propos », puis la version et la licence en pied de page |
-| Choix du mode (sans maquette) | Au premier lancement d'une installation neuve : « Synchro intégrée » ou « Passer par Agendula », avec une phrase pour chacun |
+| Réglages d'une liste | Choix pour les éléments cochés (masquer, barrer en bas, supprimer), et un rappel que la couleur et le nom se changent sur le serveur |
+| Réglages de l'appli | En cartes, dans l'ordre : listes affichées et leur ordre, affichage (ajout, lignes, suggestions), synchronisation (comptes, fréquence et « Synchroniser maintenant »), apparence (thème, accent), langue, « À propos », puis la version et la licence en pied de page |
 | Ajouter un compte (sans maquette) | Assistant en étapes numérotées : service, adresse, connexion (navigateur ou mot de passe), listes à synchroniser, résumé |
 | Compte (sans maquette) | État de la dernière synchro, se reconnecter, listes synchronisées, modifications abandonnées et tâches mises de côté, retirer le compte (avec confirmation) |
-| À propos | Icône, nom et signature, version et « Quoi de neuf » (le CHANGELOG), ce que l'appli envoie sur Internet (rien en mode Agendula ; en synchro intégrée, seulement les tâches, vers le serveur configuré), licence, code source, auteur, bibliothèques et leurs licences, crédits |
-| Accueil (sans maquette) | En mode Agendula, si Agendula manque, est trop ancien, n'a pas la permission ou n'utilise pas son propre stockage : une explication, un bouton d'action, et un second bouton pour passer en synchro intégrée. En synchro intégrée, sans compte : « Ajouter un compte », et un second bouton pour passer par Agendula |
+| À propos | Icône, nom et signature, version et « Quoi de neuf » (le CHANGELOG), ce que l'appli envoie sur Internet (seulement les tâches, vers le serveur configuré), licence, code source, auteur, bibliothèques et leurs licences, crédits |
+| Accueil (sans maquette) | Sans compte : « Ajouter un compte ». Sans liste synchronisée : un bouton vers les réglages. Base illisible : « Réessayer » |
 
 **Repères visuels**
 
@@ -206,17 +146,16 @@ Les maquettes sont sur [Task Norris — maquettes](https://claude.ai/artifact/RH
 
 ## Réglages et stockage local
 
-Tous les réglages restent sur le téléphone, dans Jetpack DataStore. Rien n'est envoyé à Agendula ni à Nextcloud.
+Tous les réglages restent sur le téléphone, dans Jetpack DataStore. Rien n'est envoyé à Nextcloud.
 
 | Réglage | Valeurs | Par défaut | Portée |
 | --- | --- | --- | --- |
-| Mode de synchronisation | Synchro intégrée / passer par Agendula | À choisir au premier lancement ; Agendula après une mise à jour | Appli |
-| Fréquence de la synchro intégrée | 15 min, 30 min, 1 h, 2 h, 4 h, 12 h, 1 jour, jamais | 4 h | Appli |
+| Fréquence de la synchro | 15 min, 30 min, 1 h, 2 h, 4 h, 12 h, 1 jour, jamais | 4 h | Appli |
 
 | Réglage | Valeurs | Par défaut | Portée |
 | --- | --- | --- | --- |
-| Listes affichées | Les listes d'Agendula, cochées ou non | Toutes, jusqu'à ce que l'utilisateur choisisse | Appli |
-| Ordre des onglets | Glisser-déposer dans les réglages | Ordre d'Agendula | Appli |
+| Listes affichées | Les listes synchronisées, cochées ou non | Toutes, jusqu'à ce que l'utilisateur choisisse | Appli |
+| Ordre des onglets | Glisser-déposer dans les réglages | Ordre des comptes et de leurs listes | Appli |
 | Mode d'ajout | Champ en bas / bouton + flottant | Champ en bas | Appli |
 | Hauteur des lignes | Confort (56 dp) / compacte (44 dp) | Confort | Appli |
 | Thème | Système / clair / sombre | Système | Appli |
@@ -226,7 +165,7 @@ Tous les réglages restent sur le téléphone, dans Jetpack DataStore. Rien n'es
 | Éléments cochés | Masquer / barrer en bas / supprimer | Barrer en bas | Par liste |
 | Dernière liste ouverte | Identifiant de liste | La première | Appli |
 
-Les réglages par liste utilisent l'`_id` de la liste dans Agendula, ou celui de la base locale en synchro intégrée (à partir d'un milliard, pour ne jamais se confondre). Une liste qui disparaît disparaît des onglets, et ses réglages sont effacés ; les réglages des listes de l'autre mode sont gardés. La langue passe par l'API de langue par appli d'Android 13, avec AppCompat pour Android 10 à 12. L'historique des suggestions suit les mêmes règles que les réglages par liste. Le thème et l'accent sont enregistrés avec les clés du kit (`systeme`, `clair`, `sombre`) ; les valeurs des versions précédentes (`Auto`, `Light`, `Dark`) sont converties au premier lancement.
+Les réglages par liste utilisent l'identifiant de la liste dans la base locale (à partir d'un milliard). Une liste qui disparaît disparaît des onglets, et ses réglages sont effacés. La langue passe par l'API de langue par appli d'Android 13, avec AppCompat pour Android 10 à 12. L'historique des suggestions suit les mêmes règles que les réglages par liste. Le thème et l'accent sont enregistrés avec les clés du kit (`systeme`, `clair`, `sombre`) ; les valeurs des versions précédentes (`Auto`, `Light`, `Dark`) sont converties au premier lancement.
 
 ## Identité visuelle
 
@@ -253,13 +192,12 @@ Pour l'ajout à Arcticons, il faut proposer le SVG dans le dossier `newicons` de
 La première version se limite aux listes simples. Ces points sont exclus, ou repoussés à plus tard :
 
 - Dates, rappels, priorités et sous-tâches dans l'interface.
-- Créer, renommer, colorer ou supprimer une liste : ça se fait dans Agendula ou sur Nextcloud.
+- Créer, renommer, colorer ou supprimer une liste : ça se fait sur Nextcloud.
 - Synchroniser l'ordre des éléments ou des onglets avec Nextcloud.
-- Copier les listes d'un mode de synchronisation vers l'autre.
 - Reprendre une connexion par navigateur interrompue par l'arrêt de l'appli par Android : il faut la relancer.
 - Partager une liste avec une autre personne.
 - Widget sur l'écran d'accueil.
-- Fonctionner avec Tasks.org ou OpenTasks. Le contrat est le même, donc c'est possible plus tard en changeant d'autorité.
+- Passer par une autre appli de tâches (Agendula, Tasks.org, OpenTasks) pour la synchro.
 - Version iPhone, web ou ordinateur.
 
 ## Livraison et maintenance
@@ -271,8 +209,8 @@ GitHub Actions compile l'appli. Aucun ordinateur avec Android Studio n'est néce
 - `app/` : le code Kotlin et Compose, avec les ressources du kit d'icône.
 - `branding/` : les originaux SVG, le logo avec le nom, les versions Arcticons et l'icône 512 px.
 - `docs/CAHIER-DES-CHARGES.md` : ce document, exporté en Markdown.
-- `CLAUDE.md` : les règles du projet pour Claude Code. Il contient les décisions de ce document, le contrat du fournisseur d'Agendula, les conventions de code et les commandes de build et de test.
-- `README.md` en français et en anglais, avec le logo, ce que fait l'appli et les deux modes de synchronisation.
+- `CLAUDE.md` : les règles du projet pour Claude Code. Il contient les décisions de ce document, les conventions de code et les commandes de build et de test.
+- `README.md` en français et en anglais, avec le logo, ce que fait l'appli et comment elle synchronise.
 - `LICENSE` : le texte de l'AGPL-3.0.
 - `NOTICE.md` : les mentions de licence du code repris d'Agendula et de floret-core.
 - `third_party/floret-core/` : la copie, non modifiée, de la couche CalDAV de floret-core.
@@ -287,25 +225,18 @@ GitHub Actions compile l'appli. Aucun ordinateur avec Android Studio n'est néce
 **Tests**
 
 - Tests unitaires de la logique sans Android : ordre et renumérotation de `sorting`, modes des éléments cochés, suggestions, format du partage en texte.
-- Un test d'intégration contre un faux fournisseur qui suit le contrat d'Agendula.
-- Synchro intégrée : lecture et écriture des VTODO, déroulement de la synchro et conflits en tests unitaires ; la base locale, l'assistant de connexion et une synchro de bout en bout contre un faux serveur CalDAV local. Aucun test ne sort sur Internet.
+- Synchro : lecture et écriture des VTODO, déroulement de la synchro et conflits en tests unitaires ; la base locale, l'assistant de connexion et une synchro de bout en bout contre un faux serveur CalDAV local. Aucun test ne sort sur Internet.
 
 **Maintenance**
 
-- Suivre les notes de version d'Agendula, et surtout tout changement de `docs/CONTENT_PROVIDER.md`.
 - Garder les dépendances à jour avec Dependabot ou Renovate.
 - Ajouter un `CHANGELOG.md` au format Keep a Changelog.
 
 ## Points à vérifier
 
-Ces points se vérifient au début du développement, sur un vrai téléphone avec Agendula et Nextcloud.
+Ces points se vérifient sur un vrai téléphone avec Nextcloud.
 
-- [ ] **Synchro intégrée sur un vrai serveur.** Elle n'a été testée que contre un faux serveur local. À vérifier sur le téléphone : la connexion par chaque option, l'aller-retour avec Nextcloud, le mode avion, le passage d'un mode à l'autre, et la mise à jour depuis 0.2.0.
+- [ ] **Synchro sur un vrai serveur.** Elle n'a été testée que contre un faux serveur local. À vérifier sur le téléphone : la connexion par chaque option, l'aller-retour avec Nextcloud, le mode avion, et la mise à jour depuis 0.3 (y compris depuis le mode Agendula).
 - [ ] **Chiffrement du mot de passe.** Le Keystore Android n'existe pas dans les tests : à vérifier qu'un compte reste connecté après un redémarrage du téléphone.
-
-- [ ] **Ordre d'installation.** Si Task Norris est installé avant Agendula, la permission n'existe pas encore. Vérifier que la demande marche une fois Agendula installé, sinon expliquer qu'il faut réinstaller.
-- [ ] **Coût d'un réordonnancement.** Changer `sorting` marque-t-il la tâche à renvoyer à Nextcloud ? Si oui, mesurer le trafic quand on déplace un élément dans une longue liste.
-- [ ] **Tâches récurrentes créées ailleurs.** Proposition : les masquer et afficher « N tâches récurrentes, gérées dans Agendula ». Sinon, les cocher par la table `instances`.
-- [ ] **Compatibilité avec les versions d'Agendula.** Le projet est jeune et change vite. Tester avec chaque nouvelle version, et afficher un message clair si le fournisseur répond mal.
 - [ ] **Composant pour Arcticons** : à confirmer une fois l'activité principale créée.
 - [ ] **Nom et icône** : faire une recherche rapide de marques et une recherche d'images inversée avant toute publication sur F-Droid.

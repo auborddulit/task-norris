@@ -6,6 +6,19 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 
 ## [Non publié]
 
+### Supprimé
+- **Le mode « Passer par Agendula »** : Task Norris synchronise désormais
+  toujours lui-même avec ton serveur. Il ne demande plus l'accès aux tâches
+  d'Agendula.
+  - Si tu utilisais ce mode, ajoute ton compte dans Task Norris après la mise à
+    jour. Tes listes sont sur ton serveur ; des listes gardées seulement dans
+    Agendula restent dans Agendula.
+  - L'ordre des éléments, l'ordre des onglets, les réglages par liste et les
+    suggestions de ces listes ne suivent pas.
+
+### Modifié
+- La version passe à 0.4.
+
 ## [0.3.31] - 2026-12-22
 
 ### Ajouté

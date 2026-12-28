@@ -1,6 +1,5 @@
 package io.github.auborddulit.tasknorris.ui.main
 
-import io.github.auborddulit.tasknorris.domain.AgendulaBuild
 import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.ListView
 import io.github.auborddulit.tasknorris.domain.Task
@@ -10,18 +9,11 @@ import io.github.auborddulit.tasknorris.domain.TaskList
 sealed interface MainUiState {
     data object Loading : MainUiState
 
-    /** Premier lancement : rien n'est encore choisi entre la synchro intégrée et Agendula. */
-    data object ChooseMode : MainUiState
-
     /** Aucune liste à afficher : l'écran d'accueil explique quoi faire. */
     data class Welcome(val problem: WelcomeProblem) : MainUiState
 
-    /**
-     * Les listes en onglets, et celle qui est ouverte. [build] : l'Agendula qui
-     * les fournit ; nul quand elles viennent de la synchro intégrée.
-     */
+    /** Les listes en onglets, et celle qui est ouverte. */
     data class Lists(
-        val build: AgendulaBuild?,
         val tabs: List<ListTab>,
         val selectedListId: Long,
     ) : MainUiState {
@@ -46,31 +38,14 @@ data class ListTab(
 
 /** Les raisons pour lesquelles Task Norris ne peut pas afficher de liste. */
 sealed interface WelcomeProblem {
-    data object NotInstalled : WelcomeProblem
-
-    data class TooOld(val installedVersion: String) : WelcomeProblem
-
-    /** [permanentlyDenied] : Android ne montre plus la demande, il faut passer par ses réglages. */
-    data class PermissionMissing(val build: AgendulaBuild, val permanentlyDenied: Boolean) : WelcomeProblem
-
-    /** Aucune liste : pas de compte dans Agendula, ou Agendula fonctionne par-dessus un autre fournisseur. */
-    data class NoLists(val build: AgendulaBuild) : WelcomeProblem
-
-    /** Le fournisseur a répondu de façon inattendue. */
-    data class ProviderError(val build: AgendulaBuild) : WelcomeProblem
-
-    /** Synchro intégrée : aucun compte n'est configuré. */
+    /** Aucun compte n'est configuré. */
     data object NoAccount : WelcomeProblem
 
-    /** Synchro intégrée : il y a un compte, mais aucune de ses listes n'est synchronisée. */
+    /** Il y a un compte, mais aucune de ses listes n'est synchronisée. */
     data object NoSyncedLists : WelcomeProblem
 
-    /** Synchro intégrée : la base gardée sur le téléphone ne se lit pas. */
+    /** La base gardée sur le téléphone ne se lit pas. */
     data object StorageError : WelcomeProblem
-
-    /** Vrai pour les problèmes du mode Agendula : l'accueil propose alors la synchro intégrée. */
-    val isAgendulaProblem: Boolean
-        get() = this !is NoAccount && this !is NoSyncedLists && this !is StorageError
 }
 
 /** Message bref affiché en bas de l'écran. */
@@ -106,12 +81,6 @@ sealed interface UserMessage {
 enum class ErrorKind {
     /** Le serveur a rendu la liste en lecture seule. */
     ReadOnlyList,
-
-    /** Agendula refuse d'écrire : il démarre encore ou fonctionne par-dessus un autre fournisseur. */
-    ExternalStorage,
-
-    /** La permission d'écrire a été retirée. */
-    WritePermissionLost,
 
     /** Toute autre erreur. */
     WriteFailed,

@@ -22,9 +22,8 @@ import org.junit.runner.RunWith
 class SharedTasksProviderTest {
 
     private val db = SyncDatabase(ApplicationProvider.getApplicationContext(), name = null)
-    private var builtIn = true
     private val provider = SharedTasksProvider().apply {
-        source = { if (builtIn) LocalTasksRepository(db) else null }
+        source = { LocalTasksRepository(db) }
     }
 
     private var courses = 0L
@@ -122,13 +121,6 @@ class SharedTasksProviderTest {
     @Test
     fun projectionChoosesTheColumns() {
         assertEquals(listOf(mapOf("list_name" to "Courses"), mapOf("list_name" to "Maison")), query("tasklists", arrayOf("list_name")))
-    }
-
-    @Test
-    fun nothingIsSharedInAgendulaMode() {
-        builtIn = false
-        assertEquals(emptyList<Map<String, Any?>>(), query("tasklists"))
-        assertEquals(emptyList<Map<String, Any?>>(), query("tasks"))
     }
 
     @Test

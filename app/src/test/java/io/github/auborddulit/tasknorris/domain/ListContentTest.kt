@@ -72,7 +72,7 @@ class ListContentTest {
     }
 
     @Test
-    fun choicesInTheSettingsWinOverAgendula() {
+    fun choicesInTheSettingsWinOverVisibility() {
         val lists = listOf(list(1, visible = false), list(2), list(3))
         val prefs = TabPreferences(choices = mapOf(1L to true, 2L to false))
         assertEquals(
@@ -83,9 +83,9 @@ class ListContentTest {
     }
 
     @Test
-    fun chosenOrderComesFirstThenNewListsInAgendulaOrder() {
+    fun chosenOrderComesFirstThenNewListsInTheirOrder() {
         val lists = listOf(list(1), list(2), list(3), list(4))
-        // 9 a disparu d'Agendula ; 1 et 4 sont nouvelles depuis le choix.
+        // 9 a disparu ; 1 et 4 sont nouvelles depuis le choix.
         val order = arrangeLists(lists, TabPreferences(order = listOf(3, 9, 2))).map { it.list.id }
         assertEquals(listOf(3L, 2L, 1L, 4L), order)
     }

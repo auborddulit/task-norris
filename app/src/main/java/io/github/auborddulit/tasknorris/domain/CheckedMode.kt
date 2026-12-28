@@ -43,7 +43,7 @@ fun viewFor(content: ListContent, mode: CheckedMode): ListView = ListView(
 
 /** Ce que fait un toucher sur la case d'un élément à faire. */
 enum class CheckAction {
-    /** `status` 2, l'élément reste dans Agendula. */
+    /** `status` 2, l'élément reste sur le serveur. */
     Check,
 
     /** `status` 2, puis suppression après le délai d'annulation. */

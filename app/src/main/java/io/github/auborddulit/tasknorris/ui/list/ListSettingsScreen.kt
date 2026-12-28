@@ -23,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.auborddulit.kit.Aide
-import io.github.auborddulit.kit.BoutonSecondaire
 import io.github.auborddulit.kit.Carte
 import io.github.auborddulit.kit.EnTeteSecondaire
 import io.github.auborddulit.kit.Kit
@@ -35,15 +34,13 @@ import io.github.auborddulit.tasknorris.ui.main.ListTab
 
 /**
  * Réglages d'une liste : le mode des éléments cochés. La couleur et le nom se
- * changent dans Agendula ou, en synchro intégrée, sur le serveur. En-tête sur une ligne : flèche et nom de la liste.
+ * changent sur le serveur. En-tête sur une ligne : flèche et nom de la liste.
  */
 @Composable
 fun ListSettingsScreen(
     tab: ListTab,
     onBack: () -> Unit,
     onModeSelected: (CheckedMode) -> Unit,
-    /** Ouvre Agendula, où se changent le nom et la couleur ; nul en synchro intégrée. */
-    onOpenAgendula: (() -> Unit)?,
 ) {
     Column(
         Modifier
@@ -85,12 +82,7 @@ fun ListSettingsScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (onOpenAgendula != null) {
-                    Aide(stringResource(R.string.list_settings_color_note))
-                    BoutonSecondaire(stringResource(R.string.welcome_open_agendula_button), onClick = onOpenAgendula)
-                } else {
-                    Aide(stringResource(R.string.list_settings_color_note_builtin))
-                }
+                Aide(stringResource(R.string.list_settings_color_note))
             }
         }
     }

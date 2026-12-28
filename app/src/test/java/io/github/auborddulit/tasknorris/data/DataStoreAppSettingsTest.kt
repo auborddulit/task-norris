@@ -35,44 +35,27 @@ class DataStoreAppSettingsTest {
     fun startsEmpty() = runTest(UnconfinedTestDispatcher()) {
         val settings = settings()
         assertNull(settings.lastListId.first())
-        assertEquals(emptySet<Long>(), settings.readOnlyListIds.first())
+        assertEquals(emptyMap<Long, CheckedMode>(), settings.checkedModes.first())
     }
 
     @Test
-    fun remembersLastListAndReadOnlyLists() = runTest(UnconfinedTestDispatcher()) {
+    fun forgetsTheLastListOnceItVanished() = runTest(UnconfinedTestDispatcher()) {
         val settings = settings()
         settings.setLastListId(8)
-        settings.markReadOnly(3)
-        settings.markReadOnly(5)
-        settings.markReadOnly(3)
-
-        assertEquals(8L, settings.lastListId.first())
-        assertEquals(setOf(3L, 5L), settings.readOnlyListIds.first())
-    }
-
-    @Test
-    fun forgetsVanishedLists() = runTest(UnconfinedTestDispatcher()) {
-        val settings = settings()
-        settings.setLastListId(8)
-        settings.markReadOnly(3)
-        settings.markReadOnly(5)
 
         settings.forgetListsExcept(setOf(5, 7))
 
         assertNull(settings.lastListId.first())
-        assertEquals(setOf(5L), settings.readOnlyListIds.first())
     }
 
     @Test
-    fun keepsSettingsOfListsStillThere() = runTest(UnconfinedTestDispatcher()) {
+    fun keepsTheLastListStillThere() = runTest(UnconfinedTestDispatcher()) {
         val settings = settings()
         settings.setLastListId(7)
-        settings.markReadOnly(5)
 
         settings.forgetListsExcept(setOf(5, 7))
 
         assertEquals(7L, settings.lastListId.first())
-        assertEquals(setOf(5L), settings.readOnlyListIds.first())
     }
 
     @Test

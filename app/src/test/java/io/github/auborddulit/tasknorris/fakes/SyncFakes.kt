@@ -48,7 +48,4 @@ class FakeSyncScheduler : SyncScheduler {
         periodicMinutes = minutes
     }
 
-    override fun cancelAll() {
-        cancelled = true
-    }
 }

@@ -47,7 +47,7 @@ data class AccountSummary(
     val trustedCertificates: Set<String>,
 )
 
-/** Les comptes CalDAV de la synchro intégrée. */
+/** Les comptes CalDAV. */
 class SyncAccounts(
     private val db: SyncDatabase,
     private val cipher: SecretCipher,

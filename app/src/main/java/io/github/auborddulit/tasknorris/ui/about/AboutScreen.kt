@@ -63,11 +63,11 @@ fun appVersion(context: Context): String = try {
 
 /**
  * « À propos », dans l'ordre du guide de style (§ 8) : icône, nom et signature ;
- * version et « Quoi de neuf » ; ce que l'appli envoie sur Internet (selon le mode) ;
+ * version et « Quoi de neuf » ; ce que l'appli envoie sur Internet ;
  * licence, code source et auteur ; bibliothèques ; crédits.
  */
 @Composable
-fun AboutScreen(builtInSync: Boolean, onBack: () -> Unit, onChangelog: () -> Unit, onOpenUrl: (String) -> Unit) {
+fun AboutScreen(onBack: () -> Unit, onChangelog: () -> Unit, onOpenUrl: (String) -> Unit) {
     val colors = Kit.couleurs
     val libraries = stringArrayResource(R.array.about_libraries).map { it.substringBefore('|') to it.substringAfter('|') }
     var showLibraries by rememberSaveable { mutableStateOf(false) }
@@ -97,21 +97,13 @@ fun AboutScreen(builtInSync: Boolean, onBack: () -> Unit, onChangelog: () -> Uni
                 LigneReglage(titre = stringResource(KitR.string.kit_quoi_de_neuf), onClick = onChangelog)
             }
 
-            // 3. Ce que l'appli envoie sur Internet, selon le mode : rien en passant par
-            // Agendula ; en synchro intégrée, seulement les tâches vers le serveur configuré.
+            // 3. Ce que l'appli envoie sur Internet : seulement les tâches, vers le serveur configuré.
             TitreSection(stringResource(KitR.string.kit_envoi_internet))
             Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
-                if (builtInSync) {
-                    LigneReglage(
-                        titre = stringResource(R.string.about_internet_builtin_title),
-                        sousTitre = stringResource(R.string.about_internet_builtin_detail),
-                    )
-                } else {
-                    LigneReglage(
-                        titre = stringResource(R.string.about_internet_agendula_title),
-                        sousTitre = stringResource(R.string.about_internet_detail),
-                    )
-                }
+                LigneReglage(
+                    titre = stringResource(R.string.about_internet_builtin_title),
+                    sousTitre = stringResource(R.string.about_internet_builtin_detail),
+                )
             }
 
             // 4 et 5. Licence, code source, auteur, puis bibliothèques (à repli).
@@ -156,9 +148,7 @@ fun AboutScreen(builtInSync: Boolean, onBack: () -> Unit, onChangelog: () -> Uni
                     .padding(top = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                listOfNotNull(
-                    // En synchro intégrée, les listes ne viennent pas d'Agendula : seul son code est repris.
-                    R.string.about_credits_agendula.takeIf { !builtInSync },
+                listOf(
                     R.string.about_credits_sync,
                     R.string.about_credits_outfit,
                 ).forEach { credit ->

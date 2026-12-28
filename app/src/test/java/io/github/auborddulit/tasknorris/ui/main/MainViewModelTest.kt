@@ -1,8 +1,8 @@
 package io.github.auborddulit.tasknorris.ui.main
 
-import io.github.auborddulit.tasknorris.domain.AgendulaBuild
-import io.github.auborddulit.tasknorris.domain.AgendulaStatus
 import io.github.auborddulit.tasknorris.domain.AddMode
+import io.github.auborddulit.tasknorris.domain.BuiltInStatus
+import io.github.auborddulit.tasknorris.domain.SyncAlert
 import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.TabPreferences
 import io.github.auborddulit.tasknorris.domain.SORTING_STEP
@@ -10,6 +10,7 @@ import io.github.auborddulit.tasknorris.domain.suggestionsFor
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.fakes.FakeAppSettings
+import io.github.auborddulit.tasknorris.fakes.FakeBuiltInLists
 import io.github.auborddulit.tasknorris.fakes.FakeSuggestionHistory
 import io.github.auborddulit.tasknorris.fakes.FakeTasksRepository
 import kotlinx.coroutines.CoroutineScope
@@ -35,9 +36,9 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest {
 
-    private val build = AgendulaBuild.RELEASE
-    private var status: AgendulaStatus = AgendulaStatus.NotInstalled
-    private val repository = FakeTasksRepository()
+    private val builtIn = FakeBuiltInLists()
+    private val repository: FakeTasksRepository = builtIn.repository
+    private var now = 1_000_000L
     private val settings = FakeAppSettings()
     private val history = FakeSuggestionHistory()
     private lateinit var viewModel: MainViewModel
@@ -65,14 +66,7 @@ class MainViewModelTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-        viewModel = MainViewModel(
-            locator = { status },
-            repositoryFor = { repository },
-            settings = settings,
-            history = history,
-            appScope = appScope,
-            retryDelayMillis = 10,
-        )
+        viewModel = MainViewModel(builtIn, settings, history, appScope, nowMillis = { now })
     }
 
     @After
@@ -83,94 +77,118 @@ class MainViewModelTest {
 
     private fun TestScope.collect() {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.syncAlert.collect {} }
     }
 
     private fun TestScope.readyWithLists(vararg lists: TaskList) {
-        status = AgendulaStatus.Ready(build)
         repository.lists.value = lists.toList()
+        builtIn.status.value = BuiltInStatus(hasAccounts = true)
         collect()
     }
 
     private val lists get() = viewModel.uiState.value as MainUiState.Lists
 
-    // --- État d'Agendula ---
+    // --- Comptes et base locale ---
 
     @Test
-    fun agendulaMissingShowsInstallScreen() = runTest {
+    fun withoutAnAccountTheWelcomeScreenAsksForOne() = runTest {
         collect()
-        assertEquals(MainUiState.Welcome(WelcomeProblem.NotInstalled), viewModel.uiState.value)
+        assertEquals(MainUiState.Welcome(WelcomeProblem.NoAccount), viewModel.uiState.value)
+        assertEquals(1, builtIn.started)
     }
 
     @Test
-    fun tooOldShowsInstalledVersion() = runTest {
-        status = AgendulaStatus.TooOld("1.1.3")
-        collect()
-        assertEquals(MainUiState.Welcome(WelcomeProblem.TooOld("1.1.3")), viewModel.uiState.value)
-    }
-
-    @Test
-    fun refreshPicksUpAnInstallDoneMeanwhile() = runTest {
-        collect()
-        status = AgendulaStatus.PermissionMissing(build)
-        viewModel.refresh()
-        assertEquals(
-            MainUiState.Welcome(WelcomeProblem.PermissionMissing(build, permanentlyDenied = false)),
-            viewModel.uiState.value,
-        )
-    }
-
-    @Test
-    fun permanentDenialAsksToOpenSettings() = runTest {
-        status = AgendulaStatus.PermissionMissing(build)
-        collect()
-        viewModel.onPermissionResult(granted = false, canAskAgain = false)
-        assertEquals(
-            MainUiState.Welcome(WelcomeProblem.PermissionMissing(build, permanentlyDenied = true)),
-            viewModel.uiState.value,
-        )
-    }
-
-    @Test
-    fun grantedPermissionShowsTheLists() = runTest {
-        status = AgendulaStatus.PermissionMissing(build)
-        repository.lists.value = listOf(shopping)
-        repository.tasks.value = listOf(task(2), task(1, done = true))
-        collect()
-
-        status = AgendulaStatus.Ready(build)
-        viewModel.onPermissionResult(granted = true, canAskAgain = true)
-
-        val tab = lists.tabs.single()
-        assertEquals(shopping, tab.list)
-        assertEquals(listOf(2L), tab.view.todo.map { it.id })
-        assertEquals(listOf(1L), tab.view.shownDone.map { it.id })
-    }
-
-    @Test
-    fun noListShowsStorageHint() = runTest {
+    fun anAccountWithoutAnySyncedListSaysSo() = runTest {
         readyWithLists()
-        assertEquals(MainUiState.Welcome(WelcomeProblem.NoLists(build)), viewModel.uiState.value)
+        assertEquals(MainUiState.Welcome(WelcomeProblem.NoSyncedLists), viewModel.uiState.value)
     }
 
     @Test
-    fun providerErrorCanBeRetried() = runTest {
-        repository.failure = IllegalStateException("Agendula démarre")
-        readyWithLists(shopping)
-        assertEquals(MainUiState.Welcome(WelcomeProblem.ProviderError(build)), viewModel.uiState.value)
+    fun addingAnAccountShowsItsLists() = runTest {
+        repository.lists.value = listOf(shopping)
+        collect()
 
-        repository.failure = null
+        builtIn.status.value = BuiltInStatus(hasAccounts = true)
+
+        assertEquals(listOf(7L), lists.tabs.map { it.list.id })
+    }
+
+    @Test
+    fun removingTheLastAccountGoesBackToTheWelcomeScreen() = runTest {
+        readyWithLists(shopping)
+
+        repository.lists.value = emptyList()
+        builtIn.status.value = BuiltInStatus(hasAccounts = false)
+
+        assertEquals(MainUiState.Welcome(WelcomeProblem.NoAccount), viewModel.uiState.value)
+    }
+
+    @Test
+    fun aBrokenLocalStoreIsAMessageThatCanBeRetried() = runTest {
+        builtIn.startFailure = IllegalStateException("base illisible")
+        readyWithLists(shopping)
+        assertEquals(MainUiState.Welcome(WelcomeProblem.StorageError), viewModel.uiState.value)
+
+        builtIn.startFailure = null
         viewModel.retry()
+
         assertEquals(shopping, lists.tabs.single().list)
     }
 
     @Test
-    fun revokedPermissionShowsPermissionScreen() = runTest {
-        repository.failure = SecurityException("permission retirée")
+    fun listsThatCannotBeReadCanBeRetried() = runTest {
+        repository.failure = IllegalStateException("base illisible")
         readyWithLists(shopping)
-        assertEquals(
-            MainUiState.Welcome(WelcomeProblem.PermissionMissing(build, permanentlyDenied = false)),
-            viewModel.uiState.value,
-        )
+        assertEquals(MainUiState.Welcome(WelcomeProblem.StorageError), viewModel.uiState.value)
+
+        repository.failure = null
+        viewModel.retry()
+
+        assertEquals(shopping, lists.tabs.single().list)
+    }
+
+    @Test
+    fun theServerDecidesWhichListsAreReadOnly() = runTest {
+        readyWithLists(shopping, memo.copy(readOnly = true))
+        assertEquals(listOf(false, true), lists.tabs.map { it.readOnly })
+    }
+
+    // --- Synchroniser ---
+
+    @Test
+    fun openingTheAppSyncsButNotMoreThanOnceAMinute() = runTest {
+        readyWithLists(shopping)
+        assertEquals(1, builtIn.syncRequests)
+
+        now += 30_000
+        viewModel.refresh()
+        assertEquals(1, builtIn.syncRequests)
+
+        now += 31_000
+        viewModel.refresh()
+        assertEquals(2, builtIn.syncRequests)
+    }
+
+    @Test
+    fun syncNowAlwaysSyncs() = runTest {
+        readyWithLists(shopping)
+
+        viewModel.syncNow()
+        viewModel.syncNow()
+
+        assertEquals(3, builtIn.syncRequests)
+    }
+
+    @Test
+    fun alertsFollowTheAccountState() = runTest {
+        readyWithLists(shopping)
+        assertNull(viewModel.syncAlert.value)
+
+        builtIn.status.value = BuiltInStatus(hasAccounts = true, alert = SyncAlert.SignInNeeded)
+        assertEquals(SyncAlert.SignInNeeded, viewModel.syncAlert.value)
+
+        builtIn.status.value = BuiltInStatus(hasAccounts = true, alert = SyncAlert.Notices)
+        assertEquals(SyncAlert.Notices, viewModel.syncAlert.value)
     }
 
     // --- Onglets ---
@@ -205,19 +223,19 @@ class MainViewModelTest {
     @Test
     fun vanishedListLosesItsSettings() = runTest {
         settings.lastListId.value = 8
-        settings.readOnlyListIds.value = setOf(8)
+        settings.checkedModes.value = mapOf(8L to CheckedMode.Hide)
         readyWithLists(shopping, memo)
 
         repository.lists.value = listOf(shopping)
 
         assertEquals(listOf(7L), lists.tabs.map { it.list.id })
         assertEquals(7L, lists.selectedListId)
-        assertTrue(settings.readOnlyListIds.value.isEmpty())
+        assertTrue(settings.checkedModes.value.isEmpty())
         assertNull(settings.lastListId.value)
     }
 
     @Test
-    fun listFollowsChangesFromAgendula() = runTest {
+    fun listFollowsChangesFromTheSync() = runTest {
         readyWithLists(shopping)
         repository.tasks.value = listOf(task(1), task(2))
         assertEquals(listOf(1L, 2L), lists.tabs.single().view.todo.map { it.id })
@@ -324,55 +342,17 @@ class MainViewModelTest {
     // --- Écritures refusées ---
 
     @Test
-    fun readOnlyListLosesItsControls() = runTest {
+    fun aRefusedWriteSaysTheListIsReadOnly() = runTest {
         repository.tasks.value = listOf(task(1))
         readyWithLists(shopping)
         repository.writeFailures += UnsupportedOperationException("lecture seule")
 
         viewModel.setDone(lists.tabs.single().view.todo.single(), done = true)
 
-        assertTrue(lists.tabs.single().readOnly)
-        assertEquals(setOf(7L), settings.readOnlyListIds.value)
         assertEquals(UserMessage.Error(ErrorKind.ReadOnlyList), viewModel.message.value)
+        assertEquals(1, repository.writeAttempts)
         viewModel.messageShown()
         assertNull(viewModel.message.value)
-    }
-
-    @Test
-    fun agendulaStartingIsRetriedOnce() = runTest {
-        readyWithLists(shopping)
-        repository.writeFailures += IllegalStateException("démarre")
-
-        viewModel.addTask(7, "Lait")
-        advanceUntilIdle()
-
-        assertEquals(2, repository.writeAttempts)
-        assertEquals("Lait", repository.appended.single().second)
-        assertNull(viewModel.message.value)
-    }
-
-    @Test
-    fun externalStorageModeExplainsWhatToDo() = runTest {
-        readyWithLists(shopping)
-        repository.writeFailures += IllegalStateException("stockage externe")
-        repository.writeFailures += IllegalStateException("stockage externe")
-
-        viewModel.addTask(7, "Lait")
-        advanceUntilIdle()
-
-        assertEquals(UserMessage.Error(ErrorKind.ExternalStorage), viewModel.message.value)
-        assertFalse(lists.tabs.single().readOnly)
-    }
-
-    @Test
-    fun lostWritePermissionIsReported() = runTest {
-        repository.tasks.value = listOf(task(1))
-        readyWithLists(shopping)
-        repository.writeFailures += SecurityException("permission retirée")
-
-        viewModel.setDone(lists.tabs.single().view.todo.single(), done = true)
-
-        assertEquals(UserMessage.Error(ErrorKind.WritePermissionLost), viewModel.message.value)
     }
 
     @Test
@@ -560,7 +540,6 @@ class MainViewModelTest {
 
         assertEquals(listOf(1L), shown())
         assertEquals(UserMessage.Error(ErrorKind.ReadOnlyList), viewModel.message.value)
-        assertTrue(lists.tabs.single().readOnly)
     }
 
     // --- Modifier et déplacer ---
@@ -617,7 +596,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun refusedMoveDoesNotMarkAListReadOnly() = runTest {
+    fun refusedMoveShowsTheError() = runTest {
         repository.tasks.value = listOf(task(1))
         readyWithLists(shopping, memo)
         repository.writeFailures += UnsupportedOperationException("lecture seule")
@@ -625,7 +604,6 @@ class MainViewModelTest {
         viewModel.requestMove(repoTask(1), memo)
 
         assertEquals(UserMessage.Error(ErrorKind.ReadOnlyList), viewModel.message.value)
-        assertTrue(settings.readOnlyListIds.value.isEmpty())
     }
 
     // --- Vider les cochés ---
@@ -710,14 +688,14 @@ class MainViewModelTest {
     }
 
     @Test
-    fun refusedReorderMarksTheListReadOnly() = runTest {
+    fun refusedReorderKeepsTheOrder() = runTest {
         repository.tasks.value = listOf(task(1), task(2))
         readyWithLists(shopping)
         repository.writeFailures += UnsupportedOperationException("lecture seule")
 
         viewModel.reorder(7, orderedIds = listOf(2, 1), movedId = 2)
 
-        assertTrue(lists.tabs.single().readOnly)
+        assertEquals(UserMessage.Error(ErrorKind.ReadOnlyList), viewModel.message.value)
         assertEquals(listOf(1L, 2L), lists.tabs.single().view.todo.map { it.id })
     }
 
@@ -832,7 +810,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun settingsShowNoListsWhileAgendulaIsMissing() = runTest {
+    fun settingsShowNoListsWithoutAnAccount() = runTest {
         collect()
         assertTrue(viewModel.listChoices.value.isEmpty())
     }

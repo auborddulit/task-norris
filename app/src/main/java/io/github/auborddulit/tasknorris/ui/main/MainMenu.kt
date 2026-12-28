@@ -28,7 +28,7 @@ fun MainMenu(
     onShare: () -> Unit,
     onClearChecked: () -> Unit,
     onListSettings: () -> Unit,
-    /** « Synchroniser maintenant », en synchro intégrée seulement ; nul en mode Agendula. */
+    /** « Synchroniser maintenant » ; nul pour ne pas la proposer. */
     onSyncNow: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }

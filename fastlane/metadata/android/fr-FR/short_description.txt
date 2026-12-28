@@ -1,1 +1,1 @@
-Listes simples synchronisées avec Nextcloud, seul ou par Agendula
+Listes simples synchronisées avec Nextcloud ou un serveur CalDAV

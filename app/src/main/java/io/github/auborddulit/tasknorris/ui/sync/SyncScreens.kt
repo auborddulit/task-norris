@@ -34,67 +34,17 @@ import io.github.auborddulit.kit.BoutonSecondaire
 import io.github.auborddulit.kit.Carte
 import io.github.auborddulit.kit.Kit
 import io.github.auborddulit.kit.LigneReglage
-import io.github.auborddulit.kit.Selecteur
 import io.github.auborddulit.kit.Separateur
 import io.github.auborddulit.kit.TitreSection
 import io.github.auborddulit.tasknorris.R
 import io.github.auborddulit.tasknorris.data.sync.AccountSummary
 import io.github.auborddulit.tasknorris.data.sync.NoticeRecord
 import io.github.auborddulit.tasknorris.domain.SyncIntervals
-import io.github.auborddulit.tasknorris.domain.SyncMode
 import io.github.auborddulit.tasknorris.domain.sync.DiscardedEdit
 import io.github.auborddulit.tasknorris.domain.sync.SyncFailure
 
 /**
- * Premier lancement : « Synchro intégrée » ou « Passer par Agendula ». Deux
- * cartes à toucher, sans bouton principal : aucun des deux choix n'est « le bon ».
- */
-@Composable
-fun ModeChoiceScreen(onChosen: (SyncMode) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        StepTitle(stringResource(R.string.mode_choose_title))
-        StepBody(stringResource(R.string.mode_choose_body))
-        Spacer(Modifier.height(20.dp))
-        Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
-            LigneReglage(
-                titre = stringResource(R.string.mode_builtin),
-                sousTitre = stringResource(R.string.mode_builtin_body),
-                onClick = { onChosen(SyncMode.BuiltIn) },
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
-            LigneReglage(
-                titre = stringResource(R.string.mode_agendula),
-                sousTitre = stringResource(R.string.mode_agendula_body),
-                onClick = { onChosen(SyncMode.Agendula) },
-            )
-        }
-    }
-}
-
-/** Le choix du mode dans les réglages : sélecteur à deux cases du kit et une phrase d'aide. */
-@Composable
-fun SyncModeSetting(mode: SyncMode?, onMode: (SyncMode) -> Unit) {
-    Carte {
-        Selecteur(
-            options = listOf(
-                SyncMode.BuiltIn to stringResource(R.string.mode_builtin_short),
-                SyncMode.Agendula to stringResource(R.string.mode_agendula_short),
-            ),
-            choisi = mode,
-            onChoix = { chosen -> chosen?.let(onMode) },
-        )
-        Aide(
-            stringResource(
-                if (mode == SyncMode.BuiltIn) R.string.settings_sync_mode_help_builtin else R.string.settings_sync_mode_help_agendula,
-            ),
-        )
-    }
-}
-
-/**
- * Synchro intégrée, dans les réglages : les comptes (état, dernière synchro),
+ * La synchro, dans les réglages : les comptes (état, dernière synchro),
  * « Ajouter un compte », la fréquence en arrière-plan et « Synchroniser maintenant ».
  */
 @Composable
@@ -108,7 +58,7 @@ fun BuiltInSyncSettings(
     val interval by viewModel.intervalMinutes.collectAsStateWithLifecycle()
     var showIntervals by rememberSaveable { mutableStateOf(false) }
 
-    Carte(Modifier.padding(top = 12.dp), interieur = PaddingValues(0.dp), espacement = 0.dp) {
+    Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
         accounts.forEach { account ->
             LigneReglage(
                 titre = account.name,

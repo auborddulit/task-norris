@@ -9,10 +9,9 @@ import io.github.auborddulit.tasknorris.TaskNorrisApplication
 import io.github.auborddulit.tasknorris.data.sync.LocalTasksRepository
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
-import kotlinx.coroutines.runBlocking
 
 /**
- * Fournisseur en lecture seule des listes de la synchro intégrée ([SharedTasks]).
+ * Fournisseur en lecture seule des listes ([SharedTasks]).
  *
  * Protégé par la permission `<paquet>.permission.READ_TASKS`, que l'utilisateur
  * accorde à chaque appli. Aucune écriture n'est possible. Le filtre SQL (`selection`)
@@ -21,14 +20,9 @@ import kotlinx.coroutines.runBlocking
  */
 class SharedTasksProvider : ContentProvider() {
 
-    /**
-     * Les listes à montrer : celles de la synchro intégrée, ou null en mode Agendula
-     * (ou tant qu'aucun mode n'est choisi). Remplacé dans les tests.
-     */
+    /** Les listes à montrer ; null tant que l'appli n'est pas là. Remplacé dans les tests. */
     internal var source: () -> LocalTasksRepository? = {
-        val app = context?.applicationContext as? TaskNorrisApplication
-        // En mode Agendula, la base de la synchro intégrée n'est pas créée.
-        if (app != null && runBlocking { app.sync.isBuiltInMode() }) LocalTasksRepository(app.sync.db) else null
+        (context?.applicationContext as? TaskNorrisApplication)?.let { LocalTasksRepository(it.sync.db) }
     }
 
     override fun onCreate(): Boolean = true

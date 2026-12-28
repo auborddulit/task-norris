@@ -12,7 +12,6 @@ import io.github.auborddulit.tasknorris.data.sync.SyncAccounts
 import io.github.auborddulit.tasknorris.data.sync.SyncDatabase
 import io.github.auborddulit.tasknorris.domain.AppendPlan
 import io.github.auborddulit.tasknorris.domain.SyncIntervals
-import io.github.auborddulit.tasknorris.domain.SyncMode
 import io.github.auborddulit.tasknorris.fakes.FakeAppSettings
 import io.github.auborddulit.tasknorris.fakes.FakeCalDavGateway
 import io.github.auborddulit.tasknorris.fakes.FakeSecretCipher
@@ -51,7 +50,7 @@ class SyncSettingsViewModelTest {
     private val gateway = FakeCalDavGateway()
     private val accounts = SyncAccounts(db, cipher, gateway, scheduler, dispatcher)
     private val repository = LocalTasksRepository(db, dispatcher)
-    private val settings = FakeAppSettings(SyncMode.BuiltIn)
+    private val settings = FakeAppSettings()
     private var created = 0
     private lateinit var appScope: CoroutineScope
     private lateinit var viewModel: SyncSettingsViewModel
@@ -106,17 +105,6 @@ class SyncSettingsViewModelTest {
     }
 
     private val loaded get() = viewModel.lists.value as AccountListsState.Loaded
-
-    @Test
-    fun inAgendulaModeTheBuiltInSyncIsNeverCreated() = runTest {
-        settings.syncMode.value = SyncMode.Agendula
-        account()
-        collect()
-
-        assertTrue(viewModel.summaries.value.isEmpty())
-        assertFalse(viewModel.syncing.value)
-        assertEquals(0, created)
-    }
 
     @Test
     fun accountsAreListedWithTheirLists() = runTest {
