@@ -168,28 +168,18 @@ class MainViewModel(
 
     /**
      * « Changer de rayon » : écrit l'étiquette [tag] sur la tâche et retient la
-     * correction pour le même article. Choisir le rayon actuel ne corrige rien.
+     * correction pour le même article. Choisir le rayon actuel ne corrige rien,
+     * sauf s'il ne vient que de la mémoire : la tâche n'a alors pas d'étiquette
+     * (correction abandonnée après un conflit, ou même article ajouté à nouveau).
      */
     fun changeAisle(task: Task, aisle: Aisle, tag: String) {
         val memory = latestAisles.memory[task.listId].orEmpty()
-        if (aisleOf(task.title, task.aisle, memory) == aisle) return
+        val onlyRemembered = task.aisle == null && memory[itemKey(task.title)] == aisle
+        if (aisleOf(task.title, task.aisle, memory) == aisle && !onlyRemembered) return
         write {
             it.setAisle(task.id, tag)
             settings.rememberAisle(task.listId, itemKey(task.title), aisle)
         }
-    }
-
-    /** Les étiquettes reçues pour des articles pas encore retenus entrent dans la mémoire. */
-    private suspend fun learnAisles(tasks: List<Task>, aisles: AisleSettings) {
-        tasks.filter { it.aisle != null }
-            .sortedByDescending { it.id }
-            .distinctBy { it.listId to itemKey(it.title) }
-            .forEach { task ->
-                val key = itemKey(task.title)
-                if (aisles.memory[task.listId]?.containsKey(key) != true) {
-                    task.aisle?.let { settings.rememberAisle(task.listId, key, it) }
-                }
-            }
     }
 
     // --- Réglages de l'appli ---
@@ -481,7 +471,6 @@ class MainViewModel(
         hiddenTaskIds,
     ) { tasks, lastListId, modes, hidden -> TabInputs(tasks, lastListId, modes, hidden) }
         .combine(settings.aisles.onEach { latestAisles = it }) { inputs, aisles -> inputs to aisles }
-        .onEach { (inputs, aisles) -> learnAisles(inputs.tasks, aisles) }
         .combine(history.histories) { (inputs, aisles), histories ->
             val byList = inputs.tasks.filter { it.id !in inputs.hidden }.groupBy(Task::listId)
             MainUiState.Lists(

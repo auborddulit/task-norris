@@ -63,18 +63,23 @@ data class SyncRow(
         get() = TodoFields(uid, title, isDone, parentUid, isRecurring, isConfidential, aisleTag)
 }
 
+/** Ce qu'a donné l'écriture d'un fichier téléchargé : la ligne, et la modification locale qu'il a fallu abandonner. */
+data class Applied(val id: Long, val discarded: DiscardedEdit? = null)
+
 /** Ce que le moteur lit et écrit sur le téléphone. La couche data l'implémente. */
 interface SyncStore {
     fun rowsIn(listId: Long): List<SyncRow>
 
     /**
-     * Écrit une ressource téléchargée ([row].id à 0 : nouvelle ligne) et rend son id.
+     * Écrit une ressource téléchargée ([row].id à 0 : nouvelle ligne).
      *
      * Si la ligne a été modifiée sur le téléphone depuis la lecture ([row].revision
-     * a changé), seuls le fichier, son adresse et son ETag sont remplacés : la
-     * modification reste à envoyer, sur la nouvelle base.
+     * a changé) : quand le serveur a aussi changé le fichier (autre ETag), le
+     * serveur gagne et la modification abandonnée est rendue ; sinon, seuls le
+     * fichier, son adresse et son ETag sont remplacés, et la modification reste à
+     * envoyer.
      */
-    fun applyDownload(row: SyncRow): Long
+    fun applyDownload(row: SyncRow): Applied
 
     /**
      * Note l'adresse, l'ETag et le fichier envoyé. La ligne n'est plus « à envoyer »,

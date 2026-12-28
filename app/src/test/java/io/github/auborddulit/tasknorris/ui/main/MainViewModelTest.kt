@@ -910,10 +910,26 @@ class MainViewModelTest {
     }
 
     @Test
-    fun tagsAlreadyOnTasksEnterTheMemory() = runTest {
-        repository.tasks.value = listOf(task(1).copy(title = "3 bouteilles de cidre", aisle = Aisle.DRINKS))
+    fun renamingATaggedItemTeachesNothing() = runTest {
+        repository.tasks.value = listOf(task(1).copy(title = "lait", aisle = Aisle.DRINKS))
         readyWithLists(shopping)
+        viewModel.setAisleSorting(7, true)
 
-        assertEquals(mapOf("cidre" to Aisle.DRINKS), settings.aisles.value.memory[7L])
+        repository.tasks.value = listOf(task(1).copy(title = "shampoing", aisle = Aisle.DRINKS))
+
+        assertTrue(settings.aisles.value.memory.isEmpty())
+    }
+
+    @Test
+    fun aRememberedCorrectionCanBeSentAgain() = runTest {
+        // La tâche n'a plus d'étiquette (conflit), mais le téléphone se souvient.
+        groceries("lait")
+        settings.rememberAisle(7, "lait", Aisle.DRINKS)
+        readyWithLists(shopping)
+        viewModel.setAisleSorting(7, true)
+
+        viewModel.changeAisle(repoTask(1), Aisle.DRINKS, "Boissons")
+
+        assertEquals("Boissons", repository.tags[1L])
     }
 }

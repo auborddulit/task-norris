@@ -1,5 +1,6 @@
 package io.github.auborddulit.tasknorris.data.sync
 
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
@@ -40,7 +41,8 @@ class SyncDatabaseUpgradeTest {
     fun theUpgradeReadsSavedTagsAndKeepsAccountsListsAndUnsentChanges() {
         createVersion1("upgrade.db")
 
-        val db = SyncDatabase(context, "upgrade.db")
+        val found = mutableListOf<Pair<String, Aisle>>()
+        val db = SyncDatabase(context, "upgrade.db", onAisleFound = { _, title, aisle -> found += title to aisle })
 
         assertEquals("chuck", db.accounts().single().name)
         assertEquals("Courses", db.lists().single().name)
@@ -50,6 +52,7 @@ class SyncDatabaseUpgradeTest {
         }
         assertEquals("Boissons", tags[0])
         assertNull(tags[1])
+        assertEquals("la mémoire apprend les étiquettes déjà là", listOf("Cidre" to Aisle.DRINKS), found)
         db.close()
     }
 }

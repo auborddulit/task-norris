@@ -40,6 +40,9 @@ class FakeCalDavServer(
     /** Les en-têtes « User-Agent » reçus. */
     val userAgents = CopyOnWriteArrayList<String>()
 
+    /** Exécuté une fois, au moment où l'appli télécharge des tâches : « pendant la synchro ». */
+    var duringDownload: (() -> Unit)? = null
+
     val url: HttpUrl get() = web.url("/")
 
     fun start() {
@@ -182,6 +185,7 @@ $responses
 
     private fun report(collection: Collection, body: String): MockResponse = when {
         "calendar-multiget" in body -> {
+            duringDownload?.also { duringDownload = null }?.invoke()
             val asked = Regex("<(?:[A-Za-z]+:)?href[^>]*>([^<]+)</").findAll(body).map { it.groupValues[1].trim() }
             multistatus(
                 asked.joinToString("\n") { href ->

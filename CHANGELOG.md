@@ -15,6 +15,11 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
   Nextcloud comme étiquette de la tâche, et le téléphone s'en souvient pour le
   même article.
 
+### Corrigé
+- Une modification faite pendant qu'une synchro téléchargeait la même tâche
+  pouvait écraser sur le serveur ce qui venait d'y être changé. Le serveur gagne,
+  et la modification abandonnée est signalée.
+
 ## [0.4.41] - 2026-12-28
 
 ### Supprimé

@@ -48,7 +48,7 @@ Les dépendances restent au strict minimum. Chaque bibliothèque ajoutée doit a
 - Une liste que le serveur met en lecture seule s'affiche sans case à cocher ni champ d'ajout.
 - Sous-tâches créées ailleurs : affichées à plat. Supprimer une tâche mère supprime ses sous-tâches, et la barre « Annuler » les ramène toutes.
 - Tout ce que Task Norris ne montre pas (dates, rappels, notes, étiquettes, propriétés d'autres applis) est conservé tel quel sur le serveur. Seule l'étiquette de rayon est écrite, quand on corrige un rayon (voir « Rangement par rayon »).
-- Conflit : si une tâche a changé à la fois sur le téléphone et sur le serveur, la version du serveur gagne. La modification abandonnée est signalée par un bandeau et listée dans les réglages du compte.
+- Conflit : si une tâche a changé à la fois sur le téléphone et sur le serveur (y compris pendant une synchro), la version du serveur gagne. La modification abandonnée est signalée par un bandeau et listée dans les réglages du compte.
 - Mot de passe refusé : le compte s'arrête et demande de se reconnecter ; les modifications en attente sont gardées.
 - Synchro à l'ouverture de l'appli, peu après chaque modification, à la demande (« Synchroniser maintenant », dans le menu ⋮ et les réglages) et en arrière-plan à la fréquence choisie (15 min, 30 min, 1 h, 2 h, 4 h par défaut, 12 h, 1 jour, ou jamais).
 - Retirer un compte ne supprime rien sur le serveur.

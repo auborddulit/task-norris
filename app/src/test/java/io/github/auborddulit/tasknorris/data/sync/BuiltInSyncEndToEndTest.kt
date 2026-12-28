@@ -304,6 +304,43 @@ class BuiltInSyncEndToEndTest {
         assertEquals(NoticeRecord.Kind.DISCARDED_EDIT, db.notices(account().id).single().kind)
     }
 
+    @Test
+    fun aCorrectionMadeDuringADownloadNeverOverwritesWhatChangedElsewhere() = runBlocking {
+        server.put(courses, "lait.ics", todo("uid-lait", "Lait"))
+        signIn()
+        sync()
+        val id = tasks().single().id
+
+        server.put(courses, "lait.ics", todo("uid-lait", "Lait d'avoine", done = true))
+        server.duringDownload = { runBlocking { repository.setAisle(id, "Boissons") } }
+        sync()
+        sync()
+
+        val body = server.bodies(courses).single()
+        assertTrue(body, body.contains("SUMMARY:Lait d'avoine"))
+        assertTrue(body, body.contains("STATUS:COMPLETED"))
+        assertEquals("Lait d'avoine", tasks().single().title)
+        assertEquals(0, db.pendingCount())
+        assertEquals(NoticeRecord.Kind.DISCARDED_EDIT, db.notices(account().id).single().kind)
+    }
+
+    @Test
+    fun aDeletionMadeDuringADownloadGivesWayToTheServer() = runBlocking {
+        server.put(courses, "lait.ics", todo("uid-lait", "Lait"))
+        signIn()
+        sync()
+        val id = tasks().single().id
+
+        server.put(courses, "lait.ics", todo("uid-lait", "Lait d'avoine"))
+        server.duringDownload = { runBlocking { repository.delete(setOf(id)) } }
+        sync()
+        sync()
+
+        assertEquals("Lait d'avoine", tasks().single().title)
+        assertEquals(1, server.bodies(courses).size)
+        assertEquals(NoticeRecord.Kind.DISCARDED_EDIT, db.notices(account().id).single().kind)
+    }
+
     // --- Lecture seule ---
 
     @Test

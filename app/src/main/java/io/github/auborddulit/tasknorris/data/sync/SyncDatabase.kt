@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import io.github.auborddulit.tasknorris.domain.sync.Quarantine
 import io.github.auborddulit.tasknorris.domain.sync.SyncList
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 import io.github.auborddulit.tasknorris.domain.sync.SyncRow
 import io.github.auborddulit.tasknorris.domain.sync.TodoCodec
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,6 +75,8 @@ class SyncDatabase(
     name: String? = NAME,
     /** Appelé après chaque écriture, en plus de [changes] : prévient les autres applis (voir SharedTasks). */
     private val onChanged: () -> Unit = {},
+    /** Une étiquette de rayon trouvée dans une tâche déjà gardée, à la mise à jour. */
+    private val onAisleFound: (listId: Long, title: String, aisle: Aisle) -> Unit = { _, _, _ -> },
 ) : SQLiteOpenHelper(context, name, null, VERSION) {
 
     private val _changes = MutableStateFlow(0L)
@@ -167,9 +170,14 @@ class SyncDatabase(
      */
     private fun addAisleTags(db: SQLiteDatabase) {
         db.execSQL("ALTER TABLE tasks ADD COLUMN aisle_tag TEXT")
-        val tags = db.query("tasks", arrayOf("id", "body"), "body IS NOT NULL", null, null, null, null).use { c ->
+        val columns = arrayOf("id", "body", "list_id", "title")
+        val tags = db.query("tasks", columns, "body IS NOT NULL", null, null, null, "id").use { c ->
             buildList {
-                while (c.moveToNext()) TodoCodec.aisleTagOf(c.getString(1))?.let { add(c.getLong(0) to it) }
+                while (c.moveToNext()) {
+                    val tag = TodoCodec.aisleTagOf(c.getString(1)) ?: continue
+                    add(c.getLong(0) to tag)
+                    Aisle.fromTag(tag)?.let { onAisleFound(c.getLong(2), c.getString(3), it) }
+                }
             }
         }
         tags.forEach { (id, tag) ->
