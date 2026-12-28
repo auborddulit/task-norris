@@ -38,6 +38,9 @@ interface TasksRepository {
     /** Écrit les nouveaux `sorting` d'un réordonnancement (clés : `_id`), en une seule transaction. */
     suspend fun reorder(sortings: Map<Long, Long>)
 
+    /** Écrit l'étiquette de rayon [tag] (le nom d'un rayon), à la place de l'ancienne s'il y en a une. */
+    suspend fun setAisle(taskId: Long, tag: String)
+
     /** Supprime des tâches, en une seule transaction. Leurs sous-tâches sont supprimées aussi. */
     suspend fun delete(taskIds: Set<Long>)
 }

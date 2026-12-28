@@ -33,6 +33,11 @@ class FakeAppSettings : AppSettings {
         aisles.value = aisles.value.copy(orders = aisles.value.orders + (listId to order))
     }
 
+    override suspend fun rememberAisle(listId: Long, key: String, aisle: Aisle) {
+        val list = aisles.value.memory[listId].orEmpty() + (key to aisle)
+        aisles.value = aisles.value.copy(memory = aisles.value.memory + (listId to list))
+    }
+
     override suspend fun setTabOrder(order: List<Long>) {
         tabPreferences.value = tabPreferences.value.copy(order = order)
     }
@@ -68,6 +73,7 @@ class FakeAppSettings : AppSettings {
         aisles.value = AisleSettings(
             sortedLists = aisles.value.sortedLists.filter(::keep).toSet(),
             orders = aisles.value.orders.filterKeys(::keep),
+            memory = aisles.value.memory.filterKeys(::keep),
         )
     }
 }

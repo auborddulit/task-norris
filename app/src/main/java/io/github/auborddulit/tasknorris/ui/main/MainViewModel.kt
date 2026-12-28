@@ -9,7 +9,9 @@ import io.github.auborddulit.tasknorris.TaskNorrisApplication
 import io.github.auborddulit.tasknorris.domain.AisleSettings
 import io.github.auborddulit.tasknorris.domain.AppSettings
 import io.github.auborddulit.tasknorris.domain.aisle.Aisle
+import io.github.auborddulit.tasknorris.domain.aisle.aisleOf
 import io.github.auborddulit.tasknorris.domain.aisle.aisleSections
+import io.github.auborddulit.tasknorris.domain.aisle.itemKey
 import io.github.auborddulit.tasknorris.domain.BuiltInLists
 import io.github.auborddulit.tasknorris.domain.SyncAlert
 import io.github.auborddulit.tasknorris.domain.Suggestion
@@ -162,6 +164,32 @@ class MainViewModel(
     fun reorderAisles(listId: Long, shown: List<Aisle>) {
         val order = Aisle.reorder(latestAisles.orders[listId].orEmpty(), shown)
         viewModelScope.launch { settings.setAisleOrder(listId, order) }
+    }
+
+    /**
+     * « Changer de rayon » : écrit l'étiquette [tag] sur la tâche et retient la
+     * correction pour le même article. Choisir le rayon actuel ne corrige rien.
+     */
+    fun changeAisle(task: Task, aisle: Aisle, tag: String) {
+        val memory = latestAisles.memory[task.listId].orEmpty()
+        if (aisleOf(task.title, task.aisle, memory) == aisle) return
+        write {
+            it.setAisle(task.id, tag)
+            settings.rememberAisle(task.listId, itemKey(task.title), aisle)
+        }
+    }
+
+    /** Les étiquettes reçues pour des articles pas encore retenus entrent dans la mémoire. */
+    private suspend fun learnAisles(tasks: List<Task>, aisles: AisleSettings) {
+        tasks.filter { it.aisle != null }
+            .sortedByDescending { it.id }
+            .distinctBy { it.listId to itemKey(it.title) }
+            .forEach { task ->
+                val key = itemKey(task.title)
+                if (aisles.memory[task.listId]?.containsKey(key) != true) {
+                    task.aisle?.let { settings.rememberAisle(task.listId, key, it) }
+                }
+            }
     }
 
     // --- Réglages de l'appli ---
@@ -453,6 +481,7 @@ class MainViewModel(
         hiddenTaskIds,
     ) { tasks, lastListId, modes, hidden -> TabInputs(tasks, lastListId, modes, hidden) }
         .combine(settings.aisles.onEach { latestAisles = it }) { inputs, aisles -> inputs to aisles }
+        .onEach { (inputs, aisles) -> learnAisles(inputs.tasks, aisles) }
         .combine(history.histories) { (inputs, aisles), histories ->
             val byList = inputs.tasks.filter { it.id !in inputs.hidden }.groupBy(Task::listId)
             MainUiState.Lists(
@@ -461,7 +490,7 @@ class MainViewModel(
                     val tasks = byList[list.id].orEmpty()
                     var view = viewFor(buildListContent(tasks), mode)
                     val sections = if (list.id in aisles.sortedLists) {
-                        aisleSections(view, aisles.orders[list.id].orEmpty(), memory = emptyMap())
+                        aisleSections(view, aisles.orders[list.id].orEmpty(), aisles.memory[list.id].orEmpty())
                     } else {
                         null
                     }

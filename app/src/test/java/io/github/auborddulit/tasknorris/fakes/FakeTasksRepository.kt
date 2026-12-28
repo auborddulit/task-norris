@@ -4,6 +4,7 @@ import io.github.auborddulit.tasknorris.domain.AppendPlan
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.domain.TasksRepository
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 import io.github.auborddulit.tasknorris.domain.descendantsOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,7 @@ class FakeTasksRepository(
     val appended = mutableListOf<Triple<Long, String, AppendPlan>>()
     val deleted = mutableListOf<Set<Long>>()
     val reorders = mutableListOf<Map<Long, Long>>()
+    val tags = mutableMapOf<Long, String>()
     var writeAttempts = 0
         private set
 
@@ -49,6 +51,12 @@ class FakeTasksRepository(
     override suspend fun rename(taskId: Long, title: String) {
         attempt()
         tasks.value = tasks.value.map { if (it.id == taskId) it.copy(title = title) else it }
+    }
+
+    override suspend fun setAisle(taskId: Long, tag: String) {
+        attempt()
+        tags[taskId] = tag
+        tasks.value = tasks.value.map { if (it.id == taskId) it.copy(aisle = Aisle.fromTag(tag)) else it }
     }
 
     /** Les sous-tâches suivent leur mère. */

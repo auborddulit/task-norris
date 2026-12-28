@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import io.github.auborddulit.tasknorris.domain.sync.Quarantine
 import io.github.auborddulit.tasknorris.domain.sync.SyncList
 import io.github.auborddulit.tasknorris.domain.sync.SyncRow
+import io.github.auborddulit.tasknorris.domain.sync.TodoCodec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -134,6 +135,7 @@ class SyncDatabase(
                 dirty INTEGER NOT NULL DEFAULT 0,
                 deleted INTEGER NOT NULL DEFAULT 0,
                 revision INTEGER NOT NULL DEFAULT 0,
+                aisle_tag TEXT,
                 UNIQUE(list_id, uid)
             )""",
         )
@@ -154,7 +156,26 @@ class SyncDatabase(
         db.execSQL("INSERT INTO sqlite_sequence (name, seq) VALUES ('lists', $FIRST_LIST_ID - 1)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) addAisleTags(db)
+    }
+
+    /**
+     * Version 2 : l'étiquette de rayon. Les fichiers déjà gardés sont relus, car
+     * le serveur ne renverra pas ceux qui n'ont pas changé. Rien d'autre n'est
+     * touché : comptes, listes et modifications à envoyer restent.
+     */
+    private fun addAisleTags(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE tasks ADD COLUMN aisle_tag TEXT")
+        val tags = db.query("tasks", arrayOf("id", "body"), "body IS NOT NULL", null, null, null, null).use { c ->
+            buildList {
+                while (c.moveToNext()) TodoCodec.aisleTagOf(c.getString(1))?.let { add(c.getLong(0) to it) }
+            }
+        }
+        tags.forEach { (id, tag) ->
+            db.update("tasks", ContentValues().apply { put("aisle_tag", tag) }, "id = ?", arrayOf(id.toString()))
+        }
+    }
 
     fun <T> transaction(block: SQLiteDatabase.() -> T): T {
         val db = writableDatabase
@@ -442,7 +463,7 @@ class SyncDatabase(
 
     companion object {
         const val NAME = "task_norris_sync.db"
-        private const val VERSION = 1
+        private const val VERSION = 2
 
         /** Premier numéro de liste. Il ne change pas : les réglages par liste et les autres applis s'y fient. */
         const val FIRST_LIST_ID = 1_000_000_000L
@@ -474,6 +495,7 @@ internal fun row(c: Cursor) = SyncRow(
     isDirty = c.bool("dirty"),
     isDeleted = c.bool("deleted"),
     revision = c.long("revision"),
+    aisleTag = c.stringOrNull("aisle_tag"),
 )
 
 /** Toutes les colonnes de [row], sauf son id. */
@@ -492,6 +514,7 @@ internal fun rowValues(row: SyncRow) = ContentValues().apply {
     put("dirty", row.isDirty)
     put("deleted", row.isDeleted)
     put("revision", row.revision)
+    put("aisle_tag", row.aisleTag)
 }
 
 internal fun <T> Cursor.map(transform: (Cursor) -> T): List<T> =

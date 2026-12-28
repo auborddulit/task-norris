@@ -9,7 +9,9 @@ import io.github.auborddulit.tasknorris.domain.syncAlertFor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
 import io.github.auborddulit.tasknorris.domain.TasksRepository
+import io.github.auborddulit.tasknorris.domain.aisle.itemKey
 import kotlinx.coroutines.flow.first
 
 /** Tout ce qui fait la synchro, construit à la main et seulement quand on s'en sert. */
@@ -26,7 +28,12 @@ class BuiltInSync(
     val cipher: SecretCipher by lazy { KeystoreSecretCipher() }
     val gateway: CalDavGateway by lazy { OkHttpCalDavGateway(userAgent) }
     val scheduler: SyncScheduler by lazy { WorkManagerSyncScheduler(context.applicationContext) }
-    val engine: SyncEngine by lazy { SyncEngine(db, cipher, gateway) }
+    val engine: SyncEngine by lazy {
+        SyncEngine(db, cipher, gateway) { listId, title, aisle ->
+            // La synchro tourne déjà hors de l'écran : attendre l'écriture évite de la perdre.
+            runBlocking { settings.rememberAisle(listId, itemKey(title), aisle) }
+        }
+    }
     val accounts: SyncAccounts by lazy { SyncAccounts(db, cipher, gateway, scheduler) }
 
     /** Les listes gardées sur le téléphone. Chaque modification programme un envoi au serveur. */

@@ -11,8 +11,11 @@
  * case : il garde le fichier iCalendar du serveur tel quel et n'y corrige que ce
  * que l'utilisateur a changé. Les règles reprises : lecture de STATUS et de
  * RELATED-TO, ce qu'une tâche cochée écrit, SEQUENCE, et les refus avant envoi.
+ * Task Norris ajoute l'étiquette de rayon (`CATEGORIES`).
  */
 package io.github.auborddulit.tasknorris.domain.sync
+
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 
 import io.github.auborddulit.tasknorris.domain.ical.ICalComponent
 import io.github.auborddulit.tasknorris.domain.ical.ICalParam
@@ -33,6 +36,8 @@ data class TodoFields(
     val isRecurring: Boolean = false,
     /** `CLASS:CONFIDENTIAL`. */
     val isConfidential: Boolean = false,
+    /** L'étiquette de rayon (`CATEGORIES`), telle qu'elle est écrite dans le fichier. */
+    val aisleTag: String? = null,
 )
 
 sealed interface TodoRead {
@@ -54,6 +59,7 @@ object TodoCodec {
 
     const val PRODUCT_ID = "-//auborddulit//Task Norris//FR"
     private const val VERSION = "2.0"
+    private const val CATEGORIES = "CATEGORIES"
 
     fun read(body: String): TodoRead {
         val todos = runCatching { todosIn(calendarsIn(body)) }
@@ -77,6 +83,7 @@ object TodoCodec {
                     master.property("RRULE") != null ||
                     master.property("RDATE") != null,
                 isConfidential = master.property("CLASS")?.value?.trim().equals("CONFIDENTIAL", ignoreCase = true),
+                aisleTag = aisleTagIn(master),
             ),
         )
     }
@@ -86,12 +93,17 @@ object TodoCodec {
         todosIn(calendarsIn(body)).firstNotNullOfOrNull { it.property("UID")?.value?.trim() }
     }.getOrNull()
 
+    /** L'étiquette de rayon d'un fichier, ou `null`. */
+    fun aisleTagOf(body: String): String? = runCatching {
+        aisleTagIn(masterOf(todosIn(calendarsIn(body))))
+    }.getOrNull()
+
     /**
      * Le fichier à envoyer pour [fields].
      *
      * [body] est le fichier connu du serveur, ou `null` pour une tâche créée ici.
      * Seules les propriétés que Task Norris a changées sont réécrites : les dates,
-     * rappels, notes, étiquettes et propriétés inconnues restent à l'octet près.
+     * rappels, notes, autres étiquettes et propriétés inconnues restent à l'octet près.
      * [bumpSequence] : une mise à jour augmente `SEQUENCE`, sauf si un autre que
      * nous organise la tâche (`ORGANIZER`).
      */
@@ -139,6 +151,7 @@ object TodoCodec {
             add(ICalProperty("CREATED", value = now))
             add(ICalProperty("LAST-MODIFIED", value = now))
             fields.parentUid?.let { add(parentProperty(it)) }
+            fields.aisleTag?.let { add(ICalProperty(CATEGORIES, value = ICalText.escapeText(it))) }
         }
         return ICalComponent(
             name = "VCALENDAR",
@@ -164,6 +177,12 @@ object TodoCodec {
             properties = properties.filterNot { it.isParentLink() }
             fields.parentUid?.let { properties = properties + parentProperty(it) }
         }
+        // Une étiquette de rayon se remplace, elle ne se retire pas : sans rayon ici,
+        // celle du fichier reste.
+        val aisle = Aisle.fromTag(fields.aisleTag)
+        if (aisle != null && aisle != Aisle.fromTag(aisleTagIn(todo))) {
+            properties = properties.withAisleTag(fields.aisleTag.orEmpty())
+        }
 
         properties = properties.with("DTSTAMP", now).with("LAST-MODIFIED", now)
         // RFC 5545 §3.8.7.4 : seul l'organisateur révise SEQUENCE.
@@ -188,6 +207,55 @@ object TodoCodec {
         } else {
             listOf(ICalProperty("STATUS", value = "NEEDS-ACTION"))
         }
+
+    /** Les étiquettes d'une propriété, encore échappées : seule une virgule nue les sépare. */
+    private fun rawCategories(value: String): List<String> {
+        val out = mutableListOf<String>()
+        val current = StringBuilder()
+        var escaped = false
+        for (c in value) {
+            if (c == ',' && !escaped) {
+                out += current.toString()
+                current.clear()
+            } else {
+                current.append(c)
+                escaped = c == '\\' && !escaped
+            }
+        }
+        out += current.toString()
+        return out
+    }
+
+    private fun isAisleTag(raw: String): Boolean = Aisle.fromTag(ICalText.unescapeText(raw)) != null
+
+    /** La première étiquette qui nomme un rayon, en français ou en anglais. */
+    private fun aisleTagIn(todo: ICalComponent): String? =
+        todo.properties(CATEGORIES)
+            .flatMap { rawCategories(it.value) }
+            .firstOrNull(::isAisleTag)
+            ?.let { ICalText.unescapeText(it).trim() }
+
+    /**
+     * Retire les étiquettes de rayon de toutes les propriétés `CATEGORIES` et
+     * ajoute [tag] à la première. Les autres étiquettes restent telles quelles.
+     */
+    private fun List<ICalProperty>.withAisleTag(tag: String): List<ICalProperty> {
+        val escaped = ICalText.escapeText(tag)
+        var placed = false
+        val out = mapNotNull { property ->
+            if (!property.name.equals(CATEGORIES, ignoreCase = true)) return@mapNotNull property
+            val raw = rawCategories(property.value)
+            val others = raw.filterNot(::isAisleTag).filter { it.isNotEmpty() }
+            val values = if (placed) others else others + escaped
+            placed = true
+            when {
+                values == raw -> property
+                values.isEmpty() -> null
+                else -> property.copy(value = values.joinToString(","))
+            }
+        }
+        return if (placed) out else out + ICalProperty(CATEGORIES, value = escaped)
+    }
 
     private fun parentProperty(parentUid: String) =
         ICalProperty("RELATED-TO", listOf(ICalParam("RELTYPE", "PARENT")), parentUid)

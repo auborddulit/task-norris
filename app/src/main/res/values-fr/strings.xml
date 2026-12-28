@@ -30,6 +30,8 @@
 
     <!-- Feuille de l'appui long -->
     <string name="item_edit">Modifier le texte</string>
+    <string name="item_aisle">Changer de rayon</string>
+    <string name="item_current_aisle">Rayon : %1$s</string>
     <string name="item_move">Déplacer vers une autre liste</string>
     <string name="item_delete">Supprimer</string>
     <string name="item_edit_field">Texte de l\'élément</string>

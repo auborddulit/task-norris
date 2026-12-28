@@ -1,5 +1,9 @@
 package io.github.auborddulit.tasknorris.ui.list
 
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.assertIsDisplayed
 import android.app.Application
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
@@ -103,6 +107,21 @@ class AisleScreenTest {
         // « Autres » n'a pas de poignée.
         compose.onAllNodesWithContentDescription(app.getString(R.string.aisle_drag_handle)).assertCountEquals(3)
         compose.onAllNodesWithContentDescription(app.getString(R.string.item_drag_handle)).assertCountEquals(0)
+    }
+
+    @Test
+    fun longPressOffersToChangeTheAisle() {
+        show()
+
+        compose.onNodeWithText("Ficelle de cuisine").performScrollTo()
+        compose.onNodeWithText("Ficelle de cuisine").performTouchInput { longClick() }
+        compose.onNodeWithText("Rayon : Autres").assertIsDisplayed()
+        compose.onNodeWithText("Changer de rayon").performClick()
+        compose.onNodeWithText("Entretien et maison").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        assertEquals("Entretien et maison", builtIn.repository.tags[9L])
+        assertOrder("Entretien et maison", "Ficelle de cuisine")
     }
 
     @Test

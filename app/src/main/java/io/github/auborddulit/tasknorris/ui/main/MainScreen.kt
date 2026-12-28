@@ -240,6 +240,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
                 onMove = viewModel::requestMove,
                 onReorder = viewModel::reorder,
                 onReorderAisles = viewModel::reorderAisles,
+                onChangeAisle = viewModel::changeAisle,
                 onSuggestion = viewModel::applySuggestion,
                 modifier = Modifier.fillMaxSize(),
                 display = display,

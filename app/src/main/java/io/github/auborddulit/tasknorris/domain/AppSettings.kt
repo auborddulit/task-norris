@@ -29,6 +29,9 @@ interface AppSettings {
 
     suspend fun setAisleOrder(listId: Long, order: List<Aisle>)
 
+    /** Retient le rayon d'un article ([key], voir `itemKey`) dans une liste. */
+    suspend fun rememberAisle(listId: Long, key: String, aisle: Aisle)
+
     suspend fun setLastListId(listId: Long)
 
     suspend fun setTabOrder(order: List<Long>)
@@ -45,9 +48,11 @@ interface AppSettings {
 
 /**
  * [sortedLists] : les listes rangées par rayon. [orders] : l'ordre des rayons
- * de chaque liste, s'il a été changé.
+ * de chaque liste, s'il a été changé ; [memory] : par liste, le dernier rayon
+ * choisi pour un article, ici ou sur un autre appareil.
  */
 data class AisleSettings(
     val sortedLists: Set<Long> = emptySet(),
     val orders: Map<Long, List<Aisle>> = emptyMap(),
+    val memory: Map<Long, Map<String, Aisle>> = emptyMap(),
 )

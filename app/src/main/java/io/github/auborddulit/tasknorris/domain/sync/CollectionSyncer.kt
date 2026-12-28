@@ -708,6 +708,7 @@ class CollectionSyncer(
                 parentUid = fields.parentUid,
                 isRecurring = fields.isRecurring,
                 isConfidential = fields.isConfidential,
+                aisleTag = fields.aisleTag,
                 sorting = existing?.sorting,
                 // Explicit: a downstream write that leaves this set uploads what
                 // was just downloaded.

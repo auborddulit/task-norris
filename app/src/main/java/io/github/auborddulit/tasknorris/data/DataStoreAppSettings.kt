@@ -46,7 +46,11 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
     }
 
     override val aisles: Flow<AisleSettings> = dataStore.data.map { prefs ->
-        AisleSettings(sortedLists = prefs[AISLE_LISTS].toIds(), orders = prefs[AISLE_ORDERS].toAisleOrders())
+        AisleSettings(
+            sortedLists = prefs[AISLE_LISTS].toIds(),
+            orders = prefs[AISLE_ORDERS].toAisleOrders(),
+            memory = prefs[AISLE_MEMORY].toMemory(),
+        )
     }.distinctUntilChanged()
 
     override suspend fun setAisleSorting(listId: Long, sorted: Boolean) {
@@ -60,6 +64,14 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
     override suspend fun setAisleOrder(listId: Long, order: List<Aisle>) {
         dataStore.edit { prefs ->
             prefs[AISLE_ORDERS] = (prefs[AISLE_ORDERS].toAisleOrders() + (listId to order)).toOrderEntries()
+        }
+    }
+
+    override suspend fun rememberAisle(listId: Long, key: String, aisle: Aisle) {
+        if (key.isEmpty()) return
+        dataStore.edit { prefs ->
+            val others = prefs[AISLE_MEMORY].orEmpty().filterNot { it.substringBeforeLast('=') == "$listId|$key" }
+            prefs[AISLE_MEMORY] = others.toSet() + "$listId|$key=${aisle.name}"
         }
     }
 
@@ -114,6 +126,9 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
             if (!aisleOrders.keys.all(::keep)) {
                 prefs[AISLE_ORDERS] = aisleOrders.filterKeys(::keep).toOrderEntries()
             }
+            val memory = prefs[AISLE_MEMORY].orEmpty()
+            val kept = memory.filter { entry -> entry.substringBefore('|').toLongOrNull()?.let(::keep) == true }
+            if (kept.size != memory.size) prefs[AISLE_MEMORY] = kept.toSet()
             val choices = prefs[TAB_CHOICES].toChoices()
             if (!choices.keys.all(::keep)) {
                 prefs[TAB_CHOICES] = choices.filterKeys(::keep).toChoiceEntries()
@@ -151,6 +166,14 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
 
     private fun Map<Long, List<Aisle>>.toOrderEntries(): Set<String> =
         map { (id, order) -> "$id=${order.joinToString(",") { it.name }}" }.toSet()
+
+    /** Entrées « id|article=RAYON » ; la clé d'un article n'a ni « | » ni « = ». */
+    private fun Set<String>?.toMemory(): Map<Long, Map<String, Aisle>> = orEmpty().mapNotNull { entry ->
+        val id = entry.substringBefore('|').toLongOrNull()
+        val key = entry.substringAfter('|').substringBeforeLast('=')
+        val aisle = aisleNamed(entry.substringAfterLast('='))
+        if (id != null && aisle != null) Triple(id, key, aisle) else null
+    }.groupBy({ it.first }, { it.second to it.third }).mapValues { it.value.toMap() }
 
     private fun aisleNamed(name: String): Aisle? = Aisle.entries.firstOrNull { it.name == name }
 
@@ -198,6 +221,7 @@ class DataStoreAppSettings(private val dataStore: DataStore<Preferences>) : AppS
         val TAB_CHOICES = stringSetPreferencesKey("tab_choices")
         val AISLE_LISTS = stringSetPreferencesKey("aisle_lists")
         val AISLE_ORDERS = stringSetPreferencesKey("aisle_orders")
+        val AISLE_MEMORY = stringSetPreferencesKey("aisle_memory")
         val ADD_MODE = stringPreferencesKey("add_mode")
         val ROW_DENSITY = stringPreferencesKey("row_density")
         val THEME = stringPreferencesKey("theme")

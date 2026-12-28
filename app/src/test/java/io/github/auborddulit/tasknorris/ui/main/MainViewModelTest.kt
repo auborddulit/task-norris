@@ -880,4 +880,40 @@ class MainViewModelTest {
         assertEquals(listOf(Aisle.PRODUCE, Aisle.DAIRY), aisles())
         assertEquals(listOf(1L), lists.tab(7)!!.aisles!!.first().done.map { it.id })
     }
+
+    @Test
+    fun aCorrectedAisleTagsTheTaskAndIsRememberedForTheSameArticle() = runTest {
+        groceries("2 bouteilles de cidre")
+        readyWithLists(shopping)
+        viewModel.setAisleSorting(7, true)
+
+        viewModel.changeAisle(repoTask(1), Aisle.DRINKS, "Boissons")
+
+        assertEquals("Boissons", repository.tags[1L])
+        assertEquals(listOf(Aisle.DRINKS), aisles())
+
+        // La tâche supprimée, le même article ajouté à nouveau va au rayon corrigé.
+        repository.tasks.value = listOf(task(9).copy(title = "Cidre"))
+        assertEquals(listOf(Aisle.DRINKS), aisles())
+    }
+
+    @Test
+    fun choosingTheCurrentAisleCorrectsNothing() = runTest {
+        groceries("lait")
+        readyWithLists(shopping)
+        viewModel.setAisleSorting(7, true)
+
+        viewModel.changeAisle(repoTask(1), Aisle.DAIRY, "Crèmerie et œufs")
+
+        assertTrue(repository.tags.isEmpty())
+        assertTrue(settings.aisles.value.memory.isEmpty())
+    }
+
+    @Test
+    fun tagsAlreadyOnTasksEnterTheMemory() = runTest {
+        repository.tasks.value = listOf(task(1).copy(title = "3 bouteilles de cidre", aisle = Aisle.DRINKS))
+        readyWithLists(shopping)
+
+        assertEquals(mapOf("cidre" to Aisle.DRINKS), settings.aisles.value.memory[7L])
+    }
 }

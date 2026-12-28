@@ -1,5 +1,6 @@
 package io.github.auborddulit.tasknorris.data.sync
 
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.auborddulit.tasknorris.domain.AppendPlan
@@ -71,6 +72,30 @@ class LocalTasksRepositoryTest {
         repository.queryTasks(listIds.toSet())
 
     private fun plan(sorting: Long = 1000, fixes: Map<Long, Long> = emptyMap()) = AppendPlan(sorting, fixes)
+
+    // --- Rayon ---
+
+    @Test
+    fun aCorrectedAisleIsKeptAndSent() = runBlocking {
+        val id = synced("lait")
+
+        repository.setAisle(id, "Boissons")
+
+        assertEquals(Aisle.DRINKS, tasks().single().aisle)
+        assertEquals(1, db.pendingCount())
+        assertEquals(1, changes)
+
+        // Le même rayon dans l'autre langue : rien à envoyer.
+        repository.setAisle(id, "Drinks")
+        assertEquals(1, changes)
+    }
+
+    @Test
+    fun theAisleCannotChangeInAReadOnlyList() {
+        val id = synced("lait", listId = partagee)
+
+        assertThrows(UnsupportedOperationException::class.java) { runBlocking { repository.setAisle(id, "Boissons") } }
+    }
 
     // --- Lecture ---
 
