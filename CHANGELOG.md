@@ -8,7 +8,7 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 
 ### Ajouté
 - **Partage en lecture seule** : en synchro intégrée, d'autres applis peuvent
-  lire tes listes, par exemple le widget The Fridge Door. Chacune doit d'abord te
+  lire tes listes, par exemple Inspector Widget. Chacune doit d'abord te
   demander l'autorisation « lire tes listes Task Norris ». Elles ne peuvent rien
   modifier. En mode « Passer par Agendula », rien n'est partagé par Task Norris :
   ces applis lisent déjà Agendula.
