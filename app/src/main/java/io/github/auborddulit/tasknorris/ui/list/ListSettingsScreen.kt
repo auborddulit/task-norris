@@ -3,6 +3,7 @@ package io.github.auborddulit.tasknorris.ui.list
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import io.github.auborddulit.kit.Aide
 import io.github.auborddulit.kit.Carte
 import io.github.auborddulit.kit.EnTeteSecondaire
 import io.github.auborddulit.kit.Kit
+import io.github.auborddulit.kit.LigneInterrupteur
 import io.github.auborddulit.kit.Selecteur
 import io.github.auborddulit.kit.TitreSection
 import io.github.auborddulit.tasknorris.R
@@ -41,6 +43,7 @@ fun ListSettingsScreen(
     tab: ListTab,
     onBack: () -> Unit,
     onModeSelected: (CheckedMode) -> Unit,
+    onAisleSorting: (Boolean) -> Unit,
 ) {
     Column(
         Modifier
@@ -55,6 +58,19 @@ fun ListSettingsScreen(
                 .navigationBarsPadding()
                 .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
         ) {
+            TitreSection(stringResource(R.string.list_settings_sorting_section))
+            Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
+                LigneInterrupteur(
+                    titre = stringResource(R.string.aisle_sorting),
+                    coche = tab.aisles != null,
+                    onChange = onAisleSorting,
+                )
+                Aide(
+                    stringResource(R.string.aisle_sorting_help),
+                    Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                )
+            }
+
             TitreSection(stringResource(R.string.list_settings_checked_section))
             Carte {
                 Selecteur(
@@ -62,7 +78,7 @@ fun ListSettingsScreen(
                     choisi = tab.checkedMode,
                     onChoix = onModeSelected,
                 )
-                Aide(stringResource(tab.checkedMode.description()))
+                Aide(stringResource(tab.checkedMode.description(byAisle = tab.aisles != null)))
             }
 
             TitreSection(stringResource(R.string.list_settings_color_section))
@@ -96,8 +112,9 @@ private fun CheckedMode.shortLabel(): Int = when (this) {
 }
 
 /** Ce que fait le mode, en gris sous le sélecteur. */
-private fun CheckedMode.description(): Int = when (this) {
+private fun CheckedMode.description(byAisle: Boolean): Int = when (this) {
     CheckedMode.Hide -> R.string.checked_mode_hide_description
-    CheckedMode.StrikeAtBottom -> R.string.checked_mode_strike_description
+    CheckedMode.StrikeAtBottom ->
+        if (byAisle) R.string.checked_mode_strike_description_aisle else R.string.checked_mode_strike_description
     CheckedMode.Delete -> R.string.checked_mode_delete_description
 }

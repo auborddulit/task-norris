@@ -150,6 +150,7 @@ fun AboutScreen(onBack: () -> Unit, onChangelog: () -> Unit, onOpenUrl: (String)
             ) {
                 listOf(
                     R.string.about_credits_sync,
+                    R.string.about_credits_aisles,
                     R.string.about_credits_outfit,
                 ).forEach { credit ->
                     Text(

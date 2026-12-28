@@ -51,6 +51,7 @@ import io.github.auborddulit.tasknorris.R
 import io.github.auborddulit.tasknorris.domain.ListColors
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 import io.github.auborddulit.tasknorris.ui.main.ListTab
 import io.github.auborddulit.tasknorris.ui.main.MainUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -72,6 +73,8 @@ fun ListsScreen(
     onMove: (Task, TaskList) -> Unit,
     onReorder: (listId: Long, orderedIds: List<Long>, movedId: Long) -> Unit,
     onSuggestion: (listId: Long, Suggestion) -> Unit,
+    onReorderAisles: (listId: Long, shown: List<Aisle>) -> Unit,
+    onChangeAisle: (Task, Aisle, tag: String) -> Unit,
     modifier: Modifier = Modifier,
     display: DisplayPreferences = DisplayPreferences(),
 ) {
@@ -89,6 +92,7 @@ fun ListsScreen(
         onRename = onRename,
         onStopEditing = { editingTaskId = null },
         onReorder = onReorder,
+        onReorderAisles = onReorderAisles,
     )
 
     val tabs = state.tabs
@@ -210,8 +214,17 @@ fun ListsScreen(
     }
 
     if (sheetTask != null) {
+        // Le rayon où l'élément est rangé, si sa liste est rangée par rayon.
+        val sheetAisle = tabs.firstOrNull { it.list.id == sheetTask.listId }?.aisles
+            ?.firstOrNull { section -> (section.todo + section.done).any { it.id == sheetTask.id } }
+            ?.aisle
         ItemActionsSheet(
             task = sheetTask,
+            aisle = sheetAisle,
+            onAisle = { aisle, tag ->
+                sheetTaskId = null
+                onChangeAisle(sheetTask, aisle, tag)
+            },
             otherLists = tabs.filter { it.list.id != sheetTask.listId && !it.readOnly }.map(ListTab::list),
             onDismiss = { sheetTaskId = null },
             onEdit = {

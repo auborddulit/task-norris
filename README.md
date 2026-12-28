@@ -28,6 +28,8 @@ qu'au serveur que tu as configuré.
 
 - Onglets par liste, avec la couleur de la liste
 - Éléments cochés masqués, barrés en bas ou supprimés, au choix pour chaque liste
+- Rangement par rayon pour les courses, au choix pour chaque liste ; un rayon
+  corrigé devient une étiquette dans Nextcloud
 - Suggestions pendant la saisie, partage d'une liste en texte
 - Cocher, supprimer ou vider les cochés se défait d'un geste : un bandeau
   « Annuler » reste quelques secondes en bas de l'écran
@@ -138,7 +140,8 @@ Licence : [AGPL-3.0-or-later](LICENSE).
 
 Task Norris is an Android app for simple lists, synced with Nextcloud. Check
 items off, add them, drag them into order, and give each list its own colour. No
-due dates, no reminders, no subtasks: just lists.
+due dates, no reminders, no subtasks: just lists. Shopping lists can be grouped
+by shop aisle; a corrected aisle is saved as a tag in Nextcloud.
 
 Task Norris connects to your server by itself (Nextcloud or any other CalDAV
 server). No other app is needed. Lists are kept on the phone, so everything works
@@ -173,7 +176,9 @@ Jetpack Compose and Material 3, AndroidX, DataStore, Kotlin and coroutines,
 Reorderable, OkHttp and Okio, kotlinx.serialization, WorkManager (all
 Apache-2.0), dnsjava (BSD-3-Clause) and SLF4J API (MIT). Sync reuses
 code from Agendula (MIT) and floret-core (Apache-2.0, with dav4jvm under
-MPL-2.0), by Jean-Luc Makiola: see [`NOTICE.md`](NOTICE.md). The app name uses
+MPL-2.0), by Jean-Luc Makiola. Aisle words come from Shopping List for Nextcloud
+(AGPL-3.0) and ingredient reading from Harry Popote (MIT): see
+[`NOTICE.md`](NOTICE.md). The app name uses
 the Outfit font (SIL OFL).
 
 > Status: in development. The specification (in French) is in

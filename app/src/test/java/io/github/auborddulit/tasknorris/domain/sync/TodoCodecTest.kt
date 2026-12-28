@@ -243,4 +243,44 @@ class TodoCodecTest {
         assertEquals("abc", TodoCodec.uidOf(ics("UID:abc")))
         assertNull(TodoCodec.uidOf("rien"))
     }
+
+    // --- Étiquette de rayon
+
+    private fun categories(body: String) = todoOf(body).properties("CATEGORIES").map { it.value }
+
+    private fun aisled(body: String, tag: String?) = body(TodoCodec.write(body, fields(TodoCodec.read(body)).copy(aisleTag = tag), now))
+
+    @Test
+    fun `l'étiquette de rayon se lit en français comme en anglais, la première gagne`() {
+        assertEquals("Surgelés", fields(TodoCodec.read(ics("UID:a", "CATEGORIES:Courses,Surgelés,Drinks"))).aisleTag)
+        assertEquals("Dairy and eggs", fields(TodoCodec.read(ics("UID:a", "CATEGORIES:Maison", "CATEGORIES:Dairy and eggs"))).aisleTag)
+        assertNull(fields(TodoCodec.read(ics("UID:a", "CATEGORIES:Courses,Maison"))).aisleTag)
+        // Une virgule échappée ne sépare pas les étiquettes.
+        assertNull(fields(TodoCodec.read(ics("UID:a", "CATEGORIES:Noël\\, Boissons"))).aisleTag)
+    }
+
+    @Test
+    fun `corriger un rayon remplace l'ancienne étiquette et garde toutes les autres`() {
+        val body = ics("UID:a", "SUMMARY:Lait", "CATEGORIES:Courses,Boissons,Noël\\, Pâques", "CATEGORIES:Drinks", "CATEGORIES:Maison")
+
+        val written = aisled(body, "Crèmerie et œufs")
+
+        assertEquals(listOf("Courses,Noël\\, Pâques,Crèmerie et œufs", "Maison"), categories(written))
+        assertEquals("Crèmerie et œufs", fields(TodoCodec.read(written)).aisleTag)
+    }
+
+    @Test
+    fun `un rayon s'ajoute à une tâche sans étiquette, et à une tâche neuve`() {
+        assertEquals(listOf("Autres"), categories(aisled(ics("UID:a", "SUMMARY:Ficelle"), "Autres")))
+        val created = body(TodoCodec.write(null, TodoFields("u", "Lait", isDone = false, parentUid = null, aisleTag = "Boissons"), now))
+        assertEquals(listOf("Boissons"), categories(created))
+    }
+
+    @Test
+    fun `sans correction, les étiquettes ne sont pas touchées`() {
+        val body = ics("UID:a", "SUMMARY:Lait", "CATEGORIES:Drinks,Courses")
+        assertEquals(listOf("Drinks,Courses"), categories(aisled(body, null)))
+        // Le même rayon dans l'autre langue n'est pas une correction.
+        assertEquals(listOf("Drinks,Courses"), categories(aisled(body, "Boissons")))
+    }
 }

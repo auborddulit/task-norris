@@ -1,5 +1,7 @@
 package io.github.auborddulit.tasknorris.data
 
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
+import io.github.auborddulit.tasknorris.domain.AisleSettings
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -138,5 +140,45 @@ class DataStoreAppSettingsTest {
         val display = DataStoreAppSettings(migrated).display.first()
         assertEquals("sombre", display.theme)
         assertEquals("systeme", display.accent)
+    }
+
+    @Test
+    fun remembersWhichListsAreSortedByAisleAndTheOrder() = runTest(UnconfinedTestDispatcher()) {
+        val settings = settings()
+        assertEquals(AisleSettings(), settings.aisles.first())
+
+        settings.setAisleSorting(1, true)
+        settings.setAisleSorting(2, true)
+        settings.setAisleSorting(1, false)
+        settings.setAisleOrder(2, listOf(Aisle.DAIRY, Aisle.PRODUCE))
+
+        assertEquals(
+            AisleSettings(sortedLists = setOf(2), orders = mapOf(2L to listOf(Aisle.DAIRY, Aisle.PRODUCE))),
+            settings.aisles.first(),
+        )
+
+        settings.forgetListsExcept(setOf(1))
+
+        assertEquals(AisleSettings(), settings.aisles.first())
+    }
+
+    @Test
+    fun remembersTheLastAisleOfAnArticlePerList() = runTest(UnconfinedTestDispatcher()) {
+        val settings = settings()
+
+        settings.rememberAisle(1, "cidre", Aisle.DRINKS)
+        settings.rememberAisle(1, "cidre", Aisle.SWEET)
+        settings.rememberAisle(1, "huile d olive", Aisle.SAVOURY)
+        settings.rememberAisle(2, "cidre", Aisle.OTHER)
+        settings.rememberAisle(2, "", Aisle.OTHER)
+
+        assertEquals(
+            mapOf(1L to mapOf("cidre" to Aisle.SWEET, "huile d olive" to Aisle.SAVOURY), 2L to mapOf("cidre" to Aisle.OTHER)),
+            settings.aisles.first().memory,
+        )
+
+        settings.forgetListsExcept(setOf(2))
+
+        assertEquals(mapOf(2L to mapOf("cidre" to Aisle.OTHER)), settings.aisles.first().memory)
     }
 }

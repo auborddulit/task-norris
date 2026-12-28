@@ -15,6 +15,7 @@ package io.github.auborddulit.tasknorris.data.sync
 import de.jeanlucmakiola.caldav.RemoteCalendar
 import de.jeanlucmakiola.caldav.ServerTrust
 import io.github.auborddulit.tasknorris.domain.sync.CollectionSyncer
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 import io.github.auborddulit.tasknorris.domain.sync.Quarantine
 import io.github.auborddulit.tasknorris.domain.sync.SyncReport
 import kotlinx.coroutines.CoroutineDispatcher
@@ -33,6 +34,7 @@ class SyncEngine(
     private val gateway: CalDavGateway,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val nowMillis: () -> Long = System::currentTimeMillis,
+    onAisleReceived: (listId: Long, title: String, aisle: Aisle) -> Unit = { _, _, _ -> },
 ) {
 
     /** Why an account could not be synced at all, as opposed to one of its lists. */
@@ -45,7 +47,7 @@ class SyncEngine(
         data class Misconfigured(val reason: String) : Result
     }
 
-    private val store = SqliteSyncStore(db)
+    private val store = SqliteSyncStore(db, onAisleReceived)
 
     /**
      * One run per account at a time. The one-time and the periodic work have

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -71,6 +72,7 @@ import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.ListView
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 import io.github.auborddulit.tasknorris.ui.main.ListTab
 import androidx.compose.ui.graphics.toArgb
 import io.github.auborddulit.kit.Accent
@@ -87,6 +89,8 @@ class ItemCallbacks(
     val onStopEditing: () -> Unit,
     /** Glisser-déposer terminé : les éléments à faire dans le nouvel ordre, et celui qu'on a déplacé. */
     val onReorder: (listId: Long, orderedIds: List<Long>, movedId: Long) -> Unit,
+    /** Carte de rayon déplacée : les rayons affichés, dans leur nouvel ordre. */
+    val onReorderAisles: (listId: Long, shown: List<Aisle>) -> Unit,
 )
 
 /**
@@ -102,6 +106,10 @@ fun ListPage(
     modifier: Modifier = Modifier,
     rowHeight: Dp = RowHeight.Comfortable,
 ) {
+    if (tab.aisles != null) {
+        AislePage(tab, tab.aisles, listColor, editingTaskId, callbacks, modifier, rowHeight)
+        return
+    }
     val view = tab.view
     // En lecture seule : ni case à cocher, ni appui long, ni poignée.
     val editable = !tab.readOnly
@@ -198,15 +206,21 @@ fun ListPage(
                 )
             }
         }
-        if (view.recurringCount > 0) {
-            item(key = "recurring") {
-                // Les tâches récurrentes sont gardées et renvoyées telles quelles, sans être montrées.
-                FooterNote(pluralStringResource(R.plurals.list_recurring_note, view.recurringCount, view.recurringCount))
-            }
+        footerNotes(tab)
+    }
+}
+
+/** Sous la liste : les tâches récurrentes mises de côté, et la lecture seule. */
+internal fun LazyListScope.footerNotes(tab: ListTab) {
+    val recurring = tab.view.recurringCount
+    if (recurring > 0) {
+        item(key = "recurring") {
+            // Les tâches récurrentes sont gardées et renvoyées telles quelles, sans être montrées.
+            FooterNote(pluralStringResource(R.plurals.list_recurring_note, recurring, recurring))
         }
-        if (tab.readOnly) {
-            item(key = "read-only") { FooterNote(stringResource(R.string.list_read_only_note)) }
-        }
+    }
+    if (tab.readOnly) {
+        item(key = "read-only") { FooterNote(stringResource(R.string.list_read_only_note)) }
     }
 }
 
@@ -217,11 +231,11 @@ object RowHeight {
 }
 
 @Composable
-private fun DragHandle(modifier: Modifier) {
+internal fun DragHandle(modifier: Modifier, label: Int = R.string.item_drag_handle) {
     Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
         Icon(
             painter = painterResource(R.drawable.ic_drag_handle),
-            contentDescription = stringResource(R.string.item_drag_handle),
+            contentDescription = stringResource(label),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -239,7 +253,7 @@ private fun FooterNote(text: String) {
 
 /** Écran vide : l'icône Arcticons en gris et une phrase tirée au hasard à chaque affichage. */
 @Composable
-private fun EmptyList(modifier: Modifier = Modifier) {
+internal fun EmptyList(modifier: Modifier = Modifier) {
     val titles = stringArrayResource(R.array.empty_titles)
     val subtitles = stringArrayResource(R.array.empty_subtitles)
     val index = rememberSaveable { Random.nextInt(titles.size) }
@@ -279,7 +293,7 @@ private fun EmptyList(modifier: Modifier = Modifier) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TaskRow(
+internal fun TaskRow(
     task: Task,
     listColor: Color,
     editable: Boolean,
@@ -414,7 +428,7 @@ private fun ListPagePreview() {
             ),
             listColor = Color(list.color),
             editingTaskId = null,
-            callbacks = ItemCallbacks({ _, _ -> }, {}, { _, _ -> }, {}, { _, _, _ -> }),
+            callbacks = ItemCallbacks({ _, _ -> }, {}, { _, _ -> }, {}, { _, _, _ -> }, { _, _ -> }),
             modifier = Modifier.fillMaxSize(),
         )
     }

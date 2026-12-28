@@ -43,8 +43,12 @@ intégrée). En cas de doute, ces fichiers font foi : relis-les avant de décide
   `NOTICE.md`. `third_party/floret-core/` est une copie **non modifiée** : pour la
   mettre à jour, suivre `third_party/floret-core/ORIGINE.md`.
 - Une ligne de la base locale par ressource CalDAV, avec le texte iCalendar
-  d'origine : seuls le titre, l'état coché et la tâche mère sont réécrits, tout
-  le reste (dates, rappels, propriétés inconnues) est renvoyé tel quel.
+  d'origine : seuls le titre, l'état coché, la tâche mère et l'étiquette de rayon
+  (`CATEGORIES`, seulement quand l'utilisateur corrige un rayon) sont réécrits,
+  tout le reste (dates, rappels, autres étiquettes, propriétés inconnues) est
+  renvoyé tel quel.
+- Changer le schéma de `SyncDatabase` demande d'écrire `onUpgrade` : les comptes,
+  les listes et les modifications non envoyées doivent survivre à la mise à jour.
 - Conflit : **le serveur gagne**, la modification locale est abandonnée et
   signalée à l'utilisateur. L'ordre (`sorting`) reste sur le téléphone.
 - Mot de passe refusé : le compte s'arrête (`needsSignIn`) et n'envoie plus rien
@@ -76,7 +80,9 @@ intégrée). En cas de doute, ces fichiers font foi : relis-les avant de décide
 - Une couche `domain` en Kotlin pur, sans import Android : modèles, ordre et
   renumérotation de `sorting`, modes des éléments cochés, suggestions, format du
   partage en texte, et pour la synchro : lecture et écriture des VTODO
-  (`domain/ical`, `domain/sync/TodoCodec`), déroulement et conflits
+  (`domain/ical`, `domain/sync/TodoCodec`), rayons (`domain/aisle` : les noms
+  de `Aisle` sont écrits dans Nextcloud, les textes `aisle_…` doivent leur être
+  identiques), déroulement et conflits
   (`domain/sync/CollectionSyncer`). Toute cette logique a des tests unitaires.
 - Une couche `ui` en Compose, avec des `ViewModel` et des `StateFlow`.
 - Pas d'injection de dépendances lourde : une construction manuelle suffit, sauf

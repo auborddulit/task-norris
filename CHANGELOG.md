@@ -6,6 +6,22 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 
 ## [Non publié]
 
+### Ajouté
+- **Ranger par rayon** : dans les réglages d'une liste de courses, les éléments
+  se regroupent en cartes par rayon (fruits et légumes, boulangerie, crèmerie…),
+  par ordre alphabétique sans compter les quantités. La poignée d'un rayon le
+  déplace pour suivre l'ordre de ton magasin.
+- **Changer de rayon**, par un appui long : la correction est écrite dans
+  Nextcloud comme étiquette de la tâche, et le téléphone s'en souvient pour le
+  même article.
+
+### Corrigé
+- Une modification faite pendant qu'une synchro téléchargeait la même tâche
+  pouvait écraser sur le serveur ce qui venait d'y être changé. Le serveur gagne,
+  et la modification abandonnée est signalée.
+
+## [0.4.41] - 2026-12-28
+
 ### Supprimé
 - **Le mode « Passer par Agendula »** : Task Norris synchronise désormais
   toujours lui-même avec ton serveur. Il ne demande plus l'accès aux tâches

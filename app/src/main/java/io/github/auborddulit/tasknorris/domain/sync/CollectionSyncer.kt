@@ -708,6 +708,7 @@ class CollectionSyncer(
                 parentUid = fields.parentUid,
                 isRecurring = fields.isRecurring,
                 isConfidential = fields.isConfidential,
+                aisleTag = fields.aisleTag,
                 sorting = existing?.sorting,
                 // Explicit: a downstream write that leaves this set uploads what
                 // was just downloaded.
@@ -715,7 +716,8 @@ class CollectionSyncer(
                 isDeleted = false,
                 revision = existing?.revision ?: 0L,
             )
-            val written = row.copy(id = store.applyDownload(row))
+            val applied = store.applyDownload(row)
+            val written = row.copy(id = applied.id)
 
             // Keep the hoisted index honest for the resources still to come,
             // including the href this row just left: a delete-and-recreate keeps
@@ -732,11 +734,8 @@ class CollectionSyncer(
                 report = report.copy(deletedLocally = report.deletedLocally + 1)
             }
 
-            pendingDiscard.remove(href)?.let { cause ->
-                report = report.copy(
-                    discardedEdits = report.discardedEdits + DiscardedEdit(uid, losing?.title, cause),
-                )
-            }
+            val lost = pendingDiscard.remove(href)?.let { DiscardedEdit(uid, losing?.title, it) } ?: applied.discarded
+            lost?.let { report = report.copy(discardedEdits = report.discardedEdits + it) }
 
             succeeded(href)
             touched += href

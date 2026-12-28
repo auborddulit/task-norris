@@ -30,6 +30,8 @@
 
     <!-- Feuille de l'appui long -->
     <string name="item_edit">Modifier le texte</string>
+    <string name="item_aisle">Changer de rayon</string>
+    <string name="item_current_aisle">Rayon : %1$s</string>
     <string name="item_move">Déplacer vers une autre liste</string>
     <string name="item_delete">Supprimer</string>
     <string name="item_edit_field">Texte de l\'élément</string>
@@ -57,6 +59,7 @@
     <string name="checked_mode_hide_description">Ils disparaissent de la liste.</string>
     <string name="checked_mode_strike">Barrer</string>
     <string name="checked_mode_strike_description">Ils restent barrés en bas de la liste, et reviennent à leur place si tu les décoches.</string>
+    <string name="checked_mode_strike_description_aisle">Ils restent barrés en bas de leur rayon, et reviennent à leur place si tu les décoches.</string>
     <string name="checked_mode_delete">Supprimer</string>
     <string name="checked_mode_delete_description">Ils sont supprimés tout de suite, avec quelques secondes pour annuler.</string>
     <string name="list_settings_color_section">Couleur et nom</string>
@@ -274,6 +277,7 @@
     <string name="about_internet_builtin_title">Seulement tes tâches, vers ton serveur.</string>
     <string name="about_internet_builtin_detail">Task Norris ne parle qu\'au serveur que tu as configuré\u00A0: il envoie et reçoit tes listes, et s\'y connecte avec ton compte. Trouver ce serveur peut demander son adresse à l\'annuaire d\'Internet (DNS). Rien d\'autre ne quitte le téléphone\u00A0: ni statistiques, ni publicité, ni services Google. Ton mot de passe est gardé chiffré sur ce téléphone.</string>
     <string name="about_credits_sync">Synchro reprise d\'Agendula et de floret-core, de Jean-Luc Makiola (MIT, Apache-2.0), avec dav4jvm (MPL-2.0).</string>
+    <string name="about_credits_aisles">Mots des rayons repris de Shopping List pour Nextcloud (AGPL-3.0). Lecture des ingrédients reprise de Harry Popote, de Lukas Neugebauer (MIT).</string>
 
     <plurals name="list_recurring_note">
         <item quantity="one">%1$d tâche récurrente, non affichée ici</item>
@@ -310,4 +314,26 @@
     <!-- Permission que d'autres applis demandent pour lire les listes -->
     <string name="permission_read_tasks_label">lire tes listes Task Norris</string>
     <string name="permission_read_tasks_description">Permet à l\'appli de lire les listes et les éléments que Task Norris garde. Elle ne peut pas les modifier.</string>
+
+    <!-- ===== Rayons ===== -->
+    <string name="list_settings_sorting_section">Rangement</string>
+    <string name="aisle_sorting">Ranger par rayon</string>
+    <string name="aisle_sorting_help">Regroupe les éléments par rayon. Glisse un rayon par sa poignée pour suivre l\'ordre de ton magasin.</string>
+    <string name="aisle_drag_handle">Glisser pour déplacer le rayon</string>
+    <string name="aisle_move_up">Monter le rayon</string>
+    <string name="aisle_move_down">Descendre le rayon</string>
+    <!-- Les mêmes noms que domain/aisle/Aisle.kt : ils sont écrits dans Nextcloud. -->
+    <string name="aisle_produce">Fruits et légumes</string>
+    <string name="aisle_bakery">Boulangerie</string>
+    <string name="aisle_meat_fish">Viandes et poissons</string>
+    <string name="aisle_deli">Charcuterie et traiteur</string>
+    <string name="aisle_dairy">Crèmerie et œufs</string>
+    <string name="aisle_household">Entretien et maison</string>
+    <string name="aisle_hygiene">Hygiène et bébé</string>
+    <string name="aisle_pets">Animaux</string>
+    <string name="aisle_savoury">Épicerie salée</string>
+    <string name="aisle_sweet">Épicerie sucrée</string>
+    <string name="aisle_drinks">Boissons</string>
+    <string name="aisle_frozen">Surgelés</string>
+    <string name="aisle_other">Autres</string>
 </resources>

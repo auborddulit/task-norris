@@ -10,6 +10,7 @@
  */
 package io.github.auborddulit.tasknorris.fakes
 
+import io.github.auborddulit.tasknorris.domain.sync.Applied
 import de.jeanlucmakiola.caldav.CalendarCollection
 import de.jeanlucmakiola.caldav.CalendarComponent
 import de.jeanlucmakiola.caldav.ChangeSet
@@ -55,18 +56,18 @@ class InMemorySyncStore(rows: List<SyncRow> = emptyList()) : SyncStore {
 
     fun byUid(uid: String): SyncRow? = rows.firstOrNull { it.uid == uid }
 
-    override fun applyDownload(row: SyncRow): Long {
+    override fun applyDownload(row: SyncRow): Applied {
         beforeWrite?.also { beforeWrite = null }?.invoke()
-        if (row.id == 0L) return insert(row)
+        if (row.id == 0L) return Applied(insert(row))
         val index = rows.indexOfFirst { it.id == row.id }
-        if (index < 0) return row.id
+        if (index < 0) return Applied(row.id)
         val current = rows[index]
         rows[index] = if (current.revision == row.revision) {
             row
         } else {
             current.copy(href = row.href, eTag = row.eTag, body = row.body)
         }
-        return row.id
+        return Applied(row.id)
     }
 
     override fun markSynced(row: SyncRow, href: String, eTag: String?, body: String) {

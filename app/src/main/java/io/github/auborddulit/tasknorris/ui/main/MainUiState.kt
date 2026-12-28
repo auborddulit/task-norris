@@ -4,6 +4,7 @@ import io.github.auborddulit.tasknorris.domain.CheckedMode
 import io.github.auborddulit.tasknorris.domain.ListView
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
+import io.github.auborddulit.tasknorris.domain.aisle.AisleSection
 
 /** État de l'écran principal. */
 sealed interface MainUiState {
@@ -34,6 +35,8 @@ data class ListTab(
     val checkedMode: CheckedMode,
     val tasks: List<Task> = emptyList(),
     val history: List<String> = emptyList(),
+    /** Les cartes des rayons, si la liste est rangée par rayon. */
+    val aisles: List<AisleSection>? = null,
 )
 
 /** Les raisons pour lesquelles Task Norris ne peut pas afficher de liste. */

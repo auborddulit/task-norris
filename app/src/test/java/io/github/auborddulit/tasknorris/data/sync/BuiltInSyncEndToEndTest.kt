@@ -1,5 +1,6 @@
 package io.github.auborddulit.tasknorris.data.sync
 
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.jeanlucmakiola.caldav.CalDavDiscovery
@@ -250,6 +251,94 @@ class BuiltInSyncEndToEndTest {
         assertTrue(server.bodies(courses).isEmpty())
         assertTrue(server.bodies(maison).single().contains("UID:uid-lait"))
         assertEquals(list("Maison").id, tasks().single().listId)
+    }
+
+    // --- Rayons ---
+
+    @Test
+    fun aCorrectedAisleReachesTheServerAndKeepsTheOtherTags() = runBlocking {
+        server.put(courses, "lait.ics", todo("uid-lait", "Lait", extra = "CATEGORIES:Noël,Boissons"))
+        signIn()
+        sync()
+        assertEquals(Aisle.DRINKS, tasks().single().aisle)
+
+        repository.setAisle(tasks().single().id, "Crèmerie et œufs")
+        sync()
+
+        assertTrue(server.bodies(courses).single().contains("CATEGORIES:Noël,Crèmerie et œufs\r\n"))
+        assertEquals(Aisle.DAIRY, tasks().single().aisle)
+        assertEquals(0, db.pendingCount())
+    }
+
+    @Test
+    fun tagsSetElsewhereAreReportedOnceForTheMemory() = runBlocking {
+        val received = mutableListOf<Pair<String, Aisle>>()
+        val engine = SyncEngine(db, cipher, gateway) { _, title, aisle -> received += title to aisle }
+        server.put(courses, "lait.ics", todo("uid-lait", "Lait", extra = "CATEGORIES:Boissons"))
+        server.put(courses, "pain.ics", todo("uid-pain", "Pain"))
+        signIn()
+        engine.sync(account().id)
+        assertEquals(listOf("Lait" to Aisle.DRINKS), received)
+
+        server.put(courses, "lait.ics", todo("uid-lait", "Lait", done = true, extra = "CATEGORIES:Boissons"))
+        engine.sync(account().id)
+        assertEquals("une étiquette inchangée n'est pas signalée", 1, received.size)
+
+        server.put(courses, "pain.ics", todo("uid-pain", "Pain", extra = "CATEGORIES:Frozen"))
+        engine.sync(account().id)
+        assertEquals("Pain" to Aisle.FROZEN, received.last())
+    }
+
+    @Test
+    fun aConflictOnTheAisleLetsTheServerWin() = runBlocking {
+        server.put(courses, "lait.ics", todo("uid-lait", "Lait"))
+        signIn()
+        sync()
+
+        repository.setAisle(tasks().single().id, "Boissons")
+        server.put(courses, "lait.ics", todo("uid-lait", "Lait", extra = "CATEGORIES:Surgelés"))
+        sync()
+
+        assertEquals(Aisle.FROZEN, tasks().single().aisle)
+        assertTrue(server.bodies(courses).single().contains("CATEGORIES:Surgelés"))
+        assertEquals(NoticeRecord.Kind.DISCARDED_EDIT, db.notices(account().id).single().kind)
+    }
+
+    @Test
+    fun aCorrectionMadeDuringADownloadNeverOverwritesWhatChangedElsewhere() = runBlocking {
+        server.put(courses, "lait.ics", todo("uid-lait", "Lait"))
+        signIn()
+        sync()
+        val id = tasks().single().id
+
+        server.put(courses, "lait.ics", todo("uid-lait", "Lait d'avoine", done = true))
+        server.duringDownload = { runBlocking { repository.setAisle(id, "Boissons") } }
+        sync()
+        sync()
+
+        val body = server.bodies(courses).single()
+        assertTrue(body, body.contains("SUMMARY:Lait d'avoine"))
+        assertTrue(body, body.contains("STATUS:COMPLETED"))
+        assertEquals("Lait d'avoine", tasks().single().title)
+        assertEquals(0, db.pendingCount())
+        assertEquals(NoticeRecord.Kind.DISCARDED_EDIT, db.notices(account().id).single().kind)
+    }
+
+    @Test
+    fun aDeletionMadeDuringADownloadGivesWayToTheServer() = runBlocking {
+        server.put(courses, "lait.ics", todo("uid-lait", "Lait"))
+        signIn()
+        sync()
+        val id = tasks().single().id
+
+        server.put(courses, "lait.ics", todo("uid-lait", "Lait d'avoine"))
+        server.duringDownload = { runBlocking { repository.delete(setOf(id)) } }
+        sync()
+        sync()
+
+        assertEquals("Lait d'avoine", tasks().single().title)
+        assertEquals(1, server.bodies(courses).size)
+        assertEquals(NoticeRecord.Kind.DISCARDED_EDIT, db.notices(account().id).single().kind)
     }
 
     // --- Lecture seule ---

@@ -6,6 +6,7 @@ import io.github.auborddulit.tasknorris.domain.AppendPlan
 import io.github.auborddulit.tasknorris.domain.Task
 import io.github.auborddulit.tasknorris.domain.TaskList
 import io.github.auborddulit.tasknorris.domain.TasksRepository
+import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 import io.github.auborddulit.tasknorris.domain.sync.SyncRow
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -68,6 +69,7 @@ class LocalTasksRepository(
                 // Une mère absente (supprimée, ou dans une autre liste) : la tâche s'affiche seule.
                 parentId = row.parentUid?.let(idByUid::get)?.takeIf { it != row.id },
                 isRecurring = row.isRecurring,
+                aisle = Aisle.fromTag(row.aisleTag),
             )
         }
     }
@@ -98,6 +100,14 @@ class LocalTasksRepository(
         val row = editable(taskId) ?: return@write false
         if (row.title == title) return@write false
         edit(row) { put("title", title) }
+        true
+    }
+
+    override suspend fun setAisle(taskId: Long, tag: String) = write {
+        val aisle = requireNotNull(Aisle.fromTag(tag)) { "Rayon inconnu : $tag" }
+        val row = editable(taskId) ?: return@write false
+        if (Aisle.fromTag(row.aisleTag) == aisle) return@write false
+        edit(row) { put("aisle_tag", tag) }
         true
     }
 
