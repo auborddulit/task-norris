@@ -6,6 +6,8 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 
 ## [Non publié]
 
+## [0.4.43] - 2026-12-28
+
 ### Ajouté
 - **Ranger par rayon** : dans les réglages d'une liste de courses, les éléments
   se regroupent en cartes par rayon (fruits et légumes, boulangerie, crèmerie…),
