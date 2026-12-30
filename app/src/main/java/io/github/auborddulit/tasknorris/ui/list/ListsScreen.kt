@@ -174,7 +174,10 @@ fun ListsScreen(
                 // L'action principale du kit : une icône et un verbe (guide de style § 6).
                 BoutonFlottant(
                     texte = stringResource(R.string.add_button),
-                    onClick = { addOpen = true },
+                    onClick = {
+                        addFocused = false
+                        addOpen = true
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(16.dp),
@@ -199,9 +202,10 @@ fun ListsScreen(
                     onTextChange = { addText = it },
                     onSubmit = { if (onAdd(currentTab.list.id, addText)) addText = "" },
                     onFocusChanged = { focused ->
+                        // Mode « bouton + » : le champ se referme quand on le quitte vide. En arrivant
+                        // à l'écran il s'annonce d'abord sans le focus : ce n'est pas le quitter.
+                        if (addFocused && !focused && addText.isBlank()) addOpen = false
                         addFocused = focused
-                        // Mode « bouton + » : le champ se referme quand on le quitte vide.
-                        if (!focused && addText.isBlank()) addOpen = false
                     },
                     focusRequester = addFocus,
                 )
