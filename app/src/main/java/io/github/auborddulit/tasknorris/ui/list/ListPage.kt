@@ -15,8 +15,6 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,7 +60,6 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -80,6 +77,7 @@ import io.github.auborddulit.kit.KitTheme
 import io.github.auborddulit.kit.couleurAccent
 import io.github.auborddulit.kit.base.R as KitR
 import kotlin.random.Random
+import io.github.auborddulit.kit.EcranVide
 
 /** Ce qu'on peut faire sur un élément depuis la liste. */
 class ItemCallbacks(
@@ -251,38 +249,18 @@ private fun FooterNote(text: String) {
     )
 }
 
-/** Écran vide : l'icône Arcticons en gris et une phrase tirée au hasard à chaque affichage. */
+/** Écran vide du kit : une phrase tirée au hasard à chaque affichage. */
 @Composable
 internal fun EmptyList(modifier: Modifier = Modifier) {
     val titles = stringArrayResource(R.array.empty_titles)
     val subtitles = stringArrayResource(R.array.empty_subtitles)
     val index = rememberSaveable { Random.nextInt(titles.size) }
-    Column(
-        modifier = modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_trait),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(96.dp),
+    Box(modifier, contentAlignment = Alignment.Center) {
+        EcranVide(
+            icone = painterResource(R.drawable.ic_trait),
+            titre = titles[index],
+            texte = subtitles.getOrNull(index)?.takeIf { it.isNotBlank() },
         )
-        Spacer(Modifier.height(24.dp))
-        Text(
-            text = titles[index],
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-        )
-        subtitles.getOrNull(index)?.takeIf { it.isNotBlank() }?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
     }
 }
 

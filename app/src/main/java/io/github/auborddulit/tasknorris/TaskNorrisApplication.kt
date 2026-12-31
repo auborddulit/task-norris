@@ -2,7 +2,6 @@ package io.github.auborddulit.tasknorris
 
 import android.app.Application
 import android.content.Context
-import android.content.pm.PackageManager
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.auborddulit.tasknorris.data.DataStoreAppSettings
 import io.github.auborddulit.tasknorris.data.DataStoreSuggestionHistory
@@ -35,15 +34,8 @@ class TaskNorrisApplication : Application() {
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** La synchro (base locale, moteur, comptes). Rien n'est créé tant qu'on ne s'en sert pas. */
-    val sync: BuiltInSync by lazy { BuiltInSync(this, settings, userAgent(), appScope) }
-
-    /** « Task Norris/0.3.0 (Android) » : le guide de style demande le nom et la version dans chaque requête. */
-    private fun userAgent(): String {
-        val version = try {
-            packageManager.getPackageInfo(packageName, 0).versionName
-        } catch (_: PackageManager.NameNotFoundException) {
-            null
-        }
-        return listOfNotNull("Task Norris", version?.let { "/$it" }).joinToString("") + " (Android)"
-    }
+    val sync: BuiltInSync by lazy { BuiltInSync(this, settings, USER_AGENT, appScope) }
 }
+
+/** Le guide de style demande le nom et la version dans chaque requête. */
+private const val USER_AGENT = "Task Norris/${BuildConfig.VERSION_NAME} (Android)"

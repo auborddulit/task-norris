@@ -85,8 +85,6 @@
     <string name="settings_rows">Rows</string>
     <string name="settings_rows_comfortable">Comfortable</string>
     <string name="settings_rows_compact">Compact</string>
-    <string name="language_french" translatable="false">Français</string>
-    <string name="language_english" translatable="false">English</string>
     <string name="settings_suggestions">Suggestions while typing</string>
     <string name="settings_sync_section">Sync</string>
 
@@ -112,37 +110,11 @@
     <string name="settings_footer" translatable="false">Task Norris %1$s · AGPL-3.0</string>
 
     <!-- About -->
-    <string name="about_license_value" translatable="false">AGPL-3.0</string>
-    <string name="about_source_value" translatable="false">GitHub</string>
-    <string name="about_author_value" translatable="false">auborddulit</string>
-    <string name="about_libraries_open">Expanded</string>
-    <string name="about_libraries_closed">Collapsed</string>
-    <string name="about_credits_outfit">App name in Outfit, under the SIL Open Font License.</string>
-    <string name="changelog_missing">The change log is not available in this version.</string>
-    <string name="changelog_language_note">The change log is written in French.</string>
     <!-- Libraries shown in About: "name|license". Proper names, not translated. -->
-    <string-array name="about_libraries" translatable="false">
-        <item>Kit graphisme (auborddulit)|MIT</item>
-        <item>Jetpack Compose, Material 3|Apache-2.0</item>
-        <item>AndroidX Core, AppCompat, Activity, Lifecycle|Apache-2.0</item>
-        <item>Jetpack DataStore|Apache-2.0</item>
-        <item>Kotlin, kotlinx.coroutines|Apache-2.0</item>
-        <item>Reorderable (Calvin Liang)|Apache-2.0</item>
-        <item>Agendula (Jean-Luc Makiola)|MIT</item>
-        <item>floret-core (Jean-Luc Makiola)|Apache-2.0</item>
-        <item>dav4jvm (bitfire web engineering)|MPL-2.0</item>
-        <item>OkHttp, Okio (Square)|Apache-2.0</item>
-        <item>dnsjava|BSD-3-Clause</item>
-        <item>SLF4J API (QOS.ch)|MIT</item>
-        <item>kotlinx.serialization|Apache-2.0</item>
-        <item>AndroidX WorkManager, Room, SQLite|Apache-2.0</item>
-    </string-array>
 
     <!-- ===== Synchro ===== -->
 
     <!-- Welcome screen: no account, no list, unreadable database -->
-    <string name="welcome_no_account_title">Connect your account</string>
-    <string name="welcome_no_account_body">Add your Nextcloud account. Your lists are kept on this phone and synced with your server.</string>
     <string name="welcome_no_synced_lists_title">No list is synced</string>
     <string name="welcome_no_synced_lists_body">Your account is connected, but none of its lists is synced. Pick lists in Settings, under Sync.</string>
     <string name="welcome_open_sync_settings_button">Open Settings</string>
@@ -169,7 +141,6 @@
     <string name="sync_interval_720">Every 12 hours</string>
     <string name="sync_interval_1440">Once a day</string>
     <string name="sync_interval_manual">Only by hand</string>
-    <string name="sync_interval_selected">Selected</string>
 
     <!-- An account -->
     <string name="account_status_stopped">Sync stopped</string>
@@ -228,7 +199,7 @@
 
     <!-- About: what the app sends over the Internet -->
     <string name="about_internet_builtin_title">Only your tasks, to your own server.</string>
-    <string name="about_internet_builtin_detail">Task Norris talks only to the server you set up: it sends and receives your lists, and signs in with your account. Finding that server may ask the Internet’s directory (DNS) for its address. Nothing else leaves the phone: no statistics, no ads, no Google services. Your password is kept encrypted on this phone.</string>
+    <string name="about_internet_builtin_detail">Task Norris talks only to the server you set up: it sends and receives your lists, and signs in with your account. Finding that server may ask the Internet’s directory (DNS) for its address. Your password is kept encrypted on this phone.</string>
     <string name="about_credits_sync">Sync adapted from Agendula and floret-core, by Jean-Luc Makiola (MIT, Apache-2.0), with dav4jvm (MPL-2.0).</string>
     <string name="about_credits_aisles">Aisle words from Shopping List for Nextcloud (AGPL-3.0). Ingredient reading from Harry Popote, by Lukas Neugebauer (MIT).</string>
 

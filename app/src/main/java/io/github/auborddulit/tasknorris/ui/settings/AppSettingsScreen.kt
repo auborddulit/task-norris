@@ -39,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -70,11 +69,13 @@ import io.github.auborddulit.tasknorris.domain.AddMode
 import io.github.auborddulit.tasknorris.domain.DisplayPreferences
 import io.github.auborddulit.tasknorris.domain.ListChoice
 import io.github.auborddulit.tasknorris.domain.RowDensity
-import io.github.auborddulit.tasknorris.ui.about.appVersion
 import io.github.auborddulit.tasknorris.ui.list.displayColor
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import io.github.auborddulit.kit.base.R as KitR
+import io.github.auborddulit.kit.Langue
+import io.github.auborddulit.kit.SectionLangue
+import io.github.auborddulit.tasknorris.BuildConfig
 
 /**
  * Réglages de l'appli, dans l'ordre du guide de style (§ 7) : ce qui est propre à
@@ -129,6 +130,12 @@ fun AppSettingsScreen(
                 .fillMaxSize()
                 .navigationBarsPadding(),
         ) {
+            // Les comptes d'abord (guide du kit, § 7), avec la fréquence de la synchro.
+            item(key = "sync") {
+                TitreSection(stringResource(R.string.settings_sync_section))
+                BuiltInSyncSettings(syncSettings, onAccount = onAccount, onAddAccount = onAddAccount)
+            }
+
             // 1. Réglages propres à Task Norris.
             if (ordered.isNotEmpty()) {
                 item(key = "lists-title") { TitreSection(stringResource(R.string.settings_lists_section)) }
@@ -217,12 +224,6 @@ fun AppSettingsScreen(
                 }
             }
 
-            // Synchronisation : les comptes et la fréquence.
-            item(key = "sync") {
-                TitreSection(stringResource(R.string.settings_sync_section))
-                BuiltInSyncSettings(syncSettings, onAccount = onAccount, onAddAccount = onAddAccount)
-            }
-
             // 2. Apparence : thème, puis couleur d'accent.
             item(key = "appearance") {
                 SectionApparence(
@@ -235,8 +236,11 @@ fun AppSettingsScreen(
 
             // 3. Langue.
             item(key = "language") {
-                TitreSection(stringResource(KitR.string.kit_section_langue))
-                Carte { LanguageSetting() }
+                // AppCompat garde la langue sur Android 10 à 12 ; ensuite, c'est Android.
+                SectionLangue(
+                    langue = Langue.depuisCle(AppCompatDelegate.getApplicationLocales().toLanguageTags()),
+                    onLangue = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it.cle)) },
+                )
             }
 
             // 4. L'appli.
@@ -249,8 +253,7 @@ fun AppSettingsScreen(
 
             // 5. Version et licence, tout en bas.
             item(key = "version") {
-                val version = appVersion(LocalContext.current)
-                PiedDeVersion(stringResource(R.string.settings_footer, version))
+                PiedDeVersion(stringResource(R.string.settings_footer, BuildConfig.VERSION_NAME))
             }
         }
     }
@@ -361,26 +364,4 @@ private fun <T> ChoiceSetting(
         Spacer(Modifier.size(12.dp))
         Aide(stringResource(help))
     }
-}
-
-/**
- * Langue de l'appli, par l'API de langue par appli : Android la garde lui-même
- * (AppCompat s'en charge sur Android 10 à 12) et redémarre l'écran.
- */
-@Composable
-private fun LanguageSetting() {
-    val options = listOf(
-        "" to stringResource(KitR.string.kit_langue_systeme),
-        "fr" to stringResource(R.string.language_french),
-        "en" to stringResource(R.string.language_english),
-    )
-    val current = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-').substringBefore(',')
-    val selected = options.firstOrNull { it.first == current }?.first ?: ""
-    Selecteur(
-        options = options,
-        choisi = selected,
-        onChoix = { tag ->
-            if (tag != selected) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
-        },
-    )
 }

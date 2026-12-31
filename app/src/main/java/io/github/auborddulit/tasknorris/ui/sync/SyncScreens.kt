@@ -1,6 +1,5 @@
 package io.github.auborddulit.tasknorris.ui.sync
 
-import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,11 +7,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,8 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.auborddulit.kit.Aide
@@ -43,6 +38,10 @@ import io.github.auborddulit.tasknorris.domain.SyncIntervals
 import io.github.auborddulit.tasknorris.domain.sync.DiscardedEdit
 import io.github.auborddulit.tasknorris.domain.sync.SyncFailure
 import io.github.auborddulit.kit.base.R as KitR
+import androidx.compose.ui.platform.LocalContext
+import io.github.auborddulit.kit.BoiteConfirmation
+import io.github.auborddulit.kit.PanneauChoix
+import io.github.auborddulit.kit.code.Dates
 
 /**
  * La synchro, dans les réglages : les comptes (état, dernière synchro),
@@ -58,6 +57,16 @@ fun BuiltInSyncSettings(
     val syncing by viewModel.syncing.collectAsStateWithLifecycle()
     val interval by viewModel.intervalMinutes.collectAsStateWithLifecycle()
     var showIntervals by rememberSaveable { mutableStateOf(false) }
+
+    if (showIntervals) {
+        PanneauChoix(
+            titre = stringResource(R.string.settings_sync_frequency),
+            options = SyncIntervals.PRESETS.map { it to stringResource(intervalLabel(it)) },
+            choisi = interval,
+            onChoix = viewModel::setInterval,
+            onFermer = { showIntervals = false },
+        )
+    }
 
     Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
         accounts.forEach { account ->
@@ -81,31 +90,11 @@ fun BuiltInSyncSettings(
                 chevron = false,
             )
             Separateur()
-            val state = stringResource(if (showIntervals) R.string.about_libraries_open else R.string.about_libraries_closed)
             LigneReglage(
                 titre = stringResource(R.string.settings_sync_frequency),
                 valeur = stringResource(intervalLabel(interval)),
-                onClick = { showIntervals = !showIntervals },
-                modifier = Modifier.semantics { stateDescription = state },
+                onClick = { showIntervals = true },
             )
-            if (showIntervals) {
-                // Huit choix : trop pour le sélecteur à cases du kit, d'où cette liste à repli.
-                val selectedLabel = stringResource(R.string.sync_interval_selected)
-                SyncIntervals.PRESETS.forEach { minutes ->
-                    Separateur()
-                    val selected = minutes == interval
-                    LigneReglage(
-                        titre = stringResource(intervalLabel(minutes)),
-                        onClick = {
-                            viewModel.setInterval(minutes)
-                            showIntervals = false
-                        },
-                        chevron = false,
-                        couleurTitre = if (selected) Kit.couleurs.accent else Kit.couleurs.texte,
-                        modifier = Modifier.semantics { if (selected) stateDescription = selectedLabel },
-                    )
-                }
-            }
         }
         Aide(
             stringResource(R.string.settings_sync_frequency_help),
@@ -160,13 +149,9 @@ private fun AccountSummary.stateText(): String {
     return stringResource(R.string.account_status_synced, relativeTime(at))
 }
 
-/** « il y a 5 minutes », « hier » : donné par Android dans la langue de l'appli. */
-private fun relativeTime(atMillis: Long): String = DateUtils.getRelativeTimeSpanString(
-    atMillis,
-    System.currentTimeMillis(),
-    DateUtils.MINUTE_IN_MILLIS,
-    DateUtils.FORMAT_ABBREV_RELATIVE,
-).toString()
+/** « il y a 5 min », « hier à 18 h 40 », dans la langue de l'appli. */
+@Composable
+private fun relativeTime(atMillis: Long): String = Dates.ilYA(LocalContext.current, atMillis)
 
 /**
  * Le détail d'un compte : état, reconnexion, listes synchronisées, messages de
@@ -276,20 +261,19 @@ fun AccountScreen(
     }
 
     if (confirmRemove) {
-        ConfirmDialog(
-            title = stringResource(R.string.account_remove_title, account.name),
-            text = listOfNotNull(
-                stringResource(R.string.account_remove_body),
-                account.pendingChanges.takeIf { it > 0 }
-                    ?.let { pluralStringResource(R.plurals.account_pending_lost, it, it) },
-            ).joinToString("\n\n"),
-            confirm = stringResource(R.string.account_remove_confirm),
-            onConfirm = {
+        BoiteConfirmation(
+            titre = stringResource(R.string.account_remove_title, account.name),
+            texte = stringResource(R.string.account_remove_body),
+            alerte = account.pendingChanges.takeIf { it > 0 }
+                ?.let { pluralStringResource(R.plurals.account_pending_lost, it, it) },
+            efface = true,
+            confirmer = stringResource(R.string.account_remove_confirm),
+            onConfirmer = {
                 confirmRemove = false
                 viewModel.removeAccount(accountId)
                 onBack()
             },
-            onDismiss = { confirmRemove = false },
+            onAnnuler = { confirmRemove = false },
         )
     }
 }
@@ -385,24 +369,13 @@ fun AccountListsScreen(
     }
 
     warning?.let { drop ->
-        ConfirmDialog(
-            title = stringResource(R.string.drop_lists_title),
-            text = pluralStringResource(R.plurals.account_pending_lost, drop.pending, drop.pending),
-            confirm = stringResource(R.string.drop_lists_confirm),
-            onConfirm = { viewModel.confirmDrop(accountId, onBack) },
-            onDismiss = viewModel::dismissDropWarning,
+        BoiteConfirmation(
+            titre = stringResource(R.string.drop_lists_title),
+            texte = pluralStringResource(R.plurals.account_pending_lost, drop.pending, drop.pending),
+            efface = true,
+            confirmer = stringResource(R.string.drop_lists_confirm),
+            onConfirmer = { viewModel.confirmDrop(accountId, onBack) },
+            onAnnuler = viewModel::dismissDropWarning,
         )
     }
-}
-
-/** Question avant une action qui ne se défait pas (retirer un compte, perdre des modifications). */
-@Composable
-private fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = Kit.couleurs.erreur) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
 }

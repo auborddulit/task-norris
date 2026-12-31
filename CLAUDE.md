@@ -87,6 +87,8 @@ intégrée). En cas de doute, ces fichiers font foi : relis-les avant de décide
 - Une couche `ui` en Compose, avec des `ViewModel` et des `StateFlow`.
 - Pas d'injection de dépendances lourde : une construction manuelle suffit, sauf
   si le projet grossit (`TaskNorrisApplication`, `BuiltInSync`).
+- Les écrans « À propos », « Quoi de neuf », vides, les panneaux du bas, les
+  bandeaux et les boîtes de confirmation sont ceux du kit : ne pas les redessiner.
 - Connexion : celle du kit (`kit-nextcloud`), par le navigateur, en `https`
   seulement. `AccountConnection` (dans `data/sync/`) y ajoute ce qui est propre à
   l'appli : lire les listes, les faire choisir, garder le compte. Les comptes et
@@ -98,25 +100,27 @@ intégrée). En cas de doute, ces fichiers font foi : relis-les avant de décide
 
 - Tout vérifier (comme la CI) : `./gradlew test lint assembleDebug`
 - Tests unitaires seuls : `./gradlew test`
-- APK de debug : `app/build/outputs/apk/debug/app-debug.apk`
+- Sans la vraie clé, l'APK est une app d'essai (`….tasknorris.dev`, signée avec la
+  clé publique du kit) : elle s'installe à côté de la vraie.
 - Versions des dépendances : `gradle/libs.versions.toml` (suivies par Dependabot).
-- La CI (`.github/workflows/build.yml`) fabrique l'APK de debug sans clé fixe :
-  un APK d'essai ne s'installe pas par-dessus le précédent.
+- La version, la signature, la copie du journal et le contrôle des traductions
+  viennent de `kit-graphisme-app/gradle/commun/app.gradle`. `kit.composeBom` et
+  `kit.compileSdk` (dans `gradle.properties`) suivent les versions de l'appli.
 
 ## Publier une version
 
 `.github/workflows/build.yml` appelle la fabrication commune du kit graphisme
 (guide du kit, § 13) :
 
-- à chaque demande de fusion : `test lint`, puis l'APK de debug en artefact
-  (`apk-essai`, appli `….tasknorris.debug`) ;
+- à chaque demande de fusion : `test lint`, puis l'APK d'essai en artefact
+  (`apk-essai`, appli `….tasknorris.dev`) ;
 - à chaque fusion dans `main` : APK de release signé, publié en version
   `v0.4.N` et sous `latest`, avec `TaskNorris.apk` et sa somme SHA-256.
 
 La version est `0.4.N` : `0.4` se change à la main dans `app/build.gradle.kts`
 quand le propriétaire le décide, N est le numéro de fabrication. La signature
 utilise les secrets `RELEASE_KEYSTORE_BASE64` et `RELEASE_KEYSTORE_PASSWORD`
-(alias `task-norris`). Rien n'est publié si l'empreinte du certificat n'est pas
+(première clé du fichier). Rien n'est publié si l'empreinte du certificat n'est pas
 celle inscrite dans `build.yml` (`empreinte-certificat`).
 
 Avant chaque fusion qui change l'appli, compléter `## [Non publié]` dans

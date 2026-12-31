@@ -1,5 +1,6 @@
 # Fabrication de Task Norris : la fabrication commune du kit graphisme (guide de style, § 13).
 # - Demande de fusion : essais + APK d'essai (artefact « apk-essai »), sans la vraie clé.
+#   C'est une autre app (« ….tasknorris.dev »), qui s'installe à côté de la vraie.
 # - Fusion dans main : APK signé, publié en vX.Y.N et sous « latest ».
 # Le nom de ce fichier ne change pas : le numéro de fabrication (N, et le versionCode) continue.
 name: Fabrication
@@ -27,15 +28,9 @@ jobs:
       fichier: TaskNorris.apk
       java: "21"
       essais: test lint
-      # Sans clé, l'APK de release n'est pas signé : l'APK d'essai est celui de debug (….tasknorris.debug).
-      tache-essai: assembleDebug
-      sortie-essai: app/build/outputs/apk/debug/app-debug.apk
       # Le certificat de release ne doit jamais changer : sinon, rien n'est publié.
       empreinte-certificat: a91dd33ad718f550bc8a4795fbd3ed701629207810b42ac27881f1f14adb4ca0
-      signature: |
-        TN_RELEASE_KEYSTORE=fichier
-        TN_RELEASE_KEYSTORE_PASSWORD=mot-de-passe
-        TN_RELEASE_KEY_ALIAS=alias
+    # Sans KEY_ALIAS, la fabrication prend la première clé du fichier.
     secrets:
       KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}

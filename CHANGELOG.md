@@ -12,6 +12,12 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
   Android ferme l'appli entre-temps, la connexion reprend. Tes comptes Nextcloud
   déjà connectés le restent.
 - Se reconnecter garde tes listes et ce qui attend d'être envoyé.
+- **Des écrans communs** à toutes les applis d'auborddulit : « À propos », « Quoi
+  de neuf », le panneau de l'appui long, les listes vides et les questions avant
+  d'effacer. « Annuler » reste affiché 8 secondes au lieu de 5.
+- Dans les réglages, les comptes passent en premier. La fréquence de la synchro
+  se choisit dans un panneau.
+- Sans compte, l'appli s'ouvre directement sur l'écran de connexion.
 
 ### Retiré
 - Les services autres que Nextcloud (Fastmail, iCloud, Posteo…), les autres

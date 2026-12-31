@@ -22,7 +22,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
@@ -56,6 +55,7 @@ import io.github.auborddulit.tasknorris.ui.main.ListTab
 import io.github.auborddulit.tasknorris.ui.main.MainUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import io.github.auborddulit.kit.BandeauHote
 
 /**
  * Les listes en onglets : on touche un onglet ou on balaie l'écran pour changer
@@ -164,7 +164,7 @@ fun ListsScreen(
                 )
             }
             val showFab = canAdd && display.addMode == AddMode.Button && !addOpen
-            SnackbarHost(
+            BandeauHote(
                 snackbarHostState,
                 Modifier
                     .align(Alignment.BottomCenter)
@@ -225,24 +225,12 @@ fun ListsScreen(
         ItemActionsSheet(
             task = sheetTask,
             aisle = sheetAisle,
-            onAisle = { aisle, tag ->
-                sheetTaskId = null
-                onChangeAisle(sheetTask, aisle, tag)
-            },
+            onAisle = { aisle, tag -> onChangeAisle(sheetTask, aisle, tag) },
             otherLists = tabs.filter { it.list.id != sheetTask.listId && !it.readOnly }.map(ListTab::list),
             onDismiss = { sheetTaskId = null },
-            onEdit = {
-                sheetTaskId = null
-                editingTaskId = sheetTask.id
-            },
-            onMove = { target ->
-                sheetTaskId = null
-                onMove(sheetTask, target)
-            },
-            onDelete = {
-                sheetTaskId = null
-                onDelete(sheetTask)
-            },
+            onEdit = { editingTaskId = sheetTask.id },
+            onMove = { target -> onMove(sheetTask, target) },
+            onDelete = { onDelete(sheetTask) },
         )
     }
 }

@@ -93,11 +93,10 @@ les releases pour toi.
 
 ### Essayer la version de test
 
-Chaque envoi sur GitHub produit un APK de debug. Ouvre l'onglet **Actions**,
-choisis la dernière exécution réussie de **Build**, puis télécharge l'artefact
-`task-norris-debug-…` en bas de la page. C'est un zip qui contient l'APK.
-La version de test s'appelle « Task Norris (debug) » et s'installe à côté de la
-version normale.
+Chaque demande de fusion produit un APK d'essai. Ouvre l'onglet **Actions**,
+choisis la dernière exécution réussie de **Fabrication**, puis télécharge
+l'artefact `apk-essai` en bas de la page. C'est un zip qui contient l'APK. Sa
+version finit par `-dev`, et il s'installe à côté de la version normale.
 
 ### Bibliothèques
 
@@ -187,9 +186,9 @@ over the previous one. An app such as Obtainium can track releases for you.
 
 ### Try the test build
 
-Every push to GitHub builds a debug APK. Open the **Actions** tab, pick the
-latest successful **Build** run, and download the `task-norris-debug-…`
-artifact at the bottom of the page. It is a zip that holds the APK. The test
-build is called "Task Norris (debug)" and installs next to the regular app.
+Every pull request builds a test APK. Open the **Actions** tab, pick the latest
+successful **Fabrication** run, and download the `apk-essai` artifact at the
+bottom of the page. It is a zip that holds the APK. Its version ends in `-dev`,
+and it installs next to the regular app.
 
 Licence: [AGPL-3.0-or-later](LICENSE).

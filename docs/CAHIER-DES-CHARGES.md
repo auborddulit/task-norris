@@ -161,11 +161,11 @@ Les maquettes sont sur [Task Norris — maquettes](https://claude.ai/artifact/RH
 | Saisie | Jusqu'à 3 suggestions au-dessus du champ, sous le titre « Déjà saisis » |
 | Liste vide | Icône grise, phrase au hasard, barre « Annuler » après une suppression |
 | Réglages d'une liste | Interrupteur « Ranger par rayon », choix pour les éléments cochés (masquer, barrer en bas, supprimer), et un rappel que la couleur et le nom se changent sur le serveur |
-| Réglages de l'appli | En cartes, dans l'ordre : listes affichées et leur ordre, affichage (ajout, lignes, suggestions), synchronisation (comptes, fréquence et « Synchroniser maintenant »), apparence (thème, accent), langue, « À propos », puis la version et la licence en pied de page |
+| Réglages de l'appli | En cartes, dans l'ordre : synchronisation (comptes, fréquence et « Synchroniser maintenant »), listes affichées et leur ordre, affichage (ajout, lignes, suggestions), apparence (thème, accent), langue, « À propos », puis la version et la licence en pied de page |
 | Ajouter un compte (sans maquette) | L'écran de connexion du kit (adresse, attente du navigateur), puis les listes à synchroniser |
 | Compte (sans maquette) | État de la dernière synchro, se reconnecter, listes synchronisées, modifications abandonnées et tâches mises de côté, retirer le compte (avec confirmation) |
 | À propos | Icône, nom et signature, version et « Quoi de neuf » (le CHANGELOG), ce que l'appli envoie sur Internet (seulement les tâches, vers le serveur configuré), licence, code source, auteur, bibliothèques et leurs licences, crédits |
-| Accueil (sans maquette) | Sans compte : « Ajouter un compte ». Sans liste synchronisée : un bouton vers les réglages. Base illisible : « Réessayer » |
+| Accueil (sans maquette) | Sans compte : l'écran de connexion du kit, avec ⚙ en haut à droite. Sans liste synchronisée : un bouton vers les réglages. Base illisible : « Réessayer » |
 
 **Repères visuels**
 
@@ -251,7 +251,7 @@ GitHub Actions compile l'appli. Aucun ordinateur avec Android Studio n'est néce
 
 **Compilation**
 
-1. À chaque envoi sur `main` : compilation, tests unitaires, lint, et un APK de debug en artefact téléchargeable.
+1. À chaque envoi sur `main` : compilation, tests unitaires, lint, et un APK d'essai en artefact téléchargeable.
 2. À chaque tag `vX.Y.Z` : un APK signé attaché à une release GitHub. La clé de signature est stockée dans les secrets du dépôt, jamais dans le code. Il faut toujours la même clé pour que les mises à jour s'installent par-dessus.
 3. Numéros de version au format X.Y.Z, et `versionCode` qui augmente à chaque release.
 

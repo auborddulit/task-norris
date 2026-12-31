@@ -1,5 +1,9 @@
 package io.github.auborddulit.tasknorris.ui.list
 
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
 import android.app.Application
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
@@ -78,6 +82,32 @@ class AddScreenTest {
     }
 
     private fun addedTitles() = builtIn.repository.appended.map { it.second }
+
+    @Test
+    fun withoutAnAccountTheLoginScreenIsTheHomeAndTheSettingsStayWithinReach() {
+        builtIn.status.value = BuiltInStatus(hasAccounts = false)
+        val viewModel = MainViewModel(builtIn, settings, FakeSuggestionHistory(), appScope)
+        compose.setContent { KitTheme { MainScreen(viewModel) } }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Se connecter").assertExists()
+        compose.onNodeWithContentDescription("Réglages").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Ajouter un compte").assertExists()
+    }
+
+    @Test
+    fun aLongPressOffersToEditAnItem() {
+        show(AddMode.Field)
+
+        compose.onNodeWithText("Pain").performTouchInput { longClick() }
+        compose.onNodeWithText("Modifier").performClick()
+        compose.waitForIdle()
+
+        // Le panneau est refermé, et le texte se modifie dans la liste.
+        compose.onNodeWithText("Supprimer").assertDoesNotExist()
+        compose.onNode(hasSetTextAction() and hasText("Pain")).assertIsDisplayed()
+    }
 
     @Test
     fun theFieldAddsWithItsPlusButton() {
