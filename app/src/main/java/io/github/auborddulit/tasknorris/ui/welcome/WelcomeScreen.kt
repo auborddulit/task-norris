@@ -76,7 +76,7 @@ fun WelcomeScreen(
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_launcher_monochrome),
+            painter = painterResource(R.drawable.ic_launcher_foreground),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(120.dp),

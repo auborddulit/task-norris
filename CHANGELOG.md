@@ -7,6 +7,10 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 ## [Non publié]
 
 ### Modifié
+- Nouvelle icône : la case cassée au trait, sur fond corail, dans le style commun
+  à toutes les applis d'auborddulit.
+
+### Modifié
 - Six nouvelles couleurs d'accent, inspirées du Conflent : Grenat, Abricot,
   Genêt, Sapin, Torrent et Gentiane. La couleur que tu avais choisie devient
   celle qui la remplace.

@@ -201,7 +201,7 @@ Les réglages par liste utilisent l'identifiant de la liste dans la base locale 
 
 ## Identité visuelle
 
-L'icône est une case cochée cassée net en zigzag, comme une planche au karaté. Elle est blanche sur rouge karaté. Le rouge karaté reste celui de l'icône et du logo ; l'interface, elle, prend la couleur d'accent du kit.
+L'icône est une case cochée cassée net en zigzag, comme une planche au karaté. Elle est dessinée au trait encre sur fond corail, comme les autres applis de la famille (guide du kit, § 2). Le rouge karaté reste celui du logo ; l'interface, elle, prend la couleur d'accent du kit.
 
 Signature : « Une liste ne se termine pas. Elle abandonne. » (en anglais : “Lists don't get finished. They give up.”), dans le README et l'écran À propos.
 
@@ -211,7 +211,7 @@ Signature : « Une liste ne se termine pas. Elle abandonne. » (en anglais : “
 | Encre | `#1A1A1A` |
 | Blanc | `#FFFFFF` |
 | Police du logo | Inter SemiBold (licence OFL), convertie en tracés |
-| Icône adaptative Android | Avant-plan blanc, fond `#C62828`, version monochrome pour l'icône thématisée d'Android 13 et plus |
+| Icône adaptative Android | Trait encre `#14181A`, fond corail `#FF6B5E`, le même dessin pour l'icône thématisée d'Android 13 et plus |
 | Icône pour les magasins | 512 × 512 px |
 | Arcticons | Deux versions en trait blanc de 1 px sur 48 px : `task_norris_trait.svg` (recommandée) et `task_norris_contour.svg`. `task_norris.svg` est une copie de la version trait, au nom attendu par Arcticons |
 

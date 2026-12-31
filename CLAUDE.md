@@ -137,13 +137,15 @@ Avant chaque fusion qui change l'appli, compléter `## [Non publié]` dans
 
 ## Identité visuelle
 
-- Rouge karaté `#C62828`, encre `#1A1A1A`, blanc : pour l'icône et le logo.
+- Rouge karaté `#C62828`, encre `#1A1A1A`, blanc : pour le logo.
   L'interface prend l'accent choisi dans les réglages (kit) ; « Système » donne
   torrent sur Android 10 et 11.
 - Signature : « Une liste ne se termine pas. Elle abandonne. »
-- Icône adaptative déjà prête : `app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml`,
-  `drawable/ic_launcher_foreground.xml`, `drawable/ic_launcher_monochrome.xml`,
-  `values/ic_launcher_background.xml`. Ne pas les redessiner.
+- Icône adaptative : trait encre sur fond corail `#FF6B5E` (guide du kit, § 2).
+  Fabriquée depuis `branding/arcticons/task_norris.svg` par `outils/icones.py` du kit :
+  `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`,
+  `drawable/ic_launcher_foreground.xml`, `values/icone_fond.xml`. Ne pas les
+  modifier à la main.
 - Écran vide : l'icône Arcticons `branding/arcticons/task_norris_trait.svg` en gris,
   convertie en vector drawable, et une phrase tirée au hasard (liste dans le
   cahier des charges, en français et en anglais). Ne jamais nommer l'acteur dans
