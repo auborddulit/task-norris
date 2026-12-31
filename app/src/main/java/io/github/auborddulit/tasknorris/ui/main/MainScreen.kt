@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,9 +43,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
@@ -61,13 +57,13 @@ import io.github.auborddulit.tasknorris.ui.about.ChangelogScreen
 import io.github.auborddulit.tasknorris.ui.list.ListSettingsScreen
 import io.github.auborddulit.tasknorris.ui.list.ListsScreen
 import io.github.auborddulit.tasknorris.ui.settings.AppSettingsScreen
-import io.github.auborddulit.tasknorris.ui.welcome.WelcomeAction
 import io.github.auborddulit.tasknorris.ui.welcome.WelcomeScreen
-import kotlinx.coroutines.withTimeoutOrNull
 import io.github.auborddulit.kit.base.R as KitR
-
-/** Durée du bandeau « Annuler » après avoir coché ou supprimé. */
-private const val UNDO_MILLIS = 5_000L
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import io.github.auborddulit.kit.BoiteConfirmation
+import io.github.auborddulit.kit.KitIcones
+import io.github.auborddulit.kit.montrer
 
 /**
  * Écran principal : l'en-tête du kit (icône, nom, menu ⋮ de la liste, ⚙), puis
@@ -112,15 +108,36 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
 
     // La connexion s'ouvre par-dessus tout, et revient d'elle-même si Android a fermé l'appli
     // pendant que l'utilisateur était dans le navigateur.
-    if (showAddAccount || AccountConnection.isActive(connectionState, connectionStep)) {
-        AddAccountScreen(
-            connection = connection,
-            startAddress = signInAddress,
-            onClose = {
-                showAddAccount = false
-                signInAddress = ""
-            },
-        )
+    val noAccount = (state as? MainUiState.Welcome)?.problem == WelcomeProblem.NoAccount && !showSettings
+    val connecting = AccountConnection.isActive(connectionState, connectionStep)
+    if (showAddAccount || connecting || noAccount) {
+        Box {
+            AddAccountScreen(
+                connection = connection,
+                startAddress = signInAddress,
+                // Sans compte, c'est l'accueil : il n'y a rien derrière.
+                onClose = if (noAccount) null else ({
+                    showAddAccount = false
+                    signInAddress = ""
+                }),
+            )
+            // Les réglages (thème, langue, « À propos ») restent à portée sans compte.
+            if (noAccount && !connecting) {
+                IconButton(
+                    onClick = { showSettings = true },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(4.dp),
+                ) {
+                    Icon(
+                        KitIcones.Reglages,
+                        contentDescription = stringResource(KitR.string.kit_reglages),
+                        tint = Kit.couleurs.texteSecondaire,
+                    )
+                }
+            }
+        }
         return
     }
     if (showSettings) {
@@ -155,7 +172,6 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
                 AboutScreen(
                     onBack = { showAbout = false },
                     onChangelog = { showChangelog = true },
-                    onOpenUrl = { url -> Intents.openUrl(context, url) },
                 )
             }
             else -> {
@@ -232,13 +248,8 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
             MainUiState.Loading -> Box(contentModifier)
             is MainUiState.Welcome -> WelcomeScreen(
                 problem = current.problem,
-                onAction = { action ->
-                    when (action) {
-                        WelcomeAction.Retry -> viewModel.retry()
-                        WelcomeAction.AddAccount -> showAddAccount = true
-                        WelcomeAction.OpenSettings -> showSettings = true
-                    }
-                },
+                onRetry = viewModel::retry,
+                onSettings = { showSettings = true },
                 modifier = contentModifier,
             )
             is MainUiState.Lists -> Column(contentModifier) {
@@ -264,8 +275,15 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
         }
     }
 
-    confirmation?.let {
-        ConfirmationDialog(it, onConfirm = viewModel::confirm, onDismiss = viewModel::dismissConfirmation)
+    // Déplacer une tâche avec ses sous-tâches ne se défait pas d'un geste.
+    (confirmation as? Confirmation.MoveWithSubtasks)?.let { move ->
+        BoiteConfirmation(
+            titre = stringResource(R.string.confirm_move_title, move.task.title, move.target.name),
+            texte = pluralStringResource(R.plurals.confirm_move_subtasks, move.subtaskCount, move.subtaskCount),
+            confirmer = stringResource(R.string.confirm_move_button),
+            onConfirmer = viewModel::confirm,
+            onAnnuler = viewModel::dismissConfirmation,
+        )
     }
 }
 
@@ -317,17 +335,14 @@ private fun UndoBanners(message: UserMessage?, snackbarHostState: SnackbarHostSt
         is UserMessage.Error -> {
             val text = stringResource(current.kind.textRes())
             LaunchedEffect(current) {
-                snackbarHostState.showSnackbar(text)
+                snackbarHostState.montrer(text, long = true)
                 viewModel.messageShown()
             }
         }
         is UserMessage.Checked -> {
             val text = stringResource(R.string.checked_message, current.title)
             LaunchedEffect(current) {
-                val result = withTimeoutOrNull(UNDO_MILLIS) {
-                    snackbarHostState.showSnackbar(text, actionLabel = undo, duration = SnackbarDuration.Indefinite)
-                }
-                if (result == SnackbarResult.ActionPerformed) {
+                if (snackbarHostState.montrer(text, action = undo)) {
                     viewModel.undoCheck(current)
                 } else {
                     viewModel.checkExpired(current)
@@ -346,10 +361,7 @@ private fun UndoBanners(message: UserMessage?, snackbarHostState: SnackbarHostSt
                 else -> stringResource(R.string.deleted_message, current.title)
             }
             LaunchedEffect(current) {
-                val result = withTimeoutOrNull(UNDO_MILLIS) {
-                    snackbarHostState.showSnackbar(text, actionLabel = undo, duration = SnackbarDuration.Indefinite)
-                }
-                if (result == SnackbarResult.ActionPerformed) {
+                if (snackbarHostState.montrer(text, action = undo)) {
                     viewModel.undoDeletion(current)
                 } else {
                     viewModel.deletionExpired(current)

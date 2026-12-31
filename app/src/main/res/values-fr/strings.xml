@@ -109,17 +109,10 @@
     <string name="settings_suggestions_help">Pendant la saisie, propose ce que tu as déjà saisi dans cette liste.</string>
 
     <!-- À propos -->
-    <string name="about_libraries_open">Déplié</string>
-    <string name="about_libraries_closed">Replié</string>
-    <string name="about_credits_outfit">Nom de l\'appli en Outfit, sous licence SIL Open Font License.</string>
-    <string name="changelog_missing">Le journal des changements n\'est pas disponible dans cette version.</string>
-    <string name="changelog_language_note"></string>
 
     <!-- ===== Synchro ===== -->
 
     <!-- Écran d'accueil : pas de compte, pas de liste, base illisible -->
-    <string name="welcome_no_account_title">Connecte ton compte</string>
-    <string name="welcome_no_account_body">Ajoute ton compte Nextcloud. Tes listes sont gardées sur ce téléphone et synchronisées avec ton serveur.</string>
     <string name="welcome_no_synced_lists_title">Aucune liste synchronisée</string>
     <string name="welcome_no_synced_lists_body">Ton compte est connecté, mais aucune de ses listes n\'est synchronisée. Choisis des listes dans les réglages, section Synchronisation.</string>
     <string name="welcome_open_sync_settings_button">Ouvrir les réglages</string>
@@ -146,7 +139,6 @@
     <string name="sync_interval_720">Toutes les 12 heures</string>
     <string name="sync_interval_1440">Une fois par jour</string>
     <string name="sync_interval_manual">Seulement à la main</string>
-    <string name="sync_interval_selected">Choisi</string>
 
     <!-- Un compte -->
     <string name="account_status_stopped">Synchro arrêtée</string>
@@ -205,7 +197,7 @@
 
     <!-- À propos : ce que l'appli envoie sur Internet -->
     <string name="about_internet_builtin_title">Seulement tes tâches, vers ton serveur.</string>
-    <string name="about_internet_builtin_detail">Task Norris ne parle qu\'au serveur que tu as configuré\u00A0: il envoie et reçoit tes listes, et s\'y connecte avec ton compte. Trouver ce serveur peut demander son adresse à l\'annuaire d\'Internet (DNS). Rien d\'autre ne quitte le téléphone\u00A0: ni statistiques, ni publicité, ni services Google. Ton mot de passe est gardé chiffré sur ce téléphone.</string>
+    <string name="about_internet_builtin_detail">Task Norris ne parle qu\'au serveur que tu as configuré\u00A0: il envoie et reçoit tes listes, et s\'y connecte avec ton compte. Trouver ce serveur peut demander son adresse à l\'annuaire d\'Internet (DNS). Ton mot de passe est gardé chiffré sur ce téléphone.</string>
     <string name="about_credits_sync">Synchro reprise d\'Agendula et de floret-core, de Jean-Luc Makiola (MIT, Apache-2.0), avec dav4jvm (MPL-2.0).</string>
     <string name="about_credits_aisles">Mots des rayons repris de Shopping List pour Nextcloud (AGPL-3.0). Lecture des ingrédients reprise de Harry Popote, de Lukas Neugebauer (MIT).</string>
 

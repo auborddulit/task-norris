@@ -43,10 +43,11 @@ import io.github.auborddulit.tasknorris.data.sync.AccountStep
  * Ajouter un compte, ou se reconnecter : l'écran de connexion du kit, puis le choix des listes.
  *
  * @param startAddress l'adresse déjà dans le champ : celle du compte pour une reconnexion.
- * @param onClose le compte est gardé, ou l'utilisateur a abandonné. Rien n'est effacé.
+ * @param onClose le compte est gardé, ou l'utilisateur a abandonné. Rien n'est effacé. Nul : l'écran
+ *   est l'accueil d'une appli sans compte, il n'y a rien derrière.
  */
 @Composable
-fun AddAccountScreen(connection: AccountConnection, startAddress: String, onClose: () -> Unit) {
+fun AddAccountScreen(connection: AccountConnection, startAddress: String, onClose: (() -> Unit)?) {
     val step by connection.step.collectAsStateWithLifecycle()
     val etat by connection.pilote.etat.collectAsStateWithLifecycle()
 
@@ -54,16 +55,16 @@ fun AddAccountScreen(connection: AccountConnection, startAddress: String, onClos
     val cancel = {
         if (step != AccountStep.Saving && step != AccountStep.Done) {
             connection.pilote.annuler()
-            onClose()
+            onClose?.invoke()
         }
     }
-    BackHandler(onBack = cancel)
+    BackHandler(enabled = onClose != null || AccountConnection.isActive(etat, step), onBack = cancel)
 
     val finished = step == AccountStep.Done && etat is EtatConnexion.Saisie
     LaunchedEffect(finished) {
         if (finished) {
             connection.acknowledge()
-            onClose()
+            onClose?.invoke()
         }
     }
 

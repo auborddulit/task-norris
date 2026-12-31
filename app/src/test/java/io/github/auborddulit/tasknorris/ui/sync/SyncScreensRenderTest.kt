@@ -46,7 +46,6 @@ import io.github.auborddulit.tasknorris.fakes.FakeSyncScheduler
 import io.github.auborddulit.tasknorris.ui.about.AboutScreen
 import io.github.auborddulit.tasknorris.ui.main.WelcomeProblem
 import io.github.auborddulit.tasknorris.ui.settings.AppSettingsScreen
-import io.github.auborddulit.tasknorris.ui.welcome.WelcomeAction
 import io.github.auborddulit.tasknorris.ui.welcome.WelcomeScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -202,20 +201,11 @@ class SyncScreensRenderTest {
     // --- Accueil ---
 
     @Test
-    fun theWelcomeScreenOffersToAddAnAccount() {
-        val actions = mutableListOf<WelcomeAction>()
-        show { WelcomeScreen(WelcomeProblem.NoAccount, onAction = { actions += it }) }
-        shown(R.string.welcome_no_account_title)
-        tap(R.string.settings_sync_add_account)
-        assertEquals(listOf<WelcomeAction>(WelcomeAction.AddAccount), actions)
-    }
-
-    @Test
-    fun theOtherWelcomeScreensAreDisplayed() {
+    fun theWelcomeScreensAreDisplayed() {
         show {
             Column {
-                WelcomeScreen(WelcomeProblem.NoSyncedLists, onAction = {}, modifier = Modifier.weight(1f))
-                WelcomeScreen(WelcomeProblem.StorageError, onAction = {}, modifier = Modifier.weight(1f))
+                WelcomeScreen(WelcomeProblem.NoSyncedLists, onRetry = {}, onSettings = {}, modifier = Modifier.weight(1f))
+                WelcomeScreen(WelcomeProblem.StorageError, onRetry = {}, onSettings = {}, modifier = Modifier.weight(1f))
             }
         }
         shown(R.string.welcome_no_synced_lists_title)
@@ -335,7 +325,7 @@ class SyncScreensRenderTest {
 
     @Test
     fun aboutSaysWhatLeavesThePhone() {
-        show { AboutScreen(onBack = {}, onChangelog = {}, onOpenUrl = {}) }
+        show { AboutScreen(onBack = {}, onChangelog = {}) }
         compose.waitForIdle()
         compose.onAllNodesWithText(text(R.string.about_internet_builtin_title)).assertCountEquals(1)
         compose.onAllNodesWithText(text(R.string.about_internet_builtin_detail)).assertCountEquals(1)

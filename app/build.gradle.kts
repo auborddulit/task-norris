@@ -5,23 +5,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Clé de debug fixe, fournie par la CI (secret DEBUG_KEYSTORE_BASE64), pour que
-// chaque APK de debug s'installe par-dessus le précédent. Sans elle, Gradle
-// utilise la clé de debug locale habituelle.
-val ciDebugKeystore = providers.environmentVariable("TN_DEBUG_KEYSTORE").orNull
-    ?.let { file(it) }
-    ?.takeIf { it.isFile }
-
-// Clé de release, fournie par le workflow de release (secrets RELEASE_KEYSTORE_BASE64
-// et RELEASE_KEYSTORE_PASSWORD). Elle ne doit jamais changer : sans la même clé,
-// une mise à jour ne s'installe pas par-dessus la version précédente. Sans elle,
-// l'APK de release n'est pas signé.
-val releaseKeystore = providers.environmentVariable("TN_RELEASE_KEYSTORE").orNull
-    ?.let { file(it) }
-    ?.takeIf { it.isFile }
-
-// Version commune à toutes les apps (guide du kit, § 13) : X.Y décidé ici, N = numéro de fabrication.
-val numeroFabrication = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+// Fabrication commune du kit graphisme : version X.Y.N, signature, journal « Quoi de neuf », contrôle des
+// traductions, Java 17, prête pour F-Droid (BRANCHER-LE-KIT.md, § 4).
+apply(from = rootProject.file("kit-graphisme-app/gradle/commun/app.gradle"))
 
 android {
     namespace = "io.github.auborddulit.tasknorris"
@@ -35,42 +21,11 @@ android {
         applicationId = "io.github.auborddulit.tasknorris"
         minSdk = 29
         targetSdk = 37
-        versionCode = numeroFabrication
-        versionName = "0.4.$numeroFabrication"
-    }
-
-    signingConfigs {
-        if (ciDebugKeystore != null) {
-            create("ciDebug") {
-                storeFile = ciDebugKeystore
-                storePassword = providers.environmentVariable("TN_DEBUG_KEYSTORE_PASSWORD").getOrElse("android")
-                keyAlias = providers.environmentVariable("TN_DEBUG_KEY_ALIAS").getOrElse("androiddebugkey")
-                keyPassword = providers.environmentVariable("TN_DEBUG_KEY_PASSWORD").getOrElse("android")
-            }
-        }
-        if (releaseKeystore != null) {
-            create("release") {
-                storeFile = releaseKeystore
-                // Un magasin PKCS12 n'a qu'un mot de passe, pour le magasin et pour la clé.
-                storePassword = providers.environmentVariable("TN_RELEASE_KEYSTORE_PASSWORD").get()
-                keyPassword = providers.environmentVariable("TN_RELEASE_KEYSTORE_PASSWORD").get()
-                keyAlias = providers.environmentVariable("TN_RELEASE_KEY_ALIAS").getOrElse("task-norris")
-            }
-        }
+        versionName = "0.4" // X.Y : le numéro de fabrication s'ajoute tout seul
     }
 
     buildTypes {
-        debug {
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
-            if (ciDebugKeystore != null) {
-                signingConfig = signingConfigs.getByName("ciDebug")
-            }
-        }
         release {
-            if (releaseKeystore != null) {
-                signingConfig = signingConfigs.getByName("release")
-            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -80,19 +35,8 @@ android {
         }
     }
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    buildFeatures {
-        compose = true
-    }
-
     androidResources {
         generateLocaleConfig = true
-        // Seules langues de l'appli : on écarte les traductions des bibliothèques.
-        localeFilters += listOf("en", "fr")
     }
 
     testOptions {
@@ -191,23 +135,6 @@ abstract class CheckAllowedPermissionsTask : DefaultTask() {
     }
 }
 
-// Le CHANGELOG du dépôt est copié dans les assets de l'APK, pour l'écran « Quoi de neuf ».
-abstract class CopyChangelogTask : DefaultTask() {
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val changelog: RegularFileProperty
-
-    @get:OutputDirectory
-    abstract val outputDir: DirectoryProperty
-
-    @TaskAction
-    fun copy() {
-        val target = outputDir.get().asFile
-        target.mkdirs()
-        changelog.get().asFile.copyTo(target.resolve("CHANGELOG.md"), overwrite = true)
-    }
-}
-
 androidComponents {
     onVariants { variant ->
         val name = variant.name.replaceFirstChar { it.uppercase() }
@@ -219,10 +146,5 @@ androidComponents {
             report.set(layout.buildDirectory.file("reports/permissions/${variant.name}.txt"))
         }
         tasks.matching { it.name == "assemble$name" }.configureEach { dependsOn(checkTask) }
-
-        val changelogTask = tasks.register<CopyChangelogTask>("copy${name}Changelog") {
-            changelog.set(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
-        }
-        variant.sources.assets?.addGeneratedSourceDirectory(changelogTask, CopyChangelogTask::outputDir)
     }
 }
