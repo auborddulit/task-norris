@@ -88,7 +88,7 @@ Chaque liste s'affiche dans un onglet. On y coche, ajoute, modifie, déplace et 
 | --- | --- | --- |
 | Masquer | L'élément disparaît de la liste | Sans objet |
 | Barrer en bas (par défaut) | Il passe barré dans une section « Cochés · N » en bas de la liste | Il revient à sa place d'avant |
-| Supprimer | Il disparaît, avec une barre « Annuler » pendant 5 secondes, puis il est supprimé | Sans objet |
+| Supprimer | Il disparaît, avec une barre « Annuler » pendant 8 secondes, puis il est supprimé | Sans objet |
 
 En mode Supprimer, la suppression a lieu quand la barre disparaît, ou plus tôt si l'appli passe en arrière-plan.
 

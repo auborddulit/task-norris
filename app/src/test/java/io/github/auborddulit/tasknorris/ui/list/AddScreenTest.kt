@@ -101,7 +101,7 @@ class AddScreenTest {
         show(AddMode.Field)
 
         compose.onNodeWithText("Pain").performTouchInput { longClick() }
-        compose.onNodeWithText("Modifier").performClick()
+        compose.onNodeWithText("Modifier le texte").performClick()
         compose.waitForIdle()
 
         // Le panneau est refermé, et le texte se modifie dans la liste.
