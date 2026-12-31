@@ -5,7 +5,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.jeanlucmakiola.caldav.CalDavDiscovery
 import de.jeanlucmakiola.caldav.CalendarComponent
 import de.jeanlucmakiola.caldav.CollectionInfo
-import de.jeanlucmakiola.caldav.ServerTrust
 import io.github.auborddulit.tasknorris.data.sync.LocalTasksRepository
 import io.github.auborddulit.tasknorris.data.sync.NoticeRecord
 import io.github.auborddulit.tasknorris.data.sync.SyncAccounts
@@ -94,8 +93,8 @@ class SyncSettingsViewModelTest {
     }
 
     private fun account(vararg synced: CollectionInfo = arrayOf(courses)): Long = runBlocking {
-        val outcome = accounts.create("chuck", "s3cret", found(courses, maison), synced.toList(), ServerTrust.DEFAULT)
-        (outcome as SyncAccounts.Outcome.Created).accountId
+        val outcome = accounts.save("chuck", "s3cret", found(courses, maison), synced.toList())
+        (outcome as SyncAccounts.Outcome.Saved).accountId
     }
 
     private fun TestScope.collect() {

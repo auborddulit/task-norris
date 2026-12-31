@@ -1,1 +1,1 @@
-Listes simples synchronisées avec Nextcloud ou un serveur CalDAV
+Listes simples synchronisées avec Nextcloud

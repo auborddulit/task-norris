@@ -7,6 +7,20 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 ## [Non publié]
 
 ### Modifié
+- **Se connecter** : le même écran que dans les autres applis d'auborddulit.
+  L'adresse de ton Nextcloud, puis sa page de connexion dans le navigateur. Si
+  Android ferme l'appli entre-temps, la connexion reprend. Tes comptes Nextcloud
+  déjà connectés le restent.
+- Se reconnecter garde tes listes et ce qui attend d'être envoyé.
+
+### Retiré
+- Les services autres que Nextcloud (Fastmail, iCloud, Posteo…), les autres
+  serveurs CalDAV, la saisie d'un mot de passe et les adresses en `http://`. Un
+  compte concerné s'arrête, sans rien effacer, et son écran explique pourquoi.
+- La confiance donnée à un certificat dans l'appli : installe-le plutôt dans les
+  réglages du téléphone.
+
+### Modifié
 - Nouvelle icône : la case cassée au trait, sur fond corail, dans le style commun
   à toutes les applis d'auborddulit.
 

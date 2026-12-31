@@ -38,11 +38,12 @@ Les dépendances restent au strict minimum. Chaque bibliothèque ajoutée doit a
 
 ## Synchronisation
 
-- « Ajouter un compte » offre les mêmes possibilités qu'Agendula, en quatre étapes (service, adresse, connexion, listes) :
-  - Nextcloud : adresse du serveur, puis connexion approuvée dans le navigateur (Login Flow v2). Le mot de passe n'est jamais saisi dans l'appli ; le serveur crée un mot de passe d'application, rendu au serveur s'il ne sert finalement pas. Repli possible sur un nom et un mot de passe ;
-  - Fastmail, iCloud, mailbox.org, Posteo, Zoho, Yandex : l'adresse e-mail suffit à trouver le serveur. Fastmail et iCloud ont une étape de plus qui explique le mot de passe d'application. Google est refusé avec une explication ;
-  - autre serveur CalDAV : adresse, nom d'utilisateur, mot de passe ;
-  - adresse en `http` : acceptée après un avertissement explicite ; certificat auto-signé : accepté après affichage de son empreinte.
+- « Ajouter un compte » : la connexion est celle du kit graphisme (guide § 10), la même dans toutes les applis. L'adresse du Nextcloud, puis la connexion acceptée sur sa page, dans le navigateur (Login Flow v2), puis les listes à synchroniser. Plusieurs comptes sont possibles.
+  - Le mot de passe n'est jamais saisi dans l'appli ; le serveur crée un mot de passe d'application, rendu au serveur s'il ne sert finalement pas ou quand le compte est retiré.
+  - `https://` seulement. Les certificats reconnus par le téléphone sont acceptés, y compris ceux que l'utilisateur y a installés.
+  - Une connexion en cours est gardée chiffrée vingt minutes : elle reprend si Android a fermé l'appli.
+  - Se reconnecter garde les listes du compte et ce qui attend d'être envoyé.
+- Comptes d'avant cette règle : un compte hors Nextcloud ou en `http://` s'arrête. Rien n'est effacé, l'écran du compte dit pourquoi, et ce qui n'a pas été envoyé reste visible. Un compte en `http://` repart en se reconnectant en `https://`, un compte hors Nextcloud peut seulement être gardé tel quel ou retiré.
 - Les listes sont gardées sur le téléphone. Tout se fait sans réseau ; les changements partent dès qu'il revient.
 - Cocher = terminé (`STATUS:COMPLETED`). L'ordre des éléments (`sorting`) reste sur le téléphone et n'est pas envoyé à Nextcloud. Un élément coché garde le sien, donc il revient à sa place quand on le décoche.
 - Une liste que le serveur met en lecture seule s'affiche sans case à cocher ni champ d'ajout.
@@ -161,7 +162,7 @@ Les maquettes sont sur [Task Norris — maquettes](https://claude.ai/artifact/RH
 | Liste vide | Icône grise, phrase au hasard, barre « Annuler » après une suppression |
 | Réglages d'une liste | Interrupteur « Ranger par rayon », choix pour les éléments cochés (masquer, barrer en bas, supprimer), et un rappel que la couleur et le nom se changent sur le serveur |
 | Réglages de l'appli | En cartes, dans l'ordre : listes affichées et leur ordre, affichage (ajout, lignes, suggestions), synchronisation (comptes, fréquence et « Synchroniser maintenant »), apparence (thème, accent), langue, « À propos », puis la version et la licence en pied de page |
-| Ajouter un compte (sans maquette) | Assistant en étapes numérotées : service, adresse, connexion (navigateur ou mot de passe), listes à synchroniser, résumé |
+| Ajouter un compte (sans maquette) | L'écran de connexion du kit (adresse, attente du navigateur), puis les listes à synchroniser |
 | Compte (sans maquette) | État de la dernière synchro, se reconnecter, listes synchronisées, modifications abandonnées et tâches mises de côté, retirer le compte (avec confirmation) |
 | À propos | Icône, nom et signature, version et « Quoi de neuf » (le CHANGELOG), ce que l'appli envoie sur Internet (seulement les tâches, vers le serveur configuré), licence, code source, auteur, bibliothèques et leurs licences, crédits |
 | Accueil (sans maquette) | Sans compte : « Ajouter un compte ». Sans liste synchronisée : un bouton vers les réglages. Base illisible : « Réessayer » |
@@ -257,7 +258,7 @@ GitHub Actions compile l'appli. Aucun ordinateur avec Android Studio n'est néce
 **Tests**
 
 - Tests unitaires de la logique sans Android : ordre et renumérotation de `sorting`, modes des éléments cochés, suggestions, format du partage en texte.
-- Synchro : lecture et écriture des VTODO, déroulement de la synchro et conflits en tests unitaires ; la base locale, l'assistant de connexion et une synchro de bout en bout contre un faux serveur CalDAV local. Aucun test ne sort sur Internet.
+- Synchro : lecture et écriture des VTODO, déroulement de la synchro et conflits en tests unitaires ; la base locale, l'ajout d'un compte et une synchro de bout en bout contre un faux serveur CalDAV local. Aucun test ne sort sur Internet.
 
 **Maintenance**
 
@@ -268,7 +269,7 @@ GitHub Actions compile l'appli. Aucun ordinateur avec Android Studio n'est néce
 
 Ces points se vérifient sur un vrai téléphone avec Nextcloud.
 
-- [ ] **Synchro sur un vrai serveur.** Elle n'a été testée que contre un faux serveur local. À vérifier sur le téléphone : la connexion par chaque option, l'aller-retour avec Nextcloud, le mode avion, et la mise à jour depuis 0.3 (y compris depuis le mode Agendula).
+- [ ] **Synchro sur un vrai serveur.** Elle n'a été testée que contre un faux serveur local. À vérifier sur le téléphone : la connexion à un Nextcloud, l'aller-retour avec Nextcloud, le mode avion, et la mise à jour depuis 0.3 (y compris depuis le mode Agendula).
 - [ ] **Chiffrement du mot de passe.** Le Keystore Android n'existe pas dans les tests : à vérifier qu'un compte reste connecté après un redémarrage du téléphone.
 - [ ] **Composant pour Arcticons** : à confirmer une fois l'activité principale créée.
 - [ ] **Nom et icône** : faire une recherche rapide de marques et une recherche d'images inversée avant toute publication sur F-Droid.

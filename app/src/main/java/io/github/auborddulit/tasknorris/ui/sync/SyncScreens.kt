@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import de.jeanlucmakiola.caldav.ServerCertificate
 import io.github.auborddulit.kit.Aide
 import io.github.auborddulit.kit.BoutonPrincipal
 import io.github.auborddulit.kit.BoutonSecondaire
@@ -37,11 +36,13 @@ import io.github.auborddulit.kit.LigneReglage
 import io.github.auborddulit.kit.Separateur
 import io.github.auborddulit.kit.TitreSection
 import io.github.auborddulit.tasknorris.R
+import io.github.auborddulit.tasknorris.data.sync.AccountStop
 import io.github.auborddulit.tasknorris.data.sync.AccountSummary
 import io.github.auborddulit.tasknorris.data.sync.NoticeRecord
 import io.github.auborddulit.tasknorris.domain.SyncIntervals
 import io.github.auborddulit.tasknorris.domain.sync.DiscardedEdit
 import io.github.auborddulit.tasknorris.domain.sync.SyncFailure
+import io.github.auborddulit.kit.base.R as KitR
 
 /**
  * La synchro, dans les réglages : les comptes (état, dernière synchro),
@@ -64,7 +65,7 @@ fun BuiltInSyncSettings(
                 titre = account.name,
                 sousTitre = account.statusText(),
                 onClick = { onAccount(account.id) },
-                couleurTitre = if (account.needsSignIn) Kit.couleurs.erreur else Kit.couleurs.texte,
+                couleurTitre = if (account.isStopped) Kit.couleurs.erreur else Kit.couleurs.texte,
             )
             Separateur()
         }
@@ -125,6 +126,9 @@ private fun intervalLabel(minutes: Int): Int = when (minutes) {
     else -> R.string.sync_interval_240
 }
 
+/** Plus rien ne part ni n'arrive pour ce compte : il attend l'utilisateur. */
+private val AccountSummary.isStopped: Boolean get() = needsSignIn || stop != null
+
 /** L'état d'un compte en une phrase : ce qui bloque d'abord, sinon la dernière synchro. */
 @Composable
 private fun AccountSummary.statusText(): String {
@@ -137,6 +141,7 @@ private fun AccountSummary.statusText(): String {
 
 @Composable
 private fun AccountSummary.stateText(): String {
+    if (stop != null) return stringResource(R.string.account_status_stopped)
     if (needsSignIn) return stringResource(R.string.account_status_sign_in)
     val error = lastSyncError
     if (error != null) {
@@ -173,7 +178,7 @@ fun AccountScreen(
     viewModel: SyncSettingsViewModel,
     onBack: () -> Unit,
     onLists: () -> Unit,
-    onSignIn: () -> Unit,
+    onSignIn: (AccountSummary) -> Unit,
 ) {
     val accounts by viewModel.summaries.collectAsStateWithLifecycle()
     val notices by viewModel.notices.collectAsStateWithLifecycle()
@@ -198,9 +203,9 @@ fun AccountScreen(
                     account.pendingChanges.takeIf { it > 0 }
                         ?.let { pluralStringResource(R.plurals.account_pending, it, it) },
                 ).joinToString("\n").ifEmpty { null },
-                couleurTitre = if (account.needsSignIn) Kit.couleurs.erreur else Kit.couleurs.texte,
+                couleurTitre = if (account.isStopped) Kit.couleurs.erreur else Kit.couleurs.texte,
             )
-            if (!account.needsSignIn) {
+            if (!account.isStopped) {
                 Separateur()
                 LigneReglage(
                     titre = stringResource(R.string.menu_sync_now),
@@ -210,44 +215,38 @@ fun AccountScreen(
                 )
             }
         }
-        if (account.needsSignIn) {
+        if (account.isStopped) {
             Aide(
-                stringResource(R.string.account_sign_in_body),
+                stringResource(
+                    when (account.stop) {
+                        AccountStop.NOT_NEXTCLOUD -> R.string.account_stopped_not_nextcloud
+                        AccountStop.NOT_HTTPS -> R.string.account_stopped_not_https
+                        null -> R.string.account_sign_in_body
+                    },
+                ),
                 Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 12.dp),
             )
-            BoutonPrincipal(stringResource(R.string.account_sign_in_again), onClick = onSignIn)
+            if (account.canSignIn) {
+                BoutonPrincipal(stringResource(KitR.string.kit_connexion_se_reconnecter), onClick = { onSignIn(account) })
+            }
         }
 
         TitreSection(stringResource(R.string.account_section_connection))
         Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
             LigneReglage(titre = stringResource(R.string.account_server), valeur = account.host)
             Separateur()
-            LigneReglage(titre = stringResource(R.string.add_account_username_label), valeur = account.username)
+            LigneReglage(titre = stringResource(R.string.account_username), valeur = account.username)
             Separateur()
             LigneReglage(
                 titre = stringResource(R.string.account_lists),
                 sousTitre = account.listNames.joinToString(", ").ifEmpty { null },
                 valeur = account.listNames.size.toString(),
-                onClick = onLists,
+                // Le choix des listes se lit sur le serveur : pas pour un compte arrêté.
+                onClick = if (account.isStopped) null else onLists,
             )
-            if (account.usesCleartext) {
+            if (!account.isStopped) {
                 Separateur()
-                LigneReglage(
-                    titre = stringResource(R.string.account_security_cleartext),
-                    sousTitre = stringResource(R.string.account_security_cleartext_body),
-                    couleurTitre = Kit.couleurs.erreur,
-                )
-            }
-            account.trustedCertificates.forEach { fingerprint ->
-                Separateur()
-                LigneReglage(
-                    titre = stringResource(R.string.account_security_pinned),
-                    sousTitre = ServerCertificate.formatFingerprint(fingerprint),
-                )
-            }
-            if (!account.needsSignIn) {
-                Separateur()
-                LigneReglage(titre = stringResource(R.string.account_sign_in_again), onClick = onSignIn)
+                LigneReglage(titre = stringResource(KitR.string.kit_connexion_se_reconnecter), onClick = { onSignIn(account) })
             }
         }
 
@@ -298,7 +297,7 @@ fun AccountScreen(
 /** Sous une erreur, la date de la dernière synchro réussie reste utile (guide de style § 10). */
 @Composable
 private fun lastSyncLine(account: AccountSummary): String? {
-    if (account.lastSyncError == null && !account.needsSignIn) return null
+    if (account.lastSyncError == null && !account.isStopped) return null
     return account.lastSyncAt?.let { stringResource(R.string.account_status_synced, relativeTime(it)) }
 }
 
@@ -318,7 +317,13 @@ private fun NoticeRecord.text(): String = when (kind) {
 
 /** Les listes du serveur pour ce compte : cocher celles à synchroniser. */
 @Composable
-fun AccountListsScreen(accountId: Long, viewModel: SyncSettingsViewModel, onBack: () -> Unit, onSignIn: () -> Unit) {
+fun AccountListsScreen(
+    accountId: Long,
+    viewModel: SyncSettingsViewModel,
+    onBack: () -> Unit,
+    onSignIn: (AccountSummary) -> Unit,
+) {
+    val accounts by viewModel.summaries.collectAsStateWithLifecycle()
     val state by viewModel.lists.collectAsStateWithLifecycle()
     val warning by viewModel.dropWarning.collectAsStateWithLifecycle()
     LaunchedEffect(accountId) { viewModel.loadLists(accountId) }
@@ -358,7 +363,10 @@ fun AccountListsScreen(accountId: Long, viewModel: SyncSettingsViewModel, onBack
             AccountListsState.NeedsSignIn -> {
                 ErrorText(stringResource(R.string.account_lists_sign_in))
                 Spacer(Modifier.height(24.dp))
-                BoutonPrincipal(stringResource(R.string.account_sign_in_again), onClick = onSignIn)
+                BoutonPrincipal(
+                    stringResource(KitR.string.kit_connexion_se_reconnecter),
+                    onClick = { accounts.firstOrNull { it.id == accountId }?.let(onSignIn) },
+                )
             }
             is AccountListsState.Failed -> {
                 ErrorText(

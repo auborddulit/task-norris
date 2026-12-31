@@ -35,7 +35,7 @@ class TaskNorrisApplication : Application() {
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** La synchro (base locale, moteur, comptes). Rien n'est créé tant qu'on ne s'en sert pas. */
-    val sync: BuiltInSync by lazy { BuiltInSync(this, settings, userAgent()) }
+    val sync: BuiltInSync by lazy { BuiltInSync(this, settings, userAgent(), appScope) }
 
     /** « Task Norris/0.3.0 (Android) » : le guide de style demande le nom et la version dans chaque requête. */
     private fun userAgent(): String {

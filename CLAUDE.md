@@ -14,7 +14,7 @@ intégrée). En cas de doute, ces fichiers font foi : relis-les avant de décide
 - `applicationId` et package : `io.github.auborddulit.tasknorris`
 - `minSdk` 29 (Android 10), `targetSdk` = dernière API stable
 - Kotlin, Jetpack Compose, Material 3, et le kit graphisme commun : sous-module
-  Git `kit-graphisme-app/` (modules `:kit-base` et `:kit-compose`), à ne jamais
+  Git `kit-graphisme-app/` (modules `:kit-base`, `:kit-compose`, `:kit-code` et `:kit-nextcloud`), à ne jamais
   modifier depuis ce dépôt. Son guide `kit-graphisme-app/GUIDE-DE-STYLE.md`
   s'applique, sauf là où le cahier des charges dit autre chose. Thème : `KitTheme`,
   couleurs : `Kit.couleurs` ou `MaterialTheme.colorScheme`, jamais de code couleur
@@ -87,7 +87,12 @@ intégrée). En cas de doute, ces fichiers font foi : relis-les avant de décide
 - Une couche `ui` en Compose, avec des `ViewModel` et des `StateFlow`.
 - Pas d'injection de dépendances lourde : une construction manuelle suffit, sauf
   si le projet grossit (`TaskNorrisApplication`, `BuiltInSync`).
-- Le kit n'a pas de champ de saisie : `ui/sync/SyncParts.kt` en garde un, local.
+- Connexion : celle du kit (`kit-nextcloud`), par le navigateur, en `https`
+  seulement. `AccountConnection` (dans `data/sync/`) y ajoute ce qui est propre à
+  l'appli : lire les listes, les faire choisir, garder le compte. Les comptes et
+  leur mot de passe chiffré restent dans `SyncDatabase`, pas dans le coffre du kit.
+- Un compte d'avant cette règle (hors Nextcloud, ou en `http`) est arrêté sans rien
+  effacer (`AccountStop`).
 
 ## Commandes
 
