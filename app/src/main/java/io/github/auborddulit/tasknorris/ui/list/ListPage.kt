@@ -410,10 +410,10 @@ private fun EditRow(task: Task, callbacks: ItemCallbacks) {
 @Composable
 private fun ListPagePreview() {
     // Couleur fictive de la liste (dans l'appli, elle vient de Nextcloud).
-    val list = TaskList(1, "Courses perso", couleurAccent(Accent.BLEU, sombre = false).toArgb(), visible = true, accountName = "")
+    val list = TaskList(1, "Courses perso", couleurAccent(Accent.GENTIANE, sombre = false).toArgb(), visible = true, accountName = "")
     fun task(id: Long, title: String, done: Boolean = false) =
         Task(id, 1, title, done, sorting = id, parentId = null, isRecurring = false)
-    KitTheme(accent = Accent.SARCELLE) {
+    KitTheme(accent = Accent.TORRENT) {
         ListPage(
             tab = ListTab(
                 list = list,

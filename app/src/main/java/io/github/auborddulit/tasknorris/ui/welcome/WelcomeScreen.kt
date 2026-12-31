@@ -103,7 +103,7 @@ fun WelcomeScreen(
 @Preview(showBackground = true)
 @Composable
 private fun WelcomeNoAccountPreview() {
-    KitTheme(accent = Accent.SARCELLE) {
+    KitTheme(accent = Accent.TORRENT) {
         WelcomeScreen(WelcomeProblem.NoAccount, onAction = {})
     }
 }

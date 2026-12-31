@@ -170,7 +170,7 @@ Les maquettes sont sur [Task Norris — maquettes](https://claude.ai/artifact/RH
 
 - Police du système (Roboto) dans l'appli. Seul le nom de l'appli, dans l'en-tête et l'écran À propos, est en Outfit, fournie par le kit. Inter ne sert qu'au logo des fichiers `branding/`.
 - Lignes « confort » de 56 dp ou « compactes » de 44 dp. Les zones de toucher font au moins 48 dp.
-- Les couleurs de l'interface viennent du kit : un fond neutre et une couleur d'accent au choix (Système, sarcelle, bleu, prune, cuivre, ocre, vert). « Système » prend les couleurs du fond d'écran à partir d'Android 12, et la couleur sarcelle sur Android 10 et 11. Les couleurs des listes ne servent qu'à la pastille, au soulignement de l'onglet et aux cases à cocher.
+- Les couleurs de l'interface viennent du kit : un fond neutre et une couleur d'accent au choix (Système, grenat, abricot, genêt, sapin, torrent, gentiane). « Système » prend les couleurs du fond d'écran à partir d'Android 12, et la couleur torrent sur Android 10 et 11. Les couleurs des listes ne servent qu'à la pastille, au soulignement de l'onglet et aux cases à cocher.
 - Thème système, clair ou sombre. En sombre, la couleur d'une liste est éclaircie si elle n'a pas assez de contraste.
 
 ## Réglages et stockage local
@@ -188,7 +188,7 @@ Tous les réglages restent sur le téléphone, dans Jetpack DataStore. Rien n'es
 | Mode d'ajout | Champ en bas / bouton + flottant | Champ en bas | Appli |
 | Hauteur des lignes | Confort (56 dp) / compacte (44 dp) | Confort | Appli |
 | Thème | Système / clair / sombre | Système | Appli |
-| Couleur d'accent | Système / sarcelle / bleu / prune / cuivre / ocre / vert | Système | Appli |
+| Couleur d'accent | Système / grenat / abricot / genêt / sapin / torrent / gentiane | Système | Appli |
 | Langue | Système / français / English | Système | Appli |
 | Suggestions à la saisie | Activées / désactivées | Activées | Appli |
 | Éléments cochés | Masquer / barrer en bas / supprimer | Barrer en bas | Par liste |
