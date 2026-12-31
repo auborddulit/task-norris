@@ -6,6 +6,11 @@ Toutes les évolutions visibles de Task Norris sont notées ici, au format
 
 ## [Non publié]
 
+### Modifié
+- Six nouvelles couleurs d'accent, inspirées du Conflent : Grenat, Abricot,
+  Genêt, Sapin, Torrent et Gentiane. La couleur que tu avais choisie devient
+  celle qui la remplace.
+
 ### Corrigé
 - Avec le réglage « Bouton + », toucher « Ajouter » faisait apparaître le champ
   de saisie puis le refermait aussitôt : on ne pouvait plus rien ajouter. Le

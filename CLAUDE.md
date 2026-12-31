@@ -139,7 +139,7 @@ Avant chaque fusion qui change l'appli, compléter `## [Non publié]` dans
 
 - Rouge karaté `#C62828`, encre `#1A1A1A`, blanc : pour l'icône et le logo.
   L'interface prend l'accent choisi dans les réglages (kit) ; « Système » donne
-  sarcelle sur Android 10 et 11.
+  torrent sur Android 10 et 11.
 - Signature : « Une liste ne se termine pas. Elle abandonne. »
 - Icône adaptative déjà prête : `app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml`,
   `drawable/ic_launcher_foreground.xml`, `drawable/ic_launcher_monochrome.xml`,

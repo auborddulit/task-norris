@@ -46,7 +46,7 @@ La roue ⚙ en haut à droite ouvre les réglages, dans cet ordre :
    « Synchroniser maintenant ».
 4. **Apparence** : thème (système, clair, sombre) et couleur d'accent.
    « Système » prend les couleurs du fond d'écran à partir d'Android 12, et la
-   couleur sarcelle sur Android 10 et 11.
+   couleur torrent sur Android 10 et 11.
 5. **Langue** : celle du système, français ou anglais.
 6. **À propos** : version, nouveautés, ce que l'appli envoie sur Internet,
    licence, code source, bibliothèques.

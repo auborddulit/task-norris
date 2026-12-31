@@ -117,11 +117,11 @@ class DataStoreAppSettingsTest {
         val settings = settings()
         assertEquals(DisplayPreferences(), settings.display.first())
 
-        settings.updateDisplay { it.copy(addMode = AddMode.Button, theme = "sombre", accent = "prune") }
+        settings.updateDisplay { it.copy(addMode = AddMode.Button, theme = "sombre", accent = "grenat") }
         settings.updateDisplay { it.copy(rowDensity = RowDensity.Compact, suggestionsEnabled = false) }
 
         assertEquals(
-            DisplayPreferences(AddMode.Button, RowDensity.Compact, theme = "sombre", accent = "prune", suggestionsEnabled = false),
+            DisplayPreferences(AddMode.Button, RowDensity.Compact, theme = "sombre", accent = "grenat", suggestionsEnabled = false),
             settings.display.first(),
         )
     }

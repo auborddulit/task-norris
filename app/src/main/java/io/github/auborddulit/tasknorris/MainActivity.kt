@@ -45,7 +45,7 @@ class MainActivity : AppCompatActivity() {
             val display: DisplayPreferences? by settings.display.collectAsStateWithLifecycle(initialValue = null)
             val prefs = display ?: return@setContent
             // Thème commun de toutes les apps (kit graphisme). « Système » pour l'accent prend
-            // la couleur du fond d'écran, ou Sarcelle sur Android 10 et 11.
+            // la couleur du fond d'écran, ou Torrent sur Android 10 et 11.
             KitTheme(mode = ModeTheme.depuisCle(prefs.theme), accent = Accent.depuisCle(prefs.accent)) {
                 val dark = Kit.couleurs.sombre
                 // Barres du téléphone transparentes ; leurs icônes suivent le thème choisi.

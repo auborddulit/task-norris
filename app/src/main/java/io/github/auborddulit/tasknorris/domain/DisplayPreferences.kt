@@ -15,7 +15,8 @@ enum class RowDensity { Comfortable, Compact }
 /**
  * Valeur « Système » du thème comme de l'accent. Le thème et l'accent sont gardés
  * sous les clés du kit graphisme (`ModeTheme.cle`, `Accent.cle`) : « systeme »,
- * « clair », « sombre » ; « systeme », « sarcelle », « bleu »…
+ * « clair », « sombre » ; « systeme », « torrent », « gentiane »…
+ * Une clé de l'ancienne palette (« prune »…) est relue par `Accent.depuisCle`, qui donne l'accent qui la remplace.
  */
 const val APPEARANCE_SYSTEM = "systeme"
 
