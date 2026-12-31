@@ -44,13 +44,12 @@ class BuiltInSyncEndToEndTest {
     private val db = SyncDatabase(ApplicationProvider.getApplicationContext(), name = null)
     private val cipher = FakeSecretCipher()
     private val scheduler = FakeSyncScheduler()
-    private val gateway = OkHttpCalDavGateway(USER_AGENT, dns = { DnsResolver.None })
-    private val accounts = SyncAccounts(db, cipher, gateway, scheduler)
-    private val engine = SyncEngine(db, cipher, gateway)
-    private val repository = LocalTasksRepository(db, onLocalChange = { scheduler.pushSoon() })
 
-    /** http sur `localhost` : accepté ici comme l'utilisateur l'accepterait pour son réseau local. */
-    private val trust = ServerTrust(allowCleartext = true)
+    // Le serveur local est en http et n'est pas un Nextcloud : l'appli refuserait les deux (voir AccountConnectionTest).
+    private val gateway = OkHttpCalDavGateway(USER_AGENT, trust = ServerTrust(allowCleartext = true), dns = { DnsResolver.None })
+    private val accounts = SyncAccounts(db, cipher, gateway, scheduler, stopOf = { null })
+    private val engine = SyncEngine(db, cipher, gateway, stopOf = { null })
+    private val repository = LocalTasksRepository(db, onLocalChange = { scheduler.pushSoon() })
 
     @Before fun start() = server.start()
 
@@ -63,19 +62,19 @@ class BuiltInSyncEndToEndTest {
 
     @Test
     fun withoutPasswordTheServerAsksToSignIn() = runBlocking {
-        val outcome = gateway.discover(server.url.toString(), trust = trust)
+        val outcome = gateway.discover(server.url.toString())
         assertTrue(outcome.toString(), outcome is CalDavDiscovery.Outcome.NeedsAuthentication)
     }
 
     @Test
     fun wrongPasswordIsRefused() = runBlocking {
-        val outcome = gateway.discover(server.url.toString(), credentials("mauvais"), trust)
+        val outcome = gateway.discover(server.url.toString(), credentials("mauvais"))
         assertFalse(outcome.toString(), outcome is CalDavDiscovery.Outcome.Found)
     }
 
     @Test
-    fun anHttpAddressIsRefusedUntilTheUserAcceptsIt() = runBlocking {
-        val outcome = gateway.discover(server.url.toString(), credentials(), ServerTrust.DEFAULT)
+    fun anHttpAddressIsRefused() = runBlocking {
+        val outcome = OkHttpCalDavGateway(USER_AGENT, dns = { DnsResolver.None }).discover(server.url.toString(), credentials())
         assertEquals(CalDavDiscovery.Outcome.Cause.INSECURE, (outcome as CalDavDiscovery.Outcome.Failed).cause)
         assertEquals("rien n'est parti vers le serveur", 0, server.requests.size)
     }
@@ -86,9 +85,9 @@ class BuiltInSyncEndToEndTest {
         assertEquals(listOf("Courses", "Liste partagée"), found.collections.map { it.displayName })
         assertEquals(listOf(false, true), found.collections.map { it.readOnly })
 
-        val outcome = accounts.create("chuck", server.password, found, found.collections, trust)
+        val outcome = accounts.save("chuck", server.password, found, found.collections)
 
-        assertTrue(outcome is SyncAccounts.Outcome.Created)
+        assertTrue(outcome is SyncAccounts.Outcome.Saved)
         val account = db.accounts().single()
         assertEquals("chuck@localhost:${server.url.port}", account.name)
         // Le mot de passe n'est jamais écrit en clair, et se relit.
@@ -105,8 +104,9 @@ class BuiltInSyncEndToEndTest {
     @Test
     fun theSameAccountIsNotAddedTwice() = runBlocking {
         val found = discover()
-        accounts.create("chuck", server.password, found, found.collections, trust)
-        assertEquals(SyncAccounts.Outcome.AlreadyExists, accounts.create("chuck", server.password, found, found.collections, trust))
+        accounts.save("chuck", server.password, found, found.collections)
+        val id = account().id
+        assertEquals(SyncAccounts.Outcome.Saved(id), accounts.save("chuck", server.password, found, found.collections))
         assertEquals(1, db.accounts().size)
     }
 
@@ -114,7 +114,7 @@ class BuiltInSyncEndToEndTest {
     fun aKeystoreThatRefusesMeansNoAccountAndNoPlainPassword() = runBlocking {
         val found = discover()
         cipher.working = false
-        assertEquals(SyncAccounts.Outcome.KeystoreRefused, accounts.create("chuck", server.password, found, found.collections, trust))
+        assertEquals(SyncAccounts.Outcome.KeystoreRefused, accounts.save("chuck", server.password, found, found.collections))
         assertTrue(db.accounts().isEmpty())
         assertTrue(db.lists().isEmpty())
     }
@@ -273,7 +273,7 @@ class BuiltInSyncEndToEndTest {
     @Test
     fun tagsSetElsewhereAreReportedOnceForTheMemory() = runBlocking {
         val received = mutableListOf<Pair<String, Aisle>>()
-        val engine = SyncEngine(db, cipher, gateway) { _, title, aisle -> received += title to aisle }
+        val engine = SyncEngine(db, cipher, gateway, stopOf = { null }) { _, title, aisle -> received += title to aisle }
         server.put(courses, "lait.ics", todo("uid-lait", "Lait", extra = "CATEGORIES:Boissons"))
         server.put(courses, "pain.ics", todo("uid-pain", "Pain"))
         signIn()
@@ -456,9 +456,9 @@ class BuiltInSyncEndToEndTest {
         assertEquals(SyncAccounts.Collections.NeedsSignIn, accounts.collections(accountId))
 
         val found = discover()
-        val outcome = accounts.create("chuck", server.password, found, emptyList(), trust, reauthenticating = accountId)
+        val outcome = accounts.save("chuck", server.password, found, emptyList())
 
-        assertEquals(SyncAccounts.Outcome.Created(accountId), outcome)
+        assertEquals(SyncAccounts.Outcome.Saved(accountId), outcome)
         assertFalse(account().needsSignIn)
         assertEquals("les listes du compte sont gardées", 2, db.lists(accountId).size)
         sync()
@@ -515,14 +515,14 @@ class BuiltInSyncEndToEndTest {
         CalDavGateway.Credentials("chuck", password, server.url)
 
     private suspend fun discover(): CalDavDiscovery.Outcome.Found {
-        val outcome = gateway.discover(server.url.toString(), credentials(), trust)
+        val outcome = gateway.discover(server.url.toString(), credentials())
         assertTrue(outcome.toString(), outcome is CalDavDiscovery.Outcome.Found)
         return outcome as CalDavDiscovery.Outcome.Found
     }
 
     private suspend fun signIn() {
         val found = discover()
-        assertTrue(accounts.create("chuck", server.password, found, found.collections, trust) is SyncAccounts.Outcome.Created)
+        assertTrue(accounts.save("chuck", server.password, found, found.collections) is SyncAccounts.Outcome.Saved)
     }
 
     private suspend fun sync() {

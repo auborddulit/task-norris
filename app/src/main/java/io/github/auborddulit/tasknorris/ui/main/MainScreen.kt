@@ -30,6 +30,9 @@ import io.github.auborddulit.kit.Accent
 import io.github.auborddulit.kit.EnTeteAccueil
 import io.github.auborddulit.kit.ModeTheme
 import io.github.auborddulit.tasknorris.R
+import io.github.auborddulit.tasknorris.TaskNorrisApplication
+import io.github.auborddulit.tasknorris.data.sync.AccountConnection
+import io.github.auborddulit.tasknorris.data.sync.AccountSummary
 import io.github.auborddulit.tasknorris.domain.SyncAlert
 import io.github.auborddulit.tasknorris.ui.sync.AccountListsScreen
 import io.github.auborddulit.tasknorris.ui.sync.AccountScreen
@@ -72,6 +75,9 @@ private const val UNDO_MILLIS = 5_000L
  */
 @Composable
 fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Factory)) {
+    val connection = (LocalContext.current.applicationContext as TaskNorrisApplication).sync.connection
+    val connectionState by connection.pilote.etat.collectAsStateWithLifecycle()
+    val connectionStep by connection.step.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val confirmation by viewModel.confirmation.collectAsStateWithLifecycle()
@@ -83,9 +89,9 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     var showChangelog by rememberSaveable { mutableStateOf(false) }
-    // Assistant d'ajout (ou de reconnexion), détail d'un compte, ses listes.
+    // Ajout d'un compte (ou reconnexion, avec l'adresse de son serveur), détail d'un compte, ses listes.
     var showAddAccount by rememberSaveable { mutableStateOf(false) }
-    var reauthAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var signInAddress by rememberSaveable { mutableStateOf("") }
     var accountId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showAccountLists by rememberSaveable { mutableStateOf(false) }
     val syncAlert by viewModel.syncAlert.collectAsStateWithLifecycle()
@@ -97,13 +103,22 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
     UndoBanners(message, snackbarHostState, viewModel)
 
     val lists = state as? MainUiState.Lists
-    // L'assistant s'ouvre par-dessus tout : depuis l'accueil comme depuis les réglages.
-    if (showAddAccount || reauthAccountId != null) {
+    fun signInAgain(account: AccountSummary) {
+        signInAddress = account.signInAddress
+        showAddAccount = true
+        // L'adresse d'un compte en http est à vérifier avant d'essayer en https.
+        if (account.stop == null) connection.pilote.demarrer(account.signInAddress)
+    }
+
+    // La connexion s'ouvre par-dessus tout, et revient d'elle-même si Android a fermé l'appli
+    // pendant que l'utilisateur était dans le navigateur.
+    if (showAddAccount || AccountConnection.isActive(connectionState, connectionStep)) {
         AddAccountScreen(
-            reauthenticate = reauthAccountId,
+            connection = connection,
+            startAddress = signInAddress,
             onClose = {
                 showAddAccount = false
-                reauthAccountId = null
+                signInAddress = ""
             },
         )
         return
@@ -118,7 +133,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
                     accountId = openAccount,
                     viewModel = syncSettings,
                     onBack = { showAccountLists = false },
-                    onSignIn = { reauthAccountId = openAccount },
+                    onSignIn = ::signInAgain,
                 )
             }
             openAccount != null -> {
@@ -128,7 +143,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel(factory = MainViewModel.Fact
                     viewModel = syncSettings,
                     onBack = { accountId = null },
                     onLists = { showAccountLists = true },
-                    onSignIn = { reauthAccountId = openAccount },
+                    onSignIn = ::signInAgain,
                 )
             }
             showAbout && showChangelog -> {

@@ -23,10 +23,6 @@ data class AccountRecord(
     val username: String,
     /** Mot de passe chiffré par [SecretCipher], jamais en clair. */
     val secret: String?,
-    /** Empreintes SHA-256 des certificats acceptés à la main. */
-    val trustedCertificates: Set<String> = emptySet(),
-    /** Connexion http:// acceptée à la main. */
-    val allowCleartext: Boolean = false,
     /** Le serveur refuse le mot de passe : plus aucune requête tant que l'utilisateur ne se reconnecte pas. */
     val needsSignIn: Boolean = false,
     val lastSyncAt: Long? = null,
@@ -94,6 +90,8 @@ class SyncDatabase(
     }
 
     override fun onCreate(db: SQLiteDatabase) {
+        // trusted_certificates et allow_cleartext ne servent plus depuis la connexion du kit (https
+        // seulement, certificats du téléphone) : les colonnes restent, pour ne pas toucher aux bases existantes.
         db.execSQL(
             """CREATE TABLE accounts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -211,6 +209,28 @@ class SyncDatabase(
 
     fun updateAccount(account: AccountRecord) {
         writableDatabase.update("accounts", accountValues(account), "id = ?", arrayOf(account.id.toString()))
+        notifyChanged()
+    }
+
+    /**
+     * Les listes et les tâches d'un compte passent de l'adresse [from] à l'adresse [to]
+     * (« http://nas:8080/ » à « https://nas/ »). Rien d'autre ne change : ce qui attend
+     * d'être envoyé part vers la nouvelle adresse.
+     */
+    fun moveAddresses(accountId: Long, from: String, to: String) {
+        if (from == to) return
+        transaction {
+            lists(accountId).forEach { forgetQuarantine(this, it.id) }
+            execSQL(
+                "UPDATE tasks SET href = ? || substr(href, ?) WHERE substr(href, 1, ?) = ? " +
+                    "AND list_id IN (SELECT id FROM lists WHERE account_id = ?)",
+                arrayOf<Any>(to, from.length + 1, from.length, from, accountId),
+            )
+            execSQL(
+                "UPDATE lists SET url = ? || substr(url, ?) WHERE substr(url, 1, ?) = ? AND account_id = ?",
+                arrayOf<Any>(to, from.length + 1, from.length, from, accountId),
+            )
+        }
         notifyChanged()
     }
 
@@ -419,8 +439,6 @@ class SyncDatabase(
         principalUrl = c.string("principal_url"),
         username = c.string("username"),
         secret = c.stringOrNull("secret"),
-        trustedCertificates = c.string("trusted_certificates").split(',').filter { it.isNotBlank() }.toSet(),
-        allowCleartext = c.bool("allow_cleartext"),
         needsSignIn = c.bool("needs_sign_in"),
         lastSyncAt = c.longOrNull("last_sync_at"),
         lastSyncError = c.stringOrNull("last_sync_error"),
@@ -431,8 +449,6 @@ class SyncDatabase(
         put("principal_url", account.principalUrl)
         put("username", account.username)
         put("secret", account.secret)
-        put("trusted_certificates", account.trustedCertificates.joinToString(","))
-        put("allow_cleartext", account.allowCleartext)
         put("needs_sign_in", account.needsSignIn)
         put("last_sync_at", account.lastSyncAt)
         put("last_sync_error", account.lastSyncError)

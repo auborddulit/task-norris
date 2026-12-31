@@ -13,8 +13,8 @@ Task Norris est une appli Android de listes simples, synchronisées avec Nextclo
 Tu coches, tu ajoutes, tu réordonnes en glissant, et chaque liste a sa couleur.
 Pas de dates, pas de rappels, pas de sous-tâches : juste des listes.
 
-Task Norris se connecte lui-même à ton serveur (Nextcloud ou un autre serveur
-CalDAV). Aucune autre appli n'est nécessaire. Tes listes restent sur le
+Task Norris se connecte lui-même à ton serveur
+Nextcloud. Aucune autre appli n'est nécessaire. Tes listes restent sur le
 téléphone : tu peux tout faire sans réseau, et les changements partent quand il
 revient.
 
@@ -64,19 +64,14 @@ Les détails techniques sont dans
 
 ### Se connecter
 
-« Ajouter un compte » propose les mêmes possibilités qu'Agendula :
+Il faut un serveur **Nextcloud** en `https://`. « Ajouter un compte » demande
+l'adresse du serveur, puis tu acceptes la connexion sur sa page, dans le
+navigateur. Ton mot de passe n'est jamais saisi dans Task Norris : le serveur lui
+crée un mot de passe d'application, retiré quand tu retires le compte. Tu peux
+ajouter plusieurs comptes.
 
-- **Nextcloud** : tu donnes l'adresse du serveur, puis tu approuves la connexion
-  dans le navigateur. Ton mot de passe n'est jamais saisi dans Task Norris : le
-  serveur lui crée un mot de passe d'application.
-- **Fastmail, iCloud, mailbox.org, Posteo, Zoho, Yandex** : ton adresse e-mail
-  suffit à trouver le serveur. Fastmail et iCloud demandent un mot de passe
-  d'application, et l'assistant explique où le créer. Google n'est pas possible :
-  il ne propose pas ses tâches en CalDAV.
-- **Autre serveur CalDAV** (Baïkal, Radicale, SOGo, DAViCal…) : l'adresse du
-  serveur, un nom d'utilisateur et un mot de passe.
-- **Serveur à la maison** : une adresse en `http://` est acceptée après un
-  avertissement, et un certificat auto-signé après comparaison de son empreinte.
+Pour un serveur à la maison dont le certificat n'est pas reconnu, installe ce
+certificat dans les réglages du téléphone.
 
 Le mot de passe est chiffré avec le Keystore d'Android et n'apparaît jamais dans
 les journaux. Si une tâche est modifiée à la fois sur le téléphone et ailleurs,
@@ -143,8 +138,7 @@ items off, add them, drag them into order, and give each list its own colour. No
 due dates, no reminders, no subtasks: just lists. Shopping lists can be grouped
 by shop aisle; a corrected aisle is saved as a tag in Nextcloud.
 
-Task Norris connects to your server by itself (Nextcloud or any other CalDAV
-server). No other app is needed. Lists are kept on the phone, so everything works
+Task Norris connects to your server by itself (Nextcloud). No other app is needed. Lists are kept on the phone, so everything works
 offline and changes are sent when the network is back.
 
 No statistics, no ads, no Google services: Task Norris only talks to the server
@@ -154,11 +148,11 @@ you set up.
 > been removed: after updating, add your account in Task Norris. Your lists are on
 > your server; item order and per-list settings do not carry over.
 
-Sign-in offers what Agendula offers:
-Nextcloud (approved in the browser), Fastmail, iCloud, mailbox.org, Posteo, Zoho
-and Yandex by e-mail address, any other CalDAV server by address, plain `http`
-after a warning and self-signed certificates after checking the fingerprint.
-Passwords are encrypted with the Android Keystore.
+Sign-in needs a **Nextcloud** server over `https://`. You approve it on your
+server's own page, in the browser: Task Norris never sees your password and gets
+an app password instead, encrypted with the Android Keystore. Several accounts
+are possible. For a home server with its own certificate, install that
+certificate in the phone's settings.
 
 Other apps you allow can read your lists (read-only), for
 example the Inspector Widget app. They never see your accounts or passwords.

@@ -109,6 +109,9 @@ android {
 
 dependencies {
     implementation(project(":kit-compose"))
+    // Connexion à Nextcloud par le navigateur (kit graphisme, guide § 10).
+    implementation(project(":kit-code"))
+    implementation(project(":kit-nextcloud"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)

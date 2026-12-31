@@ -1,7 +1,6 @@
 package io.github.auborddulit.tasknorris.ui.sync
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,16 +18,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +34,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.jeanlucmakiola.caldav.CollectionInfo
@@ -114,53 +107,6 @@ internal fun ErrorText(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/**
- * Champ de saisie. Le kit graphisme n'en fournit pas encore : celui-ci reprend
- * ses couleurs et ses coins arrondis, en attendant un composant commun.
- */
-@Composable
-internal fun SyncTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-    placeholder: String? = null,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    val colors = Kit.couleurs
-    TextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        placeholder = placeholder?.let { { Text(it, maxLines = 1) } },
-        singleLine = true,
-        shape = RoundedCornerShape(16.dp),
-        visualTransformation = visualTransformation,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        trailingIcon = trailing,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = colors.carte,
-            unfocusedContainerColor = colors.carte,
-            disabledContainerColor = colors.carte,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
-            focusedLabelColor = colors.accent,
-            unfocusedLabelColor = colors.texteSecondaire,
-            cursorColor = colors.accent,
-            focusedTextColor = colors.texte,
-            unfocusedTextColor = colors.texte,
-            focusedPlaceholderColor = colors.texteAttenue,
-            unfocusedPlaceholderColor = colors.texteAttenue,
-        ),
-        modifier = modifier.fillMaxWidth(),
-    )
-}
-
 /** Les listes de tâches du serveur, à cocher. Une liste en lecture seule est signalée. */
 @Composable
 internal fun CollectionChoices(
@@ -206,14 +152,5 @@ internal fun CollectionChoices(
             }
         }
         if (index < collections.lastIndex) Separateur()
-    }
-}
-
-/** Des lignes « nom : valeur » empilées, pour ce qui se lit et se compare (certificat, serveur). */
-@Composable
-internal fun LabelledValue(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Kit.couleurs.texteSecondaire)
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = Kit.couleurs.texte)
     }
 }

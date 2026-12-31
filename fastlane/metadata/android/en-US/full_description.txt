@@ -1,6 +1,6 @@
 <p>Task Norris is an app for simple lists: groceries, notes, things not to forget. Check items off, add them, drag them into order, and give each list its own colour. No due dates, no reminders, no subtasks: just lists.</p>
 
-<p>Task Norris connects to your Nextcloud or CalDAV server by itself. Your lists are kept on the phone and work offline.</p>
+<p>Task Norris connects to your Nextcloud server by itself. Your lists are kept on the phone and work offline.</p>
 
 <p>Task Norris only talks to the server you set up. The password is encrypted on the phone.</p>
 

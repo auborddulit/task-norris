@@ -13,7 +13,6 @@
 package io.github.auborddulit.tasknorris.data.sync
 
 import de.jeanlucmakiola.caldav.RemoteCalendar
-import de.jeanlucmakiola.caldav.ServerTrust
 import io.github.auborddulit.tasknorris.domain.sync.CollectionSyncer
 import io.github.auborddulit.tasknorris.domain.aisle.Aisle
 import io.github.auborddulit.tasknorris.domain.sync.Quarantine
@@ -34,6 +33,8 @@ class SyncEngine(
     private val gateway: CalDavGateway,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val nowMillis: () -> Long = System::currentTimeMillis,
+    /** Ce qui empêche un compte de se synchroniser ; remplacé dans les essais, dont le serveur local est en http. */
+    private val stopOf: (AccountRecord) -> AccountStop? = AccountStop::of,
     onAisleReceived: (listId: Long, title: String, aisle: Aisle) -> Unit = { _, _, _ -> },
 ) {
 
@@ -73,6 +74,10 @@ class SyncEngine(
         // clients rather than on us.
         if (account.needsSignIn) return Result.NeedsSignIn(accountId, "waiting for you to sign in again")
 
+        // Un compte d'avant la connexion du kit, que Task Norris ne sait plus joindre : rien ne part,
+        // rien n'est effacé, et l'écran du compte dit pourquoi.
+        stopOf(account)?.let { return Result.NeedsSignIn(accountId, "account stopped: $it") }
+
         val origin = account.principalUrl.toHttpUrlOrNull()
             ?: return Result.Misconfigured("account has no principal URL").also {
                 db.recordSync(accountId, at = null, error = it.reason)
@@ -83,9 +88,8 @@ class SyncEngine(
             is SecretCipher.Secret.Unrecoverable -> return stopForSignIn(accountId, secret.reason)
         }
         val credentials = CalDavGateway.Credentials(account.username, password, origin)
-        val trust = ServerTrust(account.trustedCertificates, account.allowCleartext)
 
-        val reports = syncCollections(account) { url -> gateway.collection(url, credentials, trust) }
+        val reports = syncCollections(account) { url -> gateway.collection(url, credentials) }
 
         // ⚠️ Before the auth check, not after it. A 401 on one collection does
         // not un-discard an edit another collection already destroyed.

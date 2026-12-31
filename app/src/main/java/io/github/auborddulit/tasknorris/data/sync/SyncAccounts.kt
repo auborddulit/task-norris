@@ -9,13 +9,13 @@
  * (pas de compte Android système, pas de notifications poussées) ; une liste
  * qu'on arrête de synchroniser quitte le téléphone, Task Norris n'ayant pas de
  * listes « sur l'appareil seulement » ; le nom et la couleur d'une liste sont
- * relus sur le serveur à chaque ouverture du choix des listes.
+ * relus sur le serveur à chaque ouverture du choix des listes ; la connexion est
+ * celle du kit graphisme, et un compte qu'elle ne sait plus joindre est arrêté.
  */
 package io.github.auborddulit.tasknorris.data.sync
 
 import de.jeanlucmakiola.caldav.CalDavDiscovery
 import de.jeanlucmakiola.caldav.CollectionInfo
-import de.jeanlucmakiola.caldav.ServerTrust
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -43,9 +43,14 @@ data class AccountSummary(
     val pendingChanges: Int,
     /** Modifications abandonnées ou tâches mises de côté, à lire dans le détail du compte. */
     val noticeCount: Int,
-    val usesCleartext: Boolean,
-    val trustedCertificates: Set<String>,
-)
+    /** L'adresse du serveur, à proposer pour se reconnecter ; toujours en https. */
+    val signInAddress: String,
+    /** Ce qui empêche ce compte de se synchroniser, ou nul. */
+    val stop: AccountStop?,
+) {
+    /** Se reconnecter peut remettre ce compte en route. */
+    val canSignIn: Boolean get() = stop != AccountStop.NOT_NEXTCLOUD
+}
 
 /** Les comptes CalDAV. */
 class SyncAccounts(
@@ -54,13 +59,12 @@ class SyncAccounts(
     private val gateway: CalDavGateway,
     private val scheduler: SyncScheduler,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** Ce qui empêche un compte de se synchroniser ; remplacé dans les essais, dont le serveur local est en http. */
+    private val stopOf: (AccountRecord) -> AccountStop? = AccountStop::of,
 ) {
 
     sealed interface Outcome {
-        data class Created(val accountId: Long) : Outcome
-
-        /** Ce compte est déjà là et il marche. */
-        data object AlreadyExists : Outcome
+        data class Saved(val accountId: Long) : Outcome
 
         /** Le Keystore du téléphone a refusé de chiffrer le mot de passe. */
         data object KeystoreRefused : Outcome
@@ -97,10 +101,11 @@ class SyncAccounts(
         val lists = db.lists().groupBy { it.accountId }
         val notices = db.noticeCounts()
         return db.accounts().map { account ->
+            val principal = account.principalUrl.toHttpUrlOrNull()
             AccountSummary(
                 id = account.id,
                 name = account.name,
-                host = account.principalUrl.toHttpUrlOrNull()?.host.orEmpty(),
+                host = principal?.host.orEmpty(),
                 username = account.username,
                 listNames = lists[account.id].orEmpty().map { it.name },
                 needsSignIn = account.needsSignIn,
@@ -108,53 +113,57 @@ class SyncAccounts(
                 lastSyncError = account.lastSyncError,
                 pendingChanges = db.pendingCount(accountId = account.id),
                 noticeCount = notices[account.id] ?: 0,
-                usesCleartext = account.allowCleartext,
-                trustedCertificates = account.trustedCertificates,
+                signInAddress = principal?.let(::signInAddressOf).orEmpty(),
+                stop = stopOf(account),
             )
         }
     }
 
+    /** Vrai si cette connexion est celle d'un compte déjà là : ses listes sont alors gardées telles quelles. */
+    suspend fun isKnown(username: String, found: CalDavDiscovery.Outcome.Found): Boolean =
+        withContext(io) { existing(username, principalOf(found)) != null }
+
     /**
-     * Enregistre un compte après une connexion réussie, ou remet en route
-     * [reauthenticating] s'il s'agit du même serveur.
+     * Garde un compte après une connexion réussie, avec les listes de [selected]. Si le compte est
+     * déjà là, son mot de passe est remplacé et il repart : ses listes et ses modifications en
+     * attente ne bougent pas, même s'il passe d'une adresse http:// à https://.
      *
      * Le mot de passe n'est écrit que chiffré. Tout se fait dans une transaction :
      * un échec ne laisse ni compte à moitié créé, ni liste orpheline.
      */
-    suspend fun create(
+    suspend fun save(
         username: String,
         password: String,
         found: CalDavDiscovery.Outcome.Found,
         selected: Collection<CollectionInfo>,
-        trust: ServerTrust,
-        reauthenticating: Long? = null,
     ): Outcome = withContext(io + NonCancellable) {
-        val principal = found.movedTo ?: found.principal
-        val name = accountName(username, principal)
+        val principal = principalOf(found)
         val secret = cipher.encrypt(password) ?: return@withContext Outcome.KeystoreRefused
 
-        val all = db.accounts()
-        val target = reauthenticating?.let { id -> all.firstOrNull { it.id == id } }
-            ?.takeIf { sameServer(it, principal) }
-            // Le même compte, arrêté parce que son mot de passe ne marchait plus.
-            ?: all.firstOrNull { it.name == name && it.needsSignIn }
-        if (target == null && all.any { it.name == name }) return@withContext Outcome.AlreadyExists
-
         val accountId = runCatching {
+            val current = existing(username, principal)
+            val taken = db.accounts().filter { it.id != current?.id }.map { it.name }.toSet()
             db.transaction {
                 val record = AccountRecord(
-                    id = target?.id ?: 0L,
-                    name = if (target == null || all.none { it.name == name && it.id != target.id }) name else target.name,
+                    id = current?.id ?: 0L,
+                    // Deux Nextcloud dans deux dossiers du même serveur : l'adresse entière les distingue.
+                    name = accountName(username, principal).takeIf { it !in taken }
+                        ?: "$username@${serverAddressOf(principal).substringAfter("://")}",
                     principalUrl = principal.toString(),
                     username = username,
                     secret = secret,
-                    trustedCertificates = trust.pinnedCertificates,
-                    allowCleartext = trust.allowCleartext,
                     needsSignIn = false,
-                    lastSyncAt = target?.lastSyncAt,
+                    lastSyncAt = current?.lastSyncAt,
                     lastSyncError = null,
                 )
-                val id = if (target == null) db.insertAccount(record) else record.id.also { db.updateAccount(record) }
+                val id = if (current == null) {
+                    db.insertAccount(record)
+                } else {
+                    db.updateAccount(record)
+                    current.principalUrl.toHttpUrlOrNull()
+                        ?.let { db.moveAddresses(current.id, originOf(it), originOf(principal)) }
+                    current.id
+                }
                 attach(id, selected)
                 id
             }
@@ -162,7 +171,17 @@ class SyncAccounts(
 
         db.notifyChanged()
         scheduler.syncNow()
-        Outcome.Created(accountId)
+        Outcome.Saved(accountId)
+    }
+
+    /**
+     * Le compte du téléphone qui est celui-ci sur le serveur : la même adresse technique (elle ne
+     * dépend ni du http, ni du nom tapé à la connexion, qui peut être une adresse e-mail).
+     */
+    private fun existing(username: String, principal: HttpUrl): AccountRecord? {
+        val all = db.accounts()
+        return all.firstOrNull { samePrincipal(it, principal) }
+            ?: all.firstOrNull { it.username.equals(username, ignoreCase = true) && sameServer(it, principal) }
     }
 
     /** Ajoute les collections de [selected] que le compte ne synchronise pas encore. */
@@ -193,9 +212,9 @@ class SyncAccounts(
      */
     suspend fun collections(accountId: Long): Collections = withContext(io) {
         val account = db.account(accountId) ?: return@withContext Collections.Failed(null)
-        if (account.needsSignIn) return@withContext Collections.NeedsSignIn
+        if (account.needsSignIn || stopOf(account) != null) return@withContext Collections.NeedsSignIn
         val credentials = credentialsOf(account) ?: return@withContext Collections.NeedsSignIn
-        when (val outcome = gateway.discover(account.principalUrl, credentials, trustOf(account))) {
+        when (val outcome = gateway.discover(account.principalUrl, credentials)) {
             is CalDavDiscovery.Outcome.Found -> {
                 // Un nom ou une couleur changés sur le serveur arrivent ici.
                 val offered = outcome.collections.associateBy { it.url.toString() }
@@ -251,9 +270,9 @@ class SyncAccounts(
     suspend fun remove(accountId: Long) = withContext(io) {
         val account = db.account(accountId) ?: return@withContext
         val credentials = credentialsOf(account)
-        if (credentials != null && !account.needsSignIn) {
+        if (credentials != null && !account.needsSignIn && stopOf(account) == null) {
             try {
-                gateway.revokeAppPassword(credentials, trustOf(account))
+                gateway.revokeAppPassword(credentials)
             } catch (_: CancellationException) {
                 // Best effort : la suppression locale a lieu de toute façon.
             } catch (_: Exception) {
@@ -276,16 +295,41 @@ class SyncAccounts(
         return CalDavGateway.Credentials(account.username, password, origin)
     }
 
-    private fun sameServer(account: AccountRecord, principal: HttpUrl): Boolean {
-        val stored = account.principalUrl.toHttpUrlOrNull() ?: return true
-        return stored.host.equals(principal.host, ignoreCase = true)
+    private fun samePrincipal(account: AccountRecord, principal: HttpUrl): Boolean {
+        val stored = account.principalUrl.toHttpUrlOrNull() ?: return false
+        return stored.host == principal.host && stored.encodedPath.trimEnd('/') == principal.encodedPath.trimEnd('/') &&
+            sameOrFormerPort(stored, principal)
     }
+
+    private fun sameServer(account: AccountRecord, principal: HttpUrl): Boolean {
+        val stored = account.principalUrl.toHttpUrlOrNull() ?: return false
+        return serverAddressOf(stored).substringAfter("://") == serverAddressOf(principal).substringAfter("://")
+    }
+
+    /** Un compte en http peut revenir en https sur un autre port ; sinon, un autre port est un autre serveur. */
+    private fun sameOrFormerPort(stored: HttpUrl, principal: HttpUrl): Boolean =
+        stored.port == principal.port || (!stored.isHttps && principal.isHttps)
+
+    private fun principalOf(found: CalDavDiscovery.Outcome.Found): HttpUrl = found.movedTo ?: found.principal
 
     companion object {
         /** Couleur d'une liste que le serveur donne sans couleur (celle d'Agendula). */
         const val DEFAULT_LIST_COLOR = 0xFF4C6FFF.toInt()
 
-        fun trustOf(account: AccountRecord) = ServerTrust(account.trustedCertificates, account.allowCleartext)
+        /** « https://exemple.fr:8443/ » : ce qui change quand un serveur passe de http à https. */
+        private fun originOf(url: HttpUrl): String = url.newBuilder().encodedPath("/").query(null).fragment(null).build().toString()
+
+        /** L'adresse du Nextcloud telle qu'on la tape, retrouvée depuis l'adresse technique du compte. */
+        internal fun serverAddressOf(principal: HttpUrl): String {
+            val url = principal.toString()
+            val dav = url.indexOf("/remote.php/")
+            return if (dav >= 0) url.substring(0, dav) else originOf(principal).trimEnd('/')
+        }
+
+        /** La même, en https. Le port d'une adresse en http ne sert à rien en https : il est retiré. */
+        internal fun signInAddressOf(principal: HttpUrl): String = serverAddressOf(
+            if (principal.isHttps) principal else principal.newBuilder().scheme("https").port(443).build(),
+        )
 
         /** « utilisateur@serveur », avec le port s'il n'est pas celui par défaut. */
         fun accountName(username: String, principal: HttpUrl): String {
