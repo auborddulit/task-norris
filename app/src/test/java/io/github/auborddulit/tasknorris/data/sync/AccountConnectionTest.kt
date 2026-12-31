@@ -83,13 +83,13 @@ class AccountConnectionTest {
         db.close()
     }
 
-    private fun wait() = clock.advanceTimeBy(POLL * 3)
+    private fun letTimePass() = clock.advanceTimeBy(POLL * 3)
 
     /** L'utilisateur tape l'adresse, puis accepte la connexion dans le navigateur. */
     private fun signIn(connection: AccountConnection = this.connection) {
         connection.pilote.demarrer("cloud.exemple.fr")
         nextcloud.approved = true
-        wait()
+        letTimePass()
     }
 
     private fun summary() = runBlocking { accounts.observe().first().single() }
@@ -211,7 +211,7 @@ class AccountConnectionTest {
         val resumed = connection(scope)
         assertTrue(AccountConnection.isActive(resumed.pilote.etat.value, resumed.step.value))
         nextcloud.approved = true
-        wait()
+        letTimePass()
 
         assertTrue(resumed.step.value is AccountStep.ChooseLists)
         resumed.save()
